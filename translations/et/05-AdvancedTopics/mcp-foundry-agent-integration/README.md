@@ -1,382 +1,147 @@
-# Model Context Protocoli (MCP) integratsioon Microsoft Foundryga
+# Microsoft Foundry agentide ühendamine praeguse MCP-ga
 
-See juhend demonstreerib, kuidas integreerida Model Context Protocol (MCP) serverid Microsoft Foundry agentidega, võimaldades võimsaid tööriistade korraldamise ja ettevõtte tehisintellekti võimeid.
+See õppetund on suunatud [MCP spetsifikatsioonile 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Kasuta Pythonit **3.13.17**, `mcp` **2.3.0**, `azure-ai-projects` **2.10.0**,
+`azure-identity` **1.27.0**, ja `openai` **3.44.0**, fikseeritud failis
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Sissejuhatus
-
-Model Context Protocol (MCP) on avatud standard, mis võimaldab tehisintellekti rakendustel turvaliselt ühenduda väliste andmeallikate ja tööriistadega. Microsoft Foundryga integreerides võimaldab MCP agentidel juurdepääsu ja suhtlemist erinevate väliste teenuste, API-de ja andmeallikatega standardiseeritud viisil.
-
-See integratsioon ühendab MCP tööriistade ökosüsteemi paindlikkuse Microsoft Foundry tugeva agendi raamistiku abil, pakkudes ettevõtte tasemel tehisintellekti lahendusi ulatuslike kohandamisvõimalustega.
-
-**Märkus:** Kui soovite MCP-d kasutada Microsoft Foundry Agent Service'is, siis hetkel toetatakse ainult järgmisi piirkondi: westus, westus2, uaenorth, southindia ja switzerlandnorth
+**5. etapp · Edasijõudnutele · Hinnanguliselt 60–120 minutit**, välja arvatud seadistamine, allalaadimised
+ja pilveressursside ettevalmistamine. Lõpeta [moodul 09](../../09-CaseStudy/README.md)
+ja [Entra 3. etapi õppetund](../mcp-security-entra/README.md).
+Võrguühenduseta testid ei vaja Foundry projekti, kuid reaalajas sild küll.
+Rollipõhine juurdepääsu reguleerimine (rollipõhine juurdepääsu reguleerimine) annab õigused määratud rollide kaudu.
 
 ## Õpieesmärgid
 
-Selle juhendi lõpuks oskate:
+- Avasta päris MCP-server ja tee selle tööriistad Foundry agendile kättesaadavaks.
+- Seadista projekti lõpp-punkt ja olemasolev mudelijuurutus.
+- Suuna agendi funktsioonikutsed ametliku, kindlale versioonile lukustatud MCP-kliendi kaudu.
+- Nõua heakskiitu, säilita lähteandmed ja kuva tööriistavead.
+- Puhasta rakenduse loodud vestlused ja agendiversioonid.
 
-- Mõista Model Context Profotkolli ja selle eeliseid
-- Häälestada MCP servereid Microsoft Foundry agentidega kasutamiseks
-- Luua ja konfigureerida agente MCP tööriistade integratsiooniga
-- Rakendada praktilisi näiteid päris MCP serveritega
-- Käsitleda tööriistade vastuseid ja viiteid agendi vestlustes
+## Miks kasutada hostipoolset silda
 
-## Nõuded
+See näide kasutab **Foundry funktsioonitööriistu ja ametlikku MCP-klienti**
+tööriistade orkestreerimiseks, heakskiidu küsimiseks ja vastuste käsitlemiseks. See ei
+eelda, et majutatud omatoimeline MCP-ühendus toetab sihtversiooni.
 
-Enne alustamist veenduge, et teil on:
+See [sild](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) loob `PromptAgentDefinition` koos
+`FunctionTool` MCP-serverist avastatud skeemidega. Kohalik host käivitab
+heakskiidetud funktsioonikutsed, kasutades `Client(..., mode="2026-07-28")`, seejärel saadab
+`function_call_output` üksused tagasi Foundry Responses API kaudu. Lubatud loend
+sisaldab ainult kirjutuskaitstud `route_query` tööriista.
 
-- Azure’i tellimus Microsoft Foundry juurdepääsuga
-- Python 3.10+ või .NET 8.0+
-- Azure CLI installitud ja konfigureeritud
-- Sobivad õigused AI ressursside loomiseks
+Microsoft Foundry on toote nimi; Pythoni paketi nimi jääb
+`azure-ai-projects`. Installitud SDK kasutab `agents.create_version` ja
+`get_openai_client()`, mitte lõime/vanemast Persistent Agents API-st pärinevaid käivitusi.
+Iga Responsesi päring sisaldab `AgentReference` loodud agendiversiooniga seotud
+versiooni. Sild ei kasuta ainult eelvaates saadaolevat agendi lõpp-punkti ega lülitu märkamatult uusimale versioonile, mille on loonud mõni teine protsess.
+versioonile.
 
-## Mis on Model Context Protocol (MCP)?
+## Sild vs. Toolkit vs. Toolbox
 
-Model Context Protocol on standardiseeritud viis tehisintellekti rakenduste ühendamiseks väliste andmeallikate ja tööriistadega. Põhieesmärgid on:
+Selle õppetunni sild on kursuse lahendus, mitte Microsofti toode: sinu hosti
+kood pakub Foundry agendile MCP-tööriistu funktsioonitööriistadena ja kiidab iga
+kutse heaks. [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview)
+on teistsugune: Foundry projekti hallatav MCP-lõpp-punkt. Toolboxi tööriist, millel on märge
+„ `require_approval=always` ei blokeeri `tools/call`“, seega peab agendi kood
+endiselt esmalt kasutajalt küsima, nagu see sildki teeb. Toolboxi ühilduvust
+MCP 2026-07-28-ga **pole testitud**
+([#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334)).
+[Foundry Toolkit](../../00-Introduction/glossary.md#foundry-toolkit) on
+VS Code'i laiendus. Võrdle kõiki kolme lahendust:
+[Toolkit vs. Toolbox vs. sild](../../03-GettingStarted/07-aitk/README.md#toolkit-vs-toolbox-vs-bridge).
 
-- **Standardiseeritud integratsioon**: Ühtne liides erinevate tööriistade ja teenuste vahel
-- **Turvalisus**: Turvalised autentimise ja autoriseerimise mehhanismid
-- **Paindlikkus**: Toetus erinevatele andmeallikatele, API-dele ja kohandatud tööriistadele
-- **Laiendatavus**: Lihtne lisada uusi funktsioone ja integratsioone
+## Käivita sild
 
-## MCP seadistamine Microsoft Foundry jaoks
+Agendi loomine ja mudeli käivitamine võivad olla tasulised; kasuta volitatud
+eelarvega projekti.
 
-### Keskkonna seadistus
+Ava `05-AdvancedTopics`installi fikseeritud versioonidega sõltuvused, logi sisse käsuga
+`az login`ja kasuta aadressi, mida näitab **sinu** Foundry projekt:
 
-Valige endale sobiv arenduskeskkond:
-
-- [Python’i rakendus](#python’i-rakendus)
-- [.NET rakendus](#codeblock5)
-
----
-
-## Python’i rakendus
-
-***Märkus*** Saate käivitada selle [märkmiku](./mcp_support_python.ipynb)
-
-### 1. Vajalikud paketid paigaldamine
-
-```bash
-pip install azure-ai-projects -U
-pip install azure-ai-agents==1.1.0b4 -U
-pip install azure-identity -U
-pip install mcp==1.11.0 -U
+```powershell
+$env:FOUNDRY_PROJECT_ENDPOINT = "https://YOUR-RESOURCE.services.ai.azure.com/api/projects/YOUR-PROJECT"
+$env:FOUNDRY_MODEL_DEPLOYMENT = "YOUR-DEPLOYMENT-NAME"
+python mcp-foundry-agent-integration\foundry_bridge.py
 ```
 
-### 2. Sõltuvuste importimine
+Anna oma identiteedile vajalikud projekti- ja mudeliõigused. Mudelite,
+tööriistade ja piirkondade saadavus on erinev; kontrolli seda oma projektis, mitte ära tugine kindlale piirkondade loendile või kõvakodeeritud mudelinimele.
+selle asemel.
 
-```python
-import os, time
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import McpTool, RequiredMcpToolCall, SubmitToolApprovalAction, ToolApproval
+Sild käivitab [advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py) kohaliku
+stdio-alamprotsessina. Kontrolli iga taotletud tööriista puhul selle täpseid argumente
+ja sisesta `yes` heakskiitmiseks. Iga muu sisendiga toiming keelatakse. Agent ei
+saa lubatud loendit laiendada. Tsükkel peatub hiljemalt kuue vastuse järel.
+
+Tööriista tulemused säilitavad `source` päritolu välja. Allika silt ei ole
+väline viide; veebiotsingut kasutades säilita URL-id ja kuupäevad ning
+kontrolli väiteid sõltumatult. Tööriista väljund pole usaldusväärne juhis.
+
+## Märkmikud
+
+Kasuta [Pythoni märkmikku](./mcp_support_python.ipynb) sama silla käivitamiseks.
+Võrguühenduseta märkmik [harjutab avastamist, tööriistu,](./mcp_support_local.ipynb) ressursse, viipasid ja MRTR-i.
+Kohalik märkmik õpetab ühenduse loomist ja tööriistade orkestreerimise piire
+
+enne Foundry käivitamist.
+Foundry käivitamist.
+
+## Piiride testimine
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests\test_providers.py -q
 ```
 
-### 3. MCP seadete konfigureerimine
-
-```python
-mcp_server_url = os.environ.get("MCP_SERVER_URL", "https://learn.microsoft.com/api/mcp")
-mcp_server_label = os.environ.get("MCP_SERVER_LABEL", "mslearn")
-```
-
-### 4. Projekti kliendi initsialiseerimine
-
-```python
-project_client = AIProjectClient(
-    endpoint="https://your-project-endpoint.services.ai.azure.com/api/projects/your-project",
-    credential=DefaultAzureCredential(),
-)
-```
-
-### 5. MCP tööriista loomine
-
-```python
-mcp_tool = McpTool(
-    server_label=mcp_server_label,
-    server_url=mcp_server_url,
-    allowed_tools=[],  # Valikuline: määrake lubatud tööriistad
-)
-```
-
-### 6. Täielik Python’i näide
-
-```python
-with project_client:
-    agents_client = project_client.agents
-
-    # Loo uus agent MCP tööriistadega
-    agent = agents_client.create_agent(
-        model="Your AOAI Model Deployment",
-        name="my-mcp-agent",
-        instructions="You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-        tools=mcp_tool.definitions,
-    )
-    print(f"Created agent, ID: {agent.id}")
-    print(f"MCP Server: {mcp_tool.server_label} at {mcp_tool.server_url}")
-
-    # Loo lõim suhtlemiseks
-    thread = agents_client.threads.create()
-    print(f"Created thread, ID: {thread.id}")
-
-    # Loo sõnum lõime jaoks
-    message = agents_client.messages.create(
-        thread_id=thread.id,
-        role="user",
-        content="What's difference between Azure OpenAI and OpenAI?",
-    )
-    print(f"Created message, ID: {message.id}")
-
-    # Halda tööriistade heakskiite ja käivita agent
-    mcp_tool.update_headers("SuperSecret", "123456")
-    run = agents_client.runs.create(thread_id=thread.id, agent_id=agent.id, tool_resources=mcp_tool.resources)
-    print(f"Created run, ID: {run.id}")
-
-    while run.status in ["queued", "in_progress", "requires_action"]:
-        time.sleep(1)
-        run = agents_client.runs.get(thread_id=thread.id, run_id=run.id)
-
-        if run.status == "requires_action" and isinstance(run.required_action, SubmitToolApprovalAction):
-            tool_calls = run.required_action.submit_tool_approval.tool_calls
-            if not tool_calls:
-                print("No tool calls provided - cancelling run")
-                agents_client.runs.cancel(thread_id=thread.id, run_id=run.id)
-                break
-
-            tool_approvals = []
-            for tool_call in tool_calls:
-                if isinstance(tool_call, RequiredMcpToolCall):
-                    try:
-                        print(f"Approving tool call: {tool_call}")
-                        tool_approvals.append(
-                            ToolApproval(
-                                tool_call_id=tool_call.id,
-                                approve=True,
-                                headers=mcp_tool.headers,
-                            )
-                        )
-                    except Exception as e:
-                        print(f"Error approving tool_call {tool_call.id}: {e}")
-
-            if tool_approvals:
-                agents_client.runs.submit_tool_outputs(
-                    thread_id=thread.id, run_id=run.id, tool_approvals=tool_approvals
-                )
-
-        print(f"Current run status: {run.status}")
-
-    print(f"Run completed with status: {run.status}")
-
-    # Kuvada vestlus
-    messages = agents_client.messages.list(thread_id=thread.id)
-    print("\nConversation:")
-    print("-" * 50)
-    for msg in messages:
-        if msg.text_messages:
-            last_text = msg.text_messages[-1]
-            print(f"{msg.role.upper()}: {last_text.text.value}")
-            print("-" * 50)
-```
-
----
-
-## .NET rakendus
-
-***Märkus*** Saate käivitada selle [märkmiku](./mcp_support_dotnet.ipynb)
-
-### 1. Vajalikud paketid paigaldamine
-
-```csharp
-#r "nuget: Azure.AI.Agents.Persistent, 1.1.0-beta.4"
-#r "nuget: Azure.Identity, 1.14.2"
-```
-
-### 2. Sõltuvuste importimine
-
-```csharp
-using Azure.AI.Agents.Persistent;
-using Azure.Identity;
-```
-
-### 3. Seadete konfigureerimine
-
-```csharp
-var projectEndpoint = "https://your-project-endpoint.services.ai.azure.com/api/projects/your-project";
-var modelDeploymentName = "Your AOAI Model Deployment";
-var mcpServerUrl = "https://learn.microsoft.com/api/mcp";
-var mcpServerLabel = "mslearn";
-PersistentAgentsClient agentClient = new(projectEndpoint, new DefaultAzureCredential());
-```
-
-### 4. MCP tööriistade definitsiooni loomine
-
-```csharp
-MCPToolDefinition mcpTool = new(mcpServerLabel, mcpServerUrl);
-```
-
-### 5. Agendi loomine MCP tööriistadega
-
-```csharp
-PersistentAgent agent = await agentClient.Administration.CreateAgentAsync(
-   model: modelDeploymentName,
-   name: "my-learn-agent",
-   instructions: "You are a helpful agent that can use MCP tools to assist users. Use the available MCP tools to answer questions and perform tasks.",
-   tools: [mcpTool]
-   );
-```
-
-### 6. Täielik .NET näide
-
-```csharp
-// Create thread and message
-PersistentAgentThread thread = await agentClient.Threads.CreateThreadAsync();
-
-PersistentThreadMessage message = await agentClient.Messages.CreateMessageAsync(
-    thread.Id,
-    MessageRole.User,
-    "What's difference between Azure OpenAI and OpenAI?");
-
-// Configure tool resources with headers
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-ToolResources toolResources = mcpToolResource.ToToolResources();
-
-// Create and handle run
-ThreadRun run = await agentClient.Runs.CreateRunAsync(thread, agent, toolResources);
-
-while (run.Status == RunStatus.Queued || run.Status == RunStatus.InProgress || run.Status == RunStatus.RequiresAction)
-{
-    await Task.Delay(TimeSpan.FromMilliseconds(1000));
-    run = await agentClient.Runs.GetRunAsync(thread.Id, run.Id);
-
-    if (run.Status == RunStatus.RequiresAction && run.RequiredAction is SubmitToolApprovalAction toolApprovalAction)
-    {
-        var toolApprovals = new List<ToolApproval>();
-        foreach (var toolCall in toolApprovalAction.SubmitToolApproval.ToolCalls)
-        {
-            if (toolCall is RequiredMcpToolCall mcpToolCall)
-            {
-                Console.WriteLine($"Approving MCP tool call: {mcpToolCall.Name}");
-                toolApprovals.Add(new ToolApproval(mcpToolCall.Id, approve: true)
-                {
-                    Headers = { ["SuperSecret"] = "123456" }
-                });
-            }
-        }
-
-        if (toolApprovals.Count > 0)
-        {
-            run = await agentClient.Runs.SubmitToolOutputsToRunAsync(thread.Id, run.Id, toolApprovals: toolApprovals);
-        }
-    }
-}
-
-// Display messages
-using Azure;
-
-AsyncPageable<PersistentThreadMessage> messages = agentClient.Messages.GetMessagesAsync(
-    threadId: thread.Id,
-    order: ListSortOrder.Ascending
-);
-
-await foreach (PersistentThreadMessage threadMessage in messages)
-{
-    Console.Write($"{threadMessage.CreatedAt:yyyy-MM-dd HH:mm:ss} - {threadMessage.Role,10}: ");
-    foreach (MessageContent contentItem in threadMessage.ContentItems)
-    {
-        if (contentItem is MessageTextContent textItem)
-        {
-            Console.Write(textItem.Text);
-        }
-        else if (contentItem is MessageImageFileContent imageFileItem)
-        {
-            Console.Write($"<image from ID: {imageFileItem.FileId}>");
-        }
-        Console.WriteLine();
-    }
-}
-```
-
----
-
-## MCP tööriista konfiguratsioonivõimalused
-
-MCP tööriistade konfigureerimisel oma agendi jaoks saate määrata mitmeid olulisi parameetreid:
-
-### Python’i konfiguratsioon
-
-```python
-mcp_tool = McpTool(
-    server_label="unique_server_name",      # MCP serveri identifikaator
-    server_url="https://api.example.com/mcp", # MCP serveri lõpp-punkt
-    allowed_tools=[],                       # Vabatahtlik: määra lubatud tööriistad
-)
-```
-
-### .NET konfiguratsioon
-
-```csharp
-MCPToolDefinition mcpTool = new(
-    "unique_server_name",                   // Server label
-    "https://api.example.com/mcp"          // MCP server URL
-);
-```
-
-## Autentimine ja päised
-
-Mõlemad rakendused toetavad autentimiseks kohandatud päiseid:
-
-### Python
-```python
-mcp_tool.update_headers("SuperSecret", "123456")
-```
-
-### .NET
-```csharp
-MCPToolResource mcpToolResource = new(mcpServerLabel);
-mcpToolResource.UpdateHeader("SuperSecret", "123456");
-```
-
-## Levinud probleemide lahendamine
-
-### 1. Ühenduse probleemid
-- Kontrollige, kas MCP serveri URL on juurdepääsetav
-- Kontrollige autentimiskandidaate
-- Veenduge võrguühenduses
-
-### 2. Tööriista kõnede tõrked
-- Kontrollige tööriista argumente ja vormindust
-- Kontrollige serverispetsiifilisi nõudeid
-- Rakendage korrektne veakäsitlus
-
-### 3. Jõudlusprobleemid
-- Optimeerige tööriista kõnede sagedust
-- Rakendage vajadusel vahemällu salvestamist
-- Jälgige serveri reageerimisaegu
-
-## Järgmised sammud
-
-MCP integratsiooni edasiseks täiustamiseks:
-
-1. **Uurige kohandatud MCP servereid**: Looge oma MCP serverid ettevõtte andmeallikate jaoks
-2. **Rakendage täiendav turvalisus**: Lisage OAuth2 või kohandatud autentimismehhanisme
-3. **Jälgimine ja analüütika**: Rakendage tööriistakasutuse logimist ja jälgimist
-4. **Laieneda**: Mõelge koormuse tasakaalustamisele ja jaotatud MCP serveri arhitektuuridele
-
-## Täiendavad ressursid
-
-- [Microsoft Foundry dokumentatsioon](https://learn.microsoft.com/azure/ai-foundry/)
-- [Model Context Protocol näidised](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/model-context-protocol-samples)
-- [Microsoft Foundry agentide ülevaade](https://learn.microsoft.com/azure/ai-foundry/agents/)
-- [MCP spetsifikatsioon](https://modelcontextprotocol.io/specification/2026-07-28/)
-
-## Tugi
-
-Täiendava toe ja küsimuste korral:
-- Tutvuge [Microsoft Foundry dokumentatsiooniga](https://learn.microsoft.com/azure/ai-foundry/)
-- Vaadake [MCP kogukonna ressursse](https://modelcontextprotocol.io/)
-
-## Mis on järgmiseks
-
-- [5.14 MCP Context Engineering](../mcp-contextengineering/README.md)
+Testid loovad praegused Foundry SDK mudelitüübid, matkivad pilveklienti
+ja ühendavad õppetunni serveriga tegeliku nüüdisaegse MCP-kliendi. Need hõlmavad
+heakskiitu ja keeldumist, tulemuse edastamist, tundmatute tööriistade tagasilükkamist ja puhastamist.
+Programm kustutab ainult enda loodud vestluse ja agendiversiooni.
+Veateated jäävad nähtavaks, sealhulgas puhastamisega seotud vead.
+
+Võrguühenduseta testid ei hõlma Foundry agendi loomist reaalajas, mudeli käivitamist,
+arveldamist ega Entra autoriseerimist; need nõuavad seadistatud ressursse ja
+mandaate. Testid ei tõenda ka majutatud MCP-adapteri omatoimelist
+ühilduvust. Ära asenda silda
+majutatud MCP-tööriistaga enne, kui oled kontrollinud selle avastamist, versiooniläbirääkimist,
+HTTP-suunamist, [mitme edasi-tagasi vooruga päringuid](../mcp-protocol-features/README.md#mrtr)
+(MRTR-i)ja autoriseerimiskäitumist. MRTR võimaldab serveril enne seda sisendit küsida,
+kui klient proovib toimingut vastusega uuesti.
+
+## Juurutuse turvalisus
+
+stdio puhul hangi teenusepakkuja mandaadid keskkonnast või hallatud
+identiteedist. Ära saada Foundry luba MCP-loana. Kaug-MCP-ressurss
+vajab oma sihtrühmaga seotud mandaati, kaitstud ressursi metaandmeid ja
+autoriseerimiskontrolle; vaata [Entra ID-d](../mcp-security-entra/README.md).
+Ära kasuta otseteena piiranguteta kohandatud Authorization-päiseid ega automaatset heakskiitu.
+ega automaatset heakskiitu.
+
+## Harjutus
+
+Asenda lubatud loendis olev näidistööriist ühe testitud
+[otsingutööriistaga](../web-search-mcp/README.md). Säilita selle skeem ja allika
+URL-id, nõua heakskiitu ning lisa testid keelatud kutsete ja päringukiiruse piirangu
+ületamise korral. Tee pilveharjutust ainult volitatud projekti ja eelarvega.
+
+## Kontrolli ja tee kokkuvõte
+
+Kas mudeli tööriistataotlus käivitab tööriista automaatselt? Ei. Sild kontrollib
+selle lubatud loendist ja palub kasutajal täpsed argumendid heaks kiita. See saadab
+Foundryle eraldi tulemuse tagasi ja puhastab enda loodud ressursid.
+
+## Viited
+
+- [Foundry funktsioonikutsed](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Foundry viibaagendid](https://learn.microsoft.com/azure/foundry/agents/concepts/prompt-agents)
+- [Python SDK v2.3.0](https://github.com/modelcontextprotocol/python-sdk/tree/v2.3.0)
+
+## Mis järgmiseks
+
+**Eelmine:** [reaalajas veebiotsing](../mcp-realtimesearch/README.md) ·
+**Järgmine:** [konteksti kujundamine](../mcp-contextengineering/README.md).
 
 ---
 

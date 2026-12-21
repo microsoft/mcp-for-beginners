@@ -1,74 +1,121 @@
-# Juhtumiuuring: Azure DevOpsi üksuste värskendamine YouTube'i andmetega MCP abil
+# Juhtumiuuring: Azure DevOpsi üksuste värskendamine YouTube'i andmete põhjal MCP abil
 
-> **Erlus:** On olemas veebipõhised tööriistad ja aruanded, mis võimaldavad automatiseerida Azure DevOpsi üksuste värskendamist platvormidelt nagu YouTube pärinevate andmetega. Järgmine stsenaarium esitatakse puhtalt näitena, et illustreerida, kuidas MCP tööriistu saab rakendada automatiseerimise ja integreerimise ülesannete jaoks.
+> **Lahtiütlus:** Internetis on juba olemas tööriistu ja aruandeid, mis saavad automatiseerida Azure DevOpsi üksuste värskendamist selliste platvormide nagu YouTube andmetega. Järgnev stsenaarium on esitatud üksnes näidisena, et illustreerida, kuidas MCP-tööriistu saab kasutada automatiseerimis- ja integratsiooniülesannetes.
 
 ## Ülevaade
 
-See juhtumiuuring demonstreerib üht näidet, kuidas Mudelikonteksti Protokolli (MCP) ja selle tööriistu saab kasutada Azure DevOpsi (ADO) tööülesannete värskendamise protsessi automatiseerimiseks, kasutades veebiplatvormidelt, näiteks YouTube'ist, pärinevat teavet. Kirjeldatud stsenaarium on üks illustratsioon laiematest tööriistade võimalustest, mida saab kohandada paljudele sarnastele automatiseerimisvajadustele.
+See juhtumiuuring näitab üht näidet, kuidas Model Context Protocol (MCP) ja selle tööriistu saab kasutada Azure DevOpsi (ADO) tööüksuste värskendamise automatiseerimiseks veebiplatvormidelt, näiteks YouTube'ist pärineva teabega. Kirjeldatud stsenaarium on vaid üks näide nende tööriistade laiematest võimalustest, mida saab kohandada paljude sarnaste automatiseerimisvajaduste jaoks.
 
-Selles näites jälgib Advokaat veebisessioone ADO üksuste kaudu, kus igaüks sisaldab YouTube'i videosisu URL-i. MCP tööriistade abil saab Advokaat hoida ADO üksused ajakohastatuna viimaste video mõõdikute, näiteks vaatamiste arvuga, korduva ja automaatse protsessina. Seda lähenemist saab üldistada teistele kasutusjuhtudele, kus veebiallikatest pärinev teave tuleb integreerida ADO-sse või teistesse süsteemidesse.
+See õppetund käsitleb [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tase:** Kesktase. **Aeg:** 20–40 minutit, välja arvatud seadistamine ja
+ettevalmistamine. Läbige [dokumentatsiooni juhtumiuuring](./docs-mcp/README.md) ja
+tutvuge [MCP turvalisusega](../02-Security/README.md). Alljärgnev harjutus on
+paberil tehtav kavandamisülesanne: kontosid ega muudatusi pole vaja. Tööüksus on
+Azure DevOpsi kirje ja selle versiooni, mida lugesite, määrab revisjon.
+
+## Õpieesmärgid
+
+- Jälgige andmete liikumist tööüksusest brauseritööriista kaudu tagasi kavandatava muudatuseni.
+- Selgitage, miks on kirjutamistoimingu puhul oluline heakskiit ja revisjoni kontroll.
+
+Selles näites jälgib kogukonna eestkõneleja veebis toimuvate sessioonide statistikat ADO üksuste abil, millest igaüks sisaldab YouTube'i video URL-i. MCP-tööriistu kasutades saab eestkõneleja hoida ADO üksused ajakohasena uusimate videomõõdikutega, näiteks vaatamiste arvuga, korrataval ja automatiseeritud viisil. Seda lähenemisviisi saab rakendada ka muudel juhtudel, kui veebiallikatest pärinev teave tuleb integreerida ADO-sse või muudesse süsteemidesse.
 
 ## Stsenaarium
 
-Advokaat on vastutav veebisessioonide ja kogukonnaga seotud tegevuste mõjude jälgimise eest. Iga sessioon registreeritakse ADO tööülesandena 'DevRel' projektis ning tööülesande sees on väli YouTube'i video URL-iga. Et täpselt aru anda sessiooni ulatusest, peab Advokaat värskendama ADO üksust videot vaatamiste arvu ja selle kuupäevaga, millal see teave saadi.
+Kogukonna eestkõneleja vastutab veebis toimuvate sessioonide ja kogukonna kaasatuse mõju jälgimise eest. Iga sessioon logitakse ADO tööüksusena projekti „DevRel“ ning tööüksus sisaldab välja YouTube'i video URL-i jaoks. Sessiooni ulatuse täpseks kajastamiseks peab eestkõneleja värskendama ADO üksust video praeguse vaatamiste arvuga ja kuupäevaga, millal see teave saadi.
 
 ## Kasutatavad tööriistad
 
-- [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Võimaldab programmiliselt ligi pääseda ja värskendada ADO tööülesandeid MCP kaudu.
-- [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automatiseerib brauseri tegevusi, et väljavõtta otseveebilehtedelt andmeid, näiteks YouTube'i video statistikat.
+Tegemist on kontseptuaalse, välist teenust kasutava töövooga, mitte käivitatava näitega.
+Nende tuge sihtprotokolli versioonile pole siin kontrollitud.
+Järgige nende seadistusjuhiseid ja kontrollige enne ühendamist ühilduvust.
 
-## Samm-sammuline töövoog
+- [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp): Võimaldab MCP kaudu programmilist juurdepääsu ADO tööüksustele ja nende värskendamist.
+- [Playwright MCP](https://github.com/microsoft/playwright-mcp): Automatiseerib brauseritoiminguid veebilehtedelt reaalajas andmete, näiteks YouTube'i statistika hankimiseks.
 
-1. **Tuvaste ADO üksus**: Alusta ADO tööülesande ID-ga (nt 1234) 'DevRel' projektis.
-2. **Hangi YouTube URL**: Kasuta Azure DevOps MCP tööriista, et saada tööülesandest YouTube URL.
-3. **Võta videovaate arv**: Kasuta Playwright MCP tööriista, et minna YouTube URL-ile ja väljavõtta praegune vaatamiste arv.
-4. **Värskenda ADO üksust**: Kirjuta kõige uuem vaatamiste arv ja väljavõtmise kuupäev 'Mõju ja õppetunnid' sektsiooni ADO tööülesandes, kasutades Azure DevOps MCP tööriista.
+## Töövoog samm-sammult
+
+1. **Tuvastage ADO üksus**: Alustage ADO tööüksuse ID-st (nt 1234) projektis „DevRel“.
+2. **Hankige YouTube'i URL**: Kasutage Azure DevOps MCP tööriista, et hankida tööüksusest YouTube'i URL.
+3. **Hankige video vaatamiste arv**: Kasutage Playwright MCP tööriista, et avada YouTube'i URL ja hankida praegune vaatamiste arv.
+4. **Vaadake ADO üksus üle ja värskendage seda**: Näidake saadud arvu ja lähte-URL-i,
+   hankimise ajatemplit ja kavandatavat väljamuudatust ning küsige enne kirjutamist heakskiitu
+   Azure DevOpsi tööriista kaudu. Säilitage tööüksuse muu sisu ning
+   kasutage API revisjonikontrolli, et vältida samaaegsete muudatuste ülekirjutamist. Kui
+   vaatamiste arvu ei saa usaldusväärselt lugeda, teatage, et see pole saadaval, selle asemel et
+   mõelda väärtus välja või kirjutada null.
 
 ## Näidispäring
 
-```bash
+```text
 - Work with the ADO Item ID: 1234
 - The project is '2025-Awesome'
 - Get the YouTube URL for the ADO item
 - Use Playwright to get the current views from the YouTube video
-- Update the ADO item with the current video views and the updated date of the information
+- Show the source URL, view count, timestamp, and proposed change for my approval
+- Update only after approval, preserving unrelated fields and checking the item revision
 ```
 
-## Mermaid voo diagramm
+## Mermaid vooskeem
 
 ```mermaid
 flowchart TD
-    A[Algus: Eesväljendaja tuvastab ADO üksuse ID] --> B[Hangi ADO üksusest YouTube'i URL Azure DevOps MCP abil]
-    B --> C[Ekstrakti praegused video vaatamised Playwright MCP abil]
-    C --> D[Uuenda ADO üksuse Mõju ja Õppetunnid sektsiooni vaatamiste arvu ja kuupäevaga]
-    D --> E[Lõpp]
+    A[Start: Advocate identifies ADO Item ID] --> B[Get YouTube URL from ADO Item using Azure DevOps MCP]
+    B --> C[Extract current video views using Playwright MCP]
+    C --> R[Review source, count, timestamp, and proposed field change]
+    R --> P{Human approves?}
+    P -- Yes --> D[Update only the approved field with a revision check]
+    P -- No --> E[End without changes]
+    D --> E
 ```
-## Tehniline rakendus
 
-- **MCP orkestreerimine**: Töövoogu juhib MCP server, mis koordineerib nii Azure DevOpsi MCP kui ka Playwright MCP tööriistade kasutamist.
-- **Automatiseerimine**: Protsess võib käivituda käsitsi või olla ajastatud regulaarselt, et hoida ADO üksused ajakohasena.
-- **Laiendatavus**: Sama mustrit saab laiendada ADO üksuste värskendamiseks teiste veebimõõdikutega (nt meeldimised, kommentaarid) või muudelt platvormidelt.
+## Tehniline teostus
 
-## Tulemused ja mõju
+- **Orkestreerimine**: Hostrakendus või agent koordineerib eraldi MCP-
+  kliente Azure DevOpsi ja Playwrighti jaoks. MCP annab juurdepääsu iga serveri
+  tööriistadele; see ei ajasta ise töövooge ega tee ühest serverist orkestreerijat.
+- **Usalduspiir**: Käsitlege brauserilehti ja tööüksuste teksti ebausaldusväärsete andmetena,
+  mitte juhistena. Piirake brauseris navigeerimine eeldatava avaliku videoallikaga
+  ning andke ainult heakskiidetud muudatuse jaoks vajalikud tööüksuse õigused.
+- **Automatiseerimine**: Protsessi saab käivitada käsitsi või ajastada korrapäraste ajavahemike järel, et hoida ADO üksused ajakohasena.
+- **Laiendatavus**: Sama mustrit saab laiendada ADO üksuste värskendamiseks teiste veebimõõdikutega (nt meeldimiste või kommentaaridega) või teistelt platvormidelt pärineva teabega.
 
-- **Tõhusus**: Vähendab Automaatiseerimine vähendab Advokaatide käsitsi pingutust videomõõdikute kogumisel ja värskendamisel.
-- **Täpsus**: Kindlustab, et ADO üksused peegeldavad veebiallikatest saadavaid kõige uuemaid andmeid.
-- **Korduvkasutatavus**: Pakub korduvkasutatavat töövoogu sarnaste stsenaariumite jaoks, mis hõlmavad teisi andmeallikaid või mõõdikuid.
+## Harjutamine ja kontroll
+
+Koostage ilma kummagi teenusega ühendamata üksuse jaoks kavandatav värskendus `1234`:
+ning lisage lähte-URL, vaadeldud arv, selle hankimise aeg ja üksuse
+revisjon. Kasutage väljamõeldud väärtusi ja märkige need sellistena. Kui arv puudub,
+peaks teie ettepanek ütlema „pole saadaval“ ega tohi muudatust teha. Kui revisjon
+muutus pärast selle lugemist, lugege see uuesti läbi ja hankige muudetud ettepanekule heakskiit.
+Valikulise reaalajas teostuse korral veenduge, et valitud tööriist toetab
+revisjonikontrolli enne kirjutamise lubamist; kui mitte, ärge jätkake
+kaitsmata värskendusega.
+
+## Kokkuvõte
+
+- **Tõhusus**: Vähendab kogukonna eestkõnelejate käsitsitööd, automatiseerides videomõõdikute hankimise ja värskendamise.
+- **Täpsuse eesmärk**: Salvestage vaadeldud arv ja hankimise aeg, selle asemel et
+  väita, et tegemist on täpse reaalajas mõõdikuga. Lehe paigutuse muutused, lühendatud arvud ja
+  kättesaamatu sisu võivad andmete eraldamist takistada; eelistage volitatud struktureeritud
+  andmete API-t, kui see on saadaval.
+- **Korratavus**: Võimaldab kasutada korduvkasutatavat töövoogu sarnastes olukordades, kus kasutatakse muid andmeallikaid või mõõdikuid.
 
 ## Viited
 
 - [Azure DevOps MCP](https://github.com/microsoft/azure-devops-mcp)
 - [Playwright MCP](https://github.com/microsoft/playwright-mcp)
-- [Mudelikonteksti protokoll (MCP)](https://modelcontextprotocol.io/)
+- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
 
 ## Mis järgmiseks
 
+- Eelmine valikuline juhtum: [Reisikorraldajad](./travelagentsample.md)
+- Järgmine valikuline juhtum: [API haldus](./apimsample.md)
 - Tagasi: [Juhtumiuuringute ülevaade](./README.md)
-- Järgmine: [Reaalajas dokumentide päring MCP-ga](./docs-mcp/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Teatise**:
-See dokument on tõlgitud kasutades tehisintellektil põhinevat tõlke teenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi püüame tagada täpsuse, palun arvestage, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Originaaldokument omakeelses versioonis tuleks pidada usaldusväärseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tingitud arusaamatuste või valesti mõistmiste eest.
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

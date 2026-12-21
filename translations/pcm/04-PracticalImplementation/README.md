@@ -1,287 +1,221 @@
-# Practical Implementation
+# Practical implementation
 
-[![How to Build, Test, and Deploy MCP Apps with Real Tools and Workflows](../../../translated_images/pcm/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![Build, test, and deploy MCP applications](../../../translated_images/pcm/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Click the image above to view video of this lesson)_
+Use di versioned source wey dey below when di video show older SDK syntax.
 
-Practical implementation na di place wey di power of di Model Context Protocol (MCP) dey show for real. Even though to sabi di theory and architecture behind MCP na important tin, di real value dey show when you apply di concepts to build, test, and deploy solutions wey go solve real-world wahala dem. Dis chapter go bridge di gap between knowledge for brain and hand-on development, e go guide you chook hand for di process to bring MCP-based applications to life.
+Dis chapter go turn MCP concepts to tools, resources, prompts, and
+clients wey dey work. Start wit local example, test how e dey behave for protocol, den
+think about di extra controls wey remote deployment need.
 
-Whether you dey develop smart assistants, join AI inside business workflows, or build custom tools for data processing, MCP dey provide flexible foundation. E language-agnostic design and official SDKs for popular programming languages dey make am easy for different developers. If you use these SDKs well, you fit quickly prototype, iterate, and scale your solutions across different platforms and environments.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Inside di sections wey dey follow, you go find practical examples, sample code, and deployment strategies wey go show how to implement MCP for C#, Java with Spring, TypeScript, JavaScript, and Python. You go still learn how to debug and test your MCP servers, manage APIs, and deploy solutions for cloud using Azure. These hands-on resources dey design to speed up your learning and help you build strong, production-ready MCP applications with confidence.
+**Level:** Intermediate. **Estimated practice time:** 60–120 minutes,
+no include setup, downloads, and cloud provisioning.
 
-## Overview
+## Before you start
 
-Dis lesson go focus on practical sides of MCP implementation across many programming languages. We go explore how to use MCP SDKs for C#, Java with Spring, TypeScript, JavaScript, and Python to build strong applications, debug and test MCP servers, and create reusable resources, prompts, and tools.
+Complete di [testing](../03-GettingStarted/08-testing/README.md) and
+[deployment](../03-GettingStarted/09-deployment/README.md) lessons first.
+You suppose fit run local server, use client call tool, and
+explain why remote access need authentication and authorization. Choose
+one language wey you fit read; no need install every runtime.
 
-## Learning Objectives
+An **SDK** (software development kit) na set of libraries wey dem dey use build
+software. **stdio** (standard input/output) dey allow client exchange messages
+wit process wey e start. A **cache** dey store result wey dem fit use again;
+cache metadata dey tell client whether and how long e fit use am again. A
+**gateway** dey between client and server, and e fit check or route network
+requests.
 
-By di end of dis lesson, you go fit:
+## Learning objectives
 
-- Implement MCP solutions using official SDKs for different programming languages
-- Debug and test MCP servers properly
-- Create and use server features (Resources, Prompts, and Tools)
-- Design effective MCP workflows for complex tasks
-- Optimize MCP implementations for performance and reliability
+By di time you finish dis lesson, you go fit:
 
-## Official SDK Resources
+- Use official SDK build MCP features.
+- Debug and test real client-server interactions.
+- Build tools, resources, and prompts wey people fit reuse.
+- Design workflow wey combine several tools.
+- Explain pagination, how to handle failure, and limits for remote deployment.
 
-Di Model Context Protocol get official SDKs for many languages. SDK
-support for MCP `2026-07-28` dey roll out one by one, so make sure you check each SDK's
-release notes and di example's package version before you assume say protocol
-go fit work well. See di [official SDK list](https://modelcontextprotocol.io/docs/sdk):
+## Practice: choose one sample
 
+1. Choose one row and follow im setup and test instructions. Python na
+   good place to start if you wan see server and client together.
+2. Find one registered tool and follow im inputs through di client call
+   and result. Den find resource or prompt, if di sample get one.
+3. Run test for invalid input inside di sample tests. Find out whether di
+   failure na validation error, tool error, or connection problem.
+4. Come back here for di exercise and knowledge check wey dey below.
+
+Di sample READMEs get PowerShell commands; run dem from di directories dem mention.
+Setup and dependencies dey different for each language.
+
+| Sample | SDK target | Runtime target | Focus |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP server and local Aspire orchestration |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Spring integration and provider boundaries |
+| [JavaScript](samples/javascript/README.md) | Modular server/client `2.4.0` | Node.js `26.14.0` | Completion tool, resource template, events |
+| [TypeScript](samples/typescript/README.md) | Modular server/client `2.4.0` | Node.js `26.14.0` | Typed counterpart and shared protocol tests |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Tools, resources, prompts, complete client |
+| [Pagination](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Bounded catalog pages and validated cursors |
+| [Caching](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` and `cacheScope` hints, cache modes, shared stores |
+
+Dis na targets for validation, e no mean say every external host or
+service support dis revision. SDK releases and protocol revisions get
+different version numbers. Follow di setup and evidence for each sample.
+
+Di Node and Python completion tools dey use `demo-model` and simulated responses.
+Dem no dey call provider or prove real model quality, latency, or token
+usage. Tests dey inject provider boundaries where e apply; live cloud calls
+remain separate checks.
+
+Official references:
+
+- [SDK overview](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java with Spring SDK](https://github.com/modelcontextprotocol/java-sdk) **Note:** e need dependency on [Project Reactor](https://projectreactor.io). (See [discussion issue 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
+- [Current specification](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Implement di server primitives
+
+**Resources** dey provide context through URIs. List resources or resource templates,
+den read one specific URI. Di Python example dey provide `models://` and one
+`greeting://{name}` template. Resource access still need authorization when
+di data no be public.
+
+**Prompts** dey provide messages wey people fit reuse and application fit show to
+model. Di Python `review_code` prompt dey put di code wey person provide inside review
+request; e no run di code or do di review by itself.
+
+**Tools** dey provide operations wey person fit call, wit input schemas. Model fit suggest one
+call, but host dey control execution, user approval, and access. Check
+arguments, authorize di operation wey dem request, and return error wey person fit see if
+e fail. Schema validation by itself no authorize action.
+
+Read di source wey dem link instead of copying older `.tool(...)`, initialization,
+or server-to-client callback fragments. Di Node examples dey use modular SDK
+registration and di modern `serveStdio` entrypoint. Di Python client dey pin
+di revision and dey send discovery by itself, to avoid di synthetic
+pinned-discovery cache wey im SDK get.
+
+## Test protocol behavior
+
+Di modern protocol no dey use `initialize`,
+`notifications/initialized`, or `Mcp-Session-Id`. Each request get im
+version and client metadata. Servers dey implement `server/discover`, return
+server metadata, and reject revisions wey dem no support.
+
+Di tests dey start real clients and servers. Some dey exchange messages between
+processes over stdio; others dey send HTTP requests to loopback address, wey
+stay for your own machine. Some tests dey also check di original messages,
+including result type and cache metadata, instead of only Inspector formatted
+display.
+
+Di Node shared suite dey install both language versions, build TypeScript,
+and run once from JavaScript. Di Python suite dey also start di pagination
+and caching programs. Follow their READMEs for exact commands.
+
+No put logs for stdout for stdio servers. Find out why failure happen before retrying;
+retrying write without application operation key and reconciliation fit
+repeat di side effect. Operation key na identifier wey application
+dey use recognize retries for di same write; server must check and record
+am for di protection to work. Reconciliation mean check whether di
+write don already take effect before you decide wetin to do next. For bigger
+listings, follow di [pagination exercise](pagination/README.md).
+
+## Inspector CLI setup
+
+Inspector na optional tool wey you fit use send requests to MCP server; di
+sample tests no need am. Follow di [source-build instructions](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+to build Inspector `2.18.0`, den set di CLI path for PowerShell:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Go back to di sample directory wey you choose and run di CLI commands wey dem document.
+Always specify `--protocol-era modern`: ad-hoc commands go otherwise default to
+legacy. `--connect-timeout 15000` dey take milliseconds. Use one variadic
+`--tool-arg` option for several `key=value` arguments.
+
+Dis one dey build di CLI, no be interactive web application. Use only
+sample data wey no sensitive, and check dependencies before you use private data.
+
+## Secure remote deployment
+
+Local stdio examples dey rely on trusted process launch. If you put one behind
+network listener, e no automatically add authentication or authorization.
+For Streamable HTTP, every request need matching `Mcp-Method` and, where
+e dey `Mcp-Name` needed,
+headers. Gateway must keep di body and required
+metadata, validate or pass on di correct authentication challenge, and `/sse` no bring back session-ID or legacy
+
+flow wey dem don remove.
+Azure API Management na one gateway example. E fit apply policies and
+limit how many times person fit request, but di server still must check say dem issue token
+for am and say caller fit do di operation dem request. No pass token wey
+dem intend for another resource straight to downstream service.
+
+Remove credentials and sensitive request bodies from logs.
+
+1. Do dis deployment exercise after di local sample pass:
+2. Choose di HTTP sample and write down im real port, endpoint, and runtime.
+   Package di current source, no be old external template wey you assume say
+3. e dey compatible wit di protocol. Keep secrets for platform secret store.
+   Set up HTTPS and authorization before you open public access. Check say
+   dem intend di token for dis server and say e only grant di permissions wey
+4. caller need./Set up gateway request
+   header handling and request sizes wey get limit,
+5. execution time, and rates.
+   From real SDK client, check discovery and permitted operation through
+   gateway. Also check say missing tokens, wrong audiences, permissions wey no enough,/and conflicting method
+6. name headers dey fail.
+   Test cleanup, credential rotation, and observability without logging
+
+tokens or raw private content.
+Di local examples no dey configure remote deployment, identity provider,
+or gateway policy. Check each one separately before you expose service.
+Provisioning resources fit cost money; use test subscription and clean up
 
-## Working with MCP SDKs
+resources. [See di](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+authorization specification [and](../02-Security/README.md) security lessons
 
-Dis section dey provide practical examples of how to implement MCP across many programming languages. You fit find sample code for di `samples` folder wey dey organize by language.
+## before deployment.
 
-### Available Samples
+Exercise
 
-Di repository get [sample implementations](../../../04-PracticalImplementation/samples) for these languages:
+1. Design workflow for problem wey dey your own area:
+2. Identify three or four useful operations and di permissions dem need.
+3. Draw how host, model provider, MCP client, and server dey interact.
+4. Implement one operation using di real SDK pattern from runnable sample.
+5. Add prompt wey explain how to use am without giving extra authority.
+6. Test successful execution, invalid input, denial, and repeated request.
 
-- [C#](./samples/csharp/README.md)
-- [Java with Spring](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
+## Decide which state need explicit handle, expiry, or operation key.
 
-Each sample dey show di main MCP concepts and implementation patterns for dat particular language and ecosystem.
+1. Check wetin you understand
+2. Wetin be di difference between tool, resource, and prompt?
+3. Why schema validation by itself no authorize tool call?
 
-### Practical Guides
+**Wetin client suppose do wit pagination cursor?:** Check
+Tool dey do operation, resource dey provide context, and
+prompt dey provide messages wey people fit reuse. Authorization separately dey decide whether
+caller fit do di operation. Send di cursor back without changing am until
 
-We get more guides for practical MCP implementation:
+## server return no next cursor.
 
-- [Pagination and Large Result Sets](./pagination/README.md) - Handle cursor-based pagination for tools, resources, and large datasets
+Summary and next steps
+You don follow one local MCP operation and think about wetin change for network [boundary. Continue wit](pagination/README.md) pagination
+[and](caching/README.md) caching
+for focused optional exercises, den use wetin
+[you don learn for](../08-BestPractices/README.md) best practices
+[and](../09-CaseStudy/README.md)case studies
+[. For one deeper optional path, see](../05-AdvancedTopics/README.md).
 
-## Core Server Features
-
-MCP servers fit implement any combination of these features:
-
-### Resources
-
-Resources dey provide context and data for the user or AI model to use:
-
-- Document repositories
-- Knowledge bases
-- Structured data sources
-- File systems
-
-### Prompts
-
-Prompts na templated messages and workflows for users:
-
-- Pre-defined conversation templates
-- Guided interaction patterns
-- Specialized dialogue structures
-
-### Tools
-
-Tools na functions for the AI model to run:
-
-- Data processing utilities
-- External API integrations
-- Computational capabilities
-- Search functionality
-
-## Sample Implementations: C# Implementation
-
-Di official C# SDK repository get plenti sample implementations wey dey show different sides of MCP:
-
-- **Basic MCP Client**: Simple example wey show how to create MCP client and call tools
-- **Basic MCP Server**: Minimal server implementation with basic tool registration
-- **Advanced MCP Server**: Full server with tool registration, authentication, and error handling
-- **ASP.NET Integration**: Examples wey show how to join with ASP.NET Core
-- **Tool Implementation Patterns**: Different patterns for implementing tools with various complexity levels
-
-Di MCP C# SDK still dey preview and APIs fit still change. We go dey update dis blog as di SDK dey develop.
-
-### Key Features
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Build your [first MCP Server](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/).
-
-For full C# implementation samples, go visit di [official C# SDK samples repository](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Sample implementation: Java with Spring Implementation
-
-Di Java with Spring SDK get strong MCP implementation options with enterprise-grade features.
-
-### Key Features
-
-- Spring Framework integration
-- Strong type safety
-- Reactive programming support
-- Complete error handling
-
-For full Java with Spring implementation sample, see [Java with Spring sample](samples/java/containerapp/README.md) for di samples directory.
-
-## Sample implementation: JavaScript Implementation
-
-Di JavaScript SDK go give you light and flexible way to implement MCP.
-
-### Key Features
-
-- Node.js and browser support
-- Promise-based API
-- Easy to join with Express and other frameworks
-- WebSocket support for streaming
-
-For full JavaScript implementation sample, see [JavaScript sample](samples/javascript/README.md) for the samples directory.
-
-## Sample implementation: Python Implementation
-
-Di Python SDK get Pythonic way to implement MCP with better ML framework integration.
-
-### Key Features
-
-- Async/await support with asyncio
-- FastAPI integration``
-- Simple tool registration
-- Native integration with popular ML libraries
-
-For full Python implementation sample, see [Python sample](samples/python/README.md) for di samples directory.
-
-## API management
-
-Azure API Management na beta way wey fit help secure MCP Servers. Di idea na to put one Azure API Management instance for front of your MCP Server and make am handle features wey you go like get like:
-
-- rate limiting
-- token management
-- monitoring
-- load balancing
-- security
-
-### Azure Sample
-
-Here get one Azure Sample wey dey do exactly dat, i.e [creating an MCP Server and securing am with Azure API Management](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-See how di authorization flow dey happen inside di image below:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-For di picture wey pass, these things dey happen:
-
-- Authentication/Authorization dey happen using Microsoft Entra.
-- Azure API Management act as gateway and dey use policies to direct and manage traffic.
-- Azure Monitor dey log all requests for further analysis.
-
-#### Authorization flow
-
-Make we look di authorization flow well well:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP authorization specification
-
-Sabi more about di
-[MCP Authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/).
-
-## Deploy Remote MCP Server to Azure
-
-Make we see if we fit deploy di sample we talk before:
-
-1. Clone di repo
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Register `Microsoft.App` resource provider.
-
-   - If you dey use Azure CLI, run `az provider register --namespace Microsoft.App --wait`.
-   - If you dey use Azure PowerShell, run `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Then run `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState` after small time to check if registration done.
-
-1. Run dis [azd](https://aka.ms/azd) command to provide di api management service, function app(with code) and all di other necessary Azure resources
-
-    ```shell
-    azd up
-    ```
-
-    Dis commands suppose deploy all di cloud resources for Azure
-
-### Test your server with MCP Inspector
-
-1. For **new terminal window**, install and run MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    You go see one interface like dis one:
-
-    ![Connect to Node inspector](../../../translated_images/pcm/connect.141db0b2bd05f096.webp)
-
-1. CTRL click to load MCP Inspector web app from di URL wey app show (e.g. [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Set transport type to `SSE`
-1. Set di URL to your running API Management SSE endpoint wey show after `azd up` and **Connect**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **List Tools**. Click on one tool and **Run Tool**.  
-
-If all di steps work finish, you go don connect to di MCP server and fit call one tool.
-
-## MCP servers for Azure
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): Dis set of repositories na quickstart template for building and deploying custom remote MCP (Model Context Protocol) servers using Azure Functions with Python, C# .NET or Node/TypeScript.
-
-Di Samples dey provide complete solution wey allow developers to:
-
-- Build and run locally: Develop and debug MCP server for local machine
-- Deploy to Azure: Easy to deploy for cloud with simple azd up command
-- Connect from clients: Join MCP server from many clients including VS Code's Copilot agent mode and MCP Inspector tool
-
-### Key Features
-
-- Security by design: MCP server dey secured using keys and HTTPS
-- Authentication options: Dey support OAuth use built-in auth and/or API Management
-- Network isolation: Fit use Azure Virtual Networks (VNET) to isolate network
-- Serverless architecture: Use Azure Functions for scalable, event-driven execution
-- Local development: Full local development and debugging support
-- Simple deployment: Easy deployment process to Azure
-
-Di repository get all di configuration files, source code, and infrastructure definitions to quickly start with production-ready MCP server implementation.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) - Sample MCP implementation using Azure Functions with Python
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) - Sample MCP implementation using Azure Functions with C# .NET
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) - Sample MCP implementation using Azure Functions with Node/TypeScript.
-
-## Key Takeaways
-
-- MCP SDKs dey provide language-specific tools to implement strong MCP solutions
-- Di debugging and testing process important to make MCP applications reliable
-- Reusable prompt templates dey allow consistent AI interactions
-- Well-designed workflows fit manage complex tasks using many tools
-- Implement MCP solutions need to think about security, performance, and error handling
-
-## Exercise
-
-Design one practical MCP workflow wey go solve real-world matter inside your area:
-
-1. Identify 3-4 tools wey go useful for solve dis problem
-2. Create workflow diagram wey go show how these tools dey interact
-3. Implement simple version of one tool using your preferred language
-4. Create prompt template wey go help model use your tool well
-
-## Additional Resources
-
----
-
-## What's Next
-
-Next: [Advanced Topics](../05-AdvancedTopics/README.md)
+**advanced topics:** [Previous lesson](../03-GettingStarted/09-deployment/README.md).
 
 ---
 

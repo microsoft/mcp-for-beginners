@@ -1,112 +1,140 @@
-Siin on näide, mis demonstreerib MCP rakendust
+# Käivita MCP Appi näidis
 
-## Paigalda
+See õppetund järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. Liigu *mcp-app* kausta
-1. Käivita `npm install`, see peaks paigaldama frontendi ja backendi sõltuvused
+Käivita kohalik MCP-server, mis pakub interaktiivseid rakenduse liideseid ühilduvale
+hostile.
 
-Kontrolli backendi kompileerimist, käivitades:
+## Mida õpid
+
+Käivita server, loo ühendus hostiga ning vaata tööriista tulemust ja selle liidest.
+
+## Eeltingimused
+
+Läbi [MCP Appsi õppetund](../../README.md), kasuta Node.js 26.14.0 LTS-i ja
+alusta kogu hoidla kloonist. Vajad VS Code'i Copilotiga või
+kaasasolevat lihtsat hosti ja brauserit.
+
+## Installimine
+
+1. Ava kaust *my-app* kaust
+1. Käivita `npm ci` lukustatud esi- ja tagarakenduse sõltuvuste installimiseks.
+
+Koosta enne serveri käivitamist tagarakenduse deklaratsioonid ja kasutajaliides:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-Kui kõik on korras, ei tohiks mingit väljundit tulla.
+Ehitamine kontrollib tagarakenduse tüüpe ja kirjutab kasutajaliidese komplekti asukohta `dist/mcp-app.html`.
+Loodud väljundit ei lisata hoidlasse. Käivita `npm test` uuesti ehitamiseks ja
+serveri kasutamiseks kasutajaliideseta hostis.
 
-## Käivita backend
+## Käivita tagarakendus
 
-> Windows arvutis nõuab see natuke lisatööd, sest MCP rakenduste lahendus kasutab `concurrently` raamatukogu, mille asemele pead leidma alternatiivi. Siin on süüdlane rida *package.json* failis MCP rakenduses:
+`npm start` käivitab kaks protsessi: Vite ehitab rakenduse kasutajaliidese (`mcp-app.html`)
+muudatuste korral ja `tsx` käivitab serveri (`main.ts`). Skript töötab ka
+Windowsis.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+Sellel rakendusel on kaks osa: tagarakenduse osa ja hosti osa.
 
-Sellel rakendusel on kaks osa, backend osa ja host osa.
-
-Käivita backend käsuga:
+Käivita tagarakendus käsuga:
 
 ```sh
 npm start
 ```
 
-See peaks käivitama backendi aadressil `http://localhost:3001/mcp`.
+See käivitab tagarakenduse aadressil `http://127.0.0.1:3001/mcp`. See pakub `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`ning rakenduse
+tööriista nimega `ping` (mitte eemaldatud protokolli ping-meetodit). Kõik peale `ping`
+viitavad kasutajaliidese ressursile (`ui://...`) mida host renderdab.
 
-> Märkus, kui sa töötad Codespace keskkonnas, võid pärast vajada pordi nähtavuse seadistamist avalikuks. Kontrolli, kas saad brauseris endpointsi kätte aadressilt https://<name of Codespace>.app.github.dev/mcp
+Näidis lubab ainult loopback-ühendusi ja brauseri päritolud `http://127.0.0.1:8080`
+ja `http://localhost:8080`. Ära muuda edastatud porti avalikuks. Kaug-
+juurutus vajab selgesõnaliselt usaldatud Host- ja/Origin-seadeid, HTTPS-i ning
+autentimist; juurutamine ei kuulu selle kohaliku harjutuse juurde.
 
-## Valik -1 Testi rakendust Visual Studio Code’is
+## Valik 1: testi rakendust Visual Studio Code'is
 
-Lahenduse testimiseks Visual Studio Code’is tee järgmist:
+Kui tagarakendus töötab, vali **Copilot** VS Code'i seansi sihtkohaks.
+Käivita **MCP: Add Server**, vali **HTTP**, ja sisesta
+`http://127.0.0.1:3001/mcp`. Anna serverile nimi, vali **Global** >
+**Copilot Global**, ja vaata üle kõik usalduspäringud.
 
-- Lisa serveri kirje `mcp.json` faili nii:
+Palu Copilotil kasutada serveri `get-faq` tööriista ja vaata tööriista tulemust.
+MCP Appsiga ühilduv host saab seotud liidese renderdada, nagu selles
+varasemas VS Code'i näites:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![KKK-liides, kus kuvatakse garantiivastus ja päringuväli.](../../../../../../translated_images/et/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Valik 2: testi rakendust hostiga
+
+See õppetund sisaldab lihtsa hosti koopiat asukohast
+<https://github.com/modelcontextprotocol/ext-apps> asukohas
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+See installitakse ja ehitatakse iseseisvalt, seega ei pea ülesvoolu
+hoidlat kloonima. See hoidla sisaldab veel hoste, mida saad proovida.
+
+Hoia eelmise sammu tagarakendus töös, seejärel ava eraldi terminal:
+
+1. Ava kaust *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Installi sõltuvused:
+
+    ```sh
+    npm ci
     ```
 
-1. Vajuta "start" nuppu *mcp.json* failis
-1. Veendu, et vestlusaken on avatud ja tipi `get-faq`, peaksid nägema tulemust nagu allpool:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/et/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Valik -2- Testi rakendust hostiga
-
-Repo <https://github.com/modelcontextprotocol/ext-apps> sisaldab mitmeid erinevaid hoste, mida saad kasutada oma MVP rakenduste testimiseks.
-
-Siin tutvustame kahte erinevat võimalust:
-
-### Kohalik masin
-
-- Liigu *ext-apps* kausta pärast repositooriumi kloonimist.
-
-- Paigalda sõltuvused
-
-   ```sh
-   npm install
-   ```
-
-- Teises terminaliaknas liigu *ext-apps/examples/basic-host* kausta
-
-    > Kui kasutad Codespace’i, pead minema serve.ts faili reale 27 ja asendama http://localhost:3001/mcp oma Codespace URL-iga backendile, näiteks https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Käivita host:
+1. Ehita ja käivita host:
 
     ```sh
     npm start
     ```
 
-    See peaks ühendama hosti backendiga ja sa peaksid nägema rakenduse töös järgmiselt:
+    See teenindab hosti aadressil `http://localhost:8080` (ja selle liivakasti pordil
+    8081). Ava see brauseris; see loob ühenduse tagarakendusega aadressil
+    `http://127.0.0.1:3001/mcp`. Host kuvab serveri- ja tööriistavalija:
 
-    ![App running](../../../../../../translated_images/et/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/et/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+Kaasasolev host kasutab fikseeritult `2026-07-28` ega proovi uuesti pärand-SSE-
+transpordiga. Kasuta Node.js 26.14.0 LTS-i ja MCP Appsiga ühilduvat hosti, mis toetab seda
+protokolliversiooni.
 
-Codespace keskkonna tööle saamine nõuab veidi lisatööd. Host’i kasutamiseks läbi Codespace’i:
-
-- Mine *ext-apps* kausta ja sealt *examples/basic-host* alla. 
-- Käivita `npm install`, et paigaldada sõltuvused
-- Käivita `npm start`, et käivitada host.
-
-## Testi rakendust
+## Proovi rakendust
 
 Proovi rakendust järgmiselt:
 
-- Vali "Call Tool" nupp ja peaksid nägema tulemusi nagu allpool:
+- Vali **Call Tool** nupp, kui valitud on `get-time` . Tagastatav
+  ajatempel on muutuv:
 
-    ![Tool result](../../../../../../translated_images/et/tool-result.cfec4814ce8e0146.webp)
+    ![Tööriista tulemus, kus kuvatakse ajatempel ja kasutajaliidese laadimisnäidik.](../../../../../../translated_images/et/tool-result.cfec4814ce8e0146.webp)
 
-Suurepärane, kõik töötab.
+Enne jätkamist kontrolli tööriista tulemust ja renderdatud liidest.
+
+## Tõrkeotsing
+
+Kui host ei saa ühendust luua, kontrolli, kas tagarakendus töötab endiselt aadressil
+`http://127.0.0.1:3001/mcp`. Kui liides ei ilmu, veendu, et
+sinu host toetab MCP Appsi, ja vaata tööriista tulemust.
+
+## Kontrolli arusaamist
+
+Kas kohaliku rakenduse näide pakub tootmiskeskkonna autentimist? Ei. See seotakse
+loopback-aadressiga ning vajab enne kaugjuurutamist täiendavaid kaitsemeetmeid.
+
+## Kokkuvõte
+
+MCP Appsi host saab renderdada tööriistaga seotud kasutajaliidese ressursi.
+
+## Järgmisena
+
+Vaata üle [basic host](../../ext-apps/examples/basic-host/README.md) et teada saada,
+kuidas see rakenduse liideseid renderdab.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Vastutusest loobumine**:
-See dokument on tõlgitud kasutades tehisintellekti tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi püüame tagada täpsust, palun arvestage, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Tähtsa teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta ühegi arusaamatuse või valesti mõistmise eest, mis võivad tekkida selle tõlke kasutamisest.
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

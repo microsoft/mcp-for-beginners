@@ -1,22 +1,29 @@
-# MCP stdio Serveri Lahendused
+# MCP stdio-serveri lahendused
 
-> **⚠️ Tähtis**: Need lahendused on uuendatud, et kasutada **stdio transporti**, nagu on soovitatud MCP spetsifikatsioonis 2025-06-18. Algne SSE (Server-Sent Events) transport on aegunud.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Siin on täielikud lahendused MCP serverite loomiseks stdio transpordi abil igas käituskeskkonnas:
+Pärast [stdio õppetundi](../README.md), vali lahendus. Iga juhend selgitab
+selle käituskeskkonna eeltingimusi ja käivitamist. Stdio (standardne sisend ja väljund)
+ühendab kliendi kohaliku protsessiga. Kasuta Streamable HTTP-d eraldi
+majutatava serveri jaoks; pärand-HTTP+SSE on aegunud.
 
-- [TypeScript](../../../../../03-GettingStarted/05-stdio-server/solution/typescript) - Täielik stdio serveri teostus
-- [Python](../../../../../03-GettingStarted/05-stdio-server/solution/python) - Python stdio server koos asyncio-ga
-- [.NET](../../../../../03-GettingStarted/05-stdio-server/solution/dotnet) - .NET stdio server koos sõltuvuste süstimisega
+Vali käituskeskkond:
 
-Iga lahendus näitab:
-- Stdio transpordi seadistamist
-- Serveri tööriistade määratlemist
-- Õiget JSON-RPC sõnumite käsitlemist
-- Integratsiooni MCP klientidega, nagu Claude
+- [TypeScript](./typescript/README.md)
+- [Python](./python/README.md)
+- [.NET](./dotnet/README.md)
 
-Kõik lahendused järgivad praegust MCP spetsifikatsiooni ja kasutavad soovitatud stdio transporti parima jõudluse ja turvalisuse tagamiseks.
+Lahendused demonstreerivad tööriistu stdio kaudu. Stdio väldib kohaliku HTTP-kuulari vajadust
+kuid ei asenda tööriistade turvalist rakendamist ega autoriseerimist. Järgi iga
+juhendi juhiseid, et kasutada sihtprotokolli toetavat klienti.
+
+## Mis edasi?
+
+Jätka teemaga [Streamable HTTP](../../06-http-streaming/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

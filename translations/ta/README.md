@@ -1,34 +1,221 @@
-![MCP-for-beginners](../../translated_images/ta/mcp-beginners.2ce2b317996369ff.webp) 
+# மாதிரி சூழல் நெறிமுறை (MCP) தொடக்கநிலையாளர்களுக்காக
 
-[![GitHub contributors](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
-[![GitHub issues](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
-[![GitHub pull-requests](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
-[![MCP Toplist](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+![MCP-க்கான-தொடக்கநிலையாளர்கள்](../../translated_images/ta/mcp-beginners.2ce2b317996369ff.webp) 
 
-[![GitHub watchers](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://GitHub.com/microsoft/mcp-for-beginners/watchers)
-[![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-[![GitHub stars](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://GitHub.com/microsoft/mcp-for-beginners/stargazers)
+[![GitHub பங்களிப்பாளர்கள்](https://img.shields.io/github/contributors/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/graphs/contributors)
+[![GitHub சிக்கல்கள்](https://img.shields.io/github/issues/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/issues)
+[![GitHub புல் கோரிக்கைகள்](https://img.shields.io/github/issues-pr/microsoft/mcp-for-beginners.svg)](https://GitHub.com/microsoft/mcp-for-beginners/pulls)
+[![புல் கோரிக்கைகள் வரவேற்கப்படுகின்றன](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](http://makeapullrequest.com)
+[![MCP முதன்மைப் பட்டியல்](https://mcptoplist.com/badge/mcp.so%2Fmcp-for-beginners%2Fmicrosoft.svg)](https://mcptoplist.com/server/mcp.so%2Fmcp-for-beginners%2Fmicrosoft)
+
+[![GitHub பார்வையாளர்கள்](https://img.shields.io/github/watchers/microsoft/mcp-for-beginners.svg?style=social&label=Watch)](https://github.com/microsoft/mcp-for-beginners)
+[![GitHub ஃபோர்க்குகள்](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
+[![GitHub நட்சத்திரங்கள்](https://img.shields.io/github/stars/microsoft/mcp-for-beginners?style=social&label=Star)](https://github.com/microsoft/mcp-for-beginners)
 
 
 [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
 
-இந்த வளங்களை பயன்படுத்தத் தொடங்க இந்த படிகளை பின்பற்றவும்:
-1. **அமர்வை பிரிக்கவும்**: கிளிக் செய்யவும் [![GitHub forks](https://img.shields.io/github/forks/microsoft/mcp-for-beginners.svg?style=social&label=Fork)](https://GitHub.com/microsoft/mcp-for-beginners/fork)
-2. **அமர்வை நகல் எடுக்கவும்**: `git clone https://github.com/microsoft/mcp-for-beginners.git`
-3. **இணையத்தில் சேரவும்** [![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
+இந்தத் திறந்த மூலப் பாடத்திட்டம், மாதிரி சூழல் நெறிமுறையின் அடிப்படைகளை அறிமுகப்படுத்துகிறது (MCP) உண்மையான, பல மொழி எடுத்துக்காட்டுகள் மூலம் .NET (C#), Java, TypeScript, JavaScript, Rust மற்றும் Python ஆகியவற்றில். இது உருவாக்குநர்களுக்காக வடிவமைக்கப்பட்டுள்ளது; உங்கள் முதல் கோரிக்கை அடிப்படையிலான சேவையகத்திலிருந்து கண்டறிதல், அங்கீகாரம், சோதனை, வரிசைப்படுத்தல், வழிமாற்றம் மற்றும் அளவிடுதல் வரை, மாடுலர், அளவிடக்கூடிய, பாதுகாப்பான AI பணிப்பாய்வுகளை உருவாக்குவதற்கான நடைமுறை நுட்பங்களில் கவனம் செலுத்துகிறது.
 
+## நீங்கள் கற்றுக்கொள்வது
 
-### 🌐 பன்மொழி ஆதரவு
+- MCP ஹோஸ்ட்கள், கிளையன்ட்கள், சேவையகங்கள் மற்றும் அவற்றின் திறன்களை விளக்குங்கள்.
+- MCP-இன் நிலையற்ற, கோரிக்கை அடிப்படையிலான மாதிரி எவ்வாறு செயல்படுகிறது என்பதை விளக்குங்கள்: அமைப்பதற்கு அமர்வு எதுவும் இல்லை; சேவையகங்கள் தங்களை `server/discover`மூலம் விவரிக்கின்றன; மேலும் ஒவ்வொரு கோரிக்கையும் அதற்கான மெட்டாடேட்டாவைக் கொண்டிருக்கும்.
+- MCP சேவையகத்தை உருவாக்கிச் சோதித்து, கிளையன்ட்டை இணைக்கவும்.
+- MCP பயன்பாடுகளுக்கான பாதுகாப்பு நடைமுறைகளைப் பின்பற்றவும்.
+- நடைமுறைத் திட்டங்களில் MCP-ஐப் பயன்படுத்தி, மேம்பட்ட வடிவமைப்பு முறைகளை ஆராயவும்.
 
-#### GitHub செயல்முறை மூலம் ஆதரிக்கப்படுகிறது (தானாகவும் எப்போதும் புதுப்பிக்கப்படும்)
+## விரைவுத் தொடக்கம்
+
+உங்களுக்கு அடிப்படை நிரலாக்க அறிவும், [Git](https://git-scm.com/downloads), [Visual Studio Code](https://code.visualstudio.com/)உம், npm-ஐ உள்ளடக்கிய [Node.js 26.14.0 LTS](https://nodejs.org/dist/v26.14.0/)உம் தேவை.
+
+1. களஞ்சியத்தை நகலெடுத்து VS Code-இல் திறக்கவும்:
+
+   ```bash
+   git clone https://github.com/microsoft/mcp-for-beginners.git
+   cd mcp-for-beginners
+   code .
+   ```
+
+   மொழிபெயர்ப்புகள் இல்லாமல் பதிவிறக்க, இதில் உள்ள sparse-checkout வழிமுறைகளைப் பயன்படுத்தவும்: [பல மொழி ஆதரவு](#multi-language-support).
+2. நிறுவி உருவாக்கவும் [TypeScript முதல்-சேவையக மாதிரி](./03-GettingStarted/01-first-server/solution/typescript/README.md):
+
+   ```bash
+   cd 03-GettingStarted/01-first-server/solution/typescript
+   npm ci
+   npm run build
+   ```
+
+3. இயக்கவும் `npm run inspector` மாதிரியில் விவரிக்கப்பட்டுள்ளபடி. திருத்தப்பட்ட Inspector 2.18.0 வெளியீட்டைப் பயன்படுத்தி, நவீன நெறிமுறையைத் தேர்ந்தெடுத்து, இணைத்து, இதை அழைக்கவும் `add` உடன் `1` மற்றும் `2`; முடிவு இவ்வாறு இருக்க வேண்டும் `3`. [Inspector வழிகாட்டி](./03-GettingStarted/13-mcp-inspector/README.md) கருவியையும் 2.17.0 பாதுகாப்பு அறிவிப்பையும் விளக்குகிறது.
+
+   உங்கள் பதிவகத்திலிருந்து Inspector தொகுப்பைப் பெற முடியாவிட்டால், [மூலக் குறியீட்டிலிருந்து உருவாக்கும் வழிமுறைகளைப்](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md)பின்பற்றி, மாதிரி அடைவிலிருந்து இந்தக் கட்டளையை இயக்கவும்; உருவாக்கப்பட்ட CLI பாதையைக் கொண்டு இதை மாற்றவும்: `<inspector-cli-path>` உருவாக்கப்பட்ட CLI பாதை
+
+   ```bash
+   node "<inspector-cli-path>" node build/index.js stdio --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
+   ```
+4. தொடர்ந்து செல்லவும்: [முதல்-சேவையகப் பாடம்](./03-GettingStarted/01-first-server/README.md) மற்றும் [கற்றல் பயணம்](#your-learning-journey). வேறொரு மொழியைப் பயன்படுத்த, ஒரு [கால்குலேட்டர் மாதிரியைத்](#basic-mcp-calculator-samples)தேர்ந்தெடுக்கவும்; எடுத்துக்காட்டாக, [Python கால்குலேட்டர்](./03-GettingStarted/samples/python/README.md).
+
+## MCP பதிப்பு
+
+இந்தப் பாடத்திட்டம் இலக்காகக் கொண்டது [MCP விவரக்குறிப்பு 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). MCP-இல் நெறிமுறைப் பதிப்புகள் தேதியை அடிப்படையாகக் கொண்டவை; விவரங்களுக்கு [விவரக்குறிப்புப் பதிப்பாக்கம்](https://modelcontextprotocol.io/specification/versioning) மற்றும் [MCP-இல் என்ன மாறியுள்ளது](./01-CoreConcepts/mcp-2026-07-28.md) ஆகியவற்றைப் பார்க்கவும்.
+
+பதிப்பு `2026-07-28` நீக்குகிறது `initialize` கைகுலுக்கலையும் `Mcp-Session-Id` நெறிமுறை அமர்வையும். கருவியை அழைப்பதற்கு முன் அமர்வைத் தொடங்க வேண்டியதில்லை: ஒவ்வொரு கோரிக்கையிலும் நெறிமுறைப் பதிப்பும் கிளையன்ட் திறன்களும் அடங்கும்; சேவையகம் எதை ஆதரிக்கிறது என்பதை அறிய கிளையன்ட் முதலில் `server/discover` ஐ அழைக்கலாம். பயன்பாடுகள் தங்களுடைய நிலையைத் தொடர்ந்து வைத்திருக்கலாம்; அதை நெறிமுறையில் எடுத்துச் செல்ல MCP கட்டாயப்படுத்துவதில்லை. பழைய நடத்தையைத் திட்டமிட்டுப் பயன்படுத்தும் பாடங்கள், அவை மரபுவழி அம்சங்கள் எனக் குறிப்பிடும்.
+
+## தற்போதைய நிலை
+
+2026 டிசம்பர் 4 நிலவரப்படி, 00–12 தொகுதிகளில் உள்ள பாடங்களும் முதல் தரப்பு மாதிரிகளும் MCP-ஐ இலக்காகக் கொண்டுள்ளன `2026-07-28`. பாடங்களில் குறிப்பிடப்படும் வெளிப்புற சேவையகங்கள், ஹோஸ்ட்கள் மற்றும் வழங்குநர்கள் வேறு பதிப்புகளை ஆதரிக்கக்கூடும்.
+
+- **தானியக்கச் சரிபார்ப்புகள்:** இந்த [மாதிரி சரிபார்ப்புப் பணிப்பாய்வு](https://github.com/microsoft/mcp-for-beginners/actions/runs/48531343374) ([வரையறை](../../.github/workflows/samples-ci.yml)) இல் 60 பணிகளைத் தாண்டியது `main` இந்த கமிட்டில் `7977ad14`; நிபந்தனைக்குட்பட்ட ஒரு பணி தவிர்க்கப்பட்டது. இதில் Rust, Java, JavaScript மற்றும் TypeScript, .NET, Python ஆகியவை அடங்கும். சில பணிகள் பல மாதிரிகளை உள்ளடக்கும் பகிரப்பட்ட சோதனைத் தொகுப்புகளாகும். அடுத்தடுத்த மாற்றங்கள் அவற்றுக்கெனத் திறக்கப்படும் புல் கோரிக்கைகளில் சரிபார்க்கப்படுகின்றன.
+- **சரிபார்ப்புகள் நிரூபிக்காதவை:** இவை ஆஃப்லைன் உருவாக்கங்களையும் சோதனைகளையும் இயக்குகின்றன. பாடங்களில் உள்ள ஒவ்வொரு குறியீட்டுத் துண்டையும் இயக்குவதில்லை; நேரடி மாதிரி அல்லது கிளவுட் வழங்குநர்கள், உள்நுழைவு செயல்முறைகள் அல்லது வரைகலைக் கருவிகளையும் சோதிப்பதில்லை. உங்கள் சொந்தக் கணக்குகள் அல்லது வளங்கள் தேவைப்படும் படிகளுக்கு ஒவ்வொரு பாடத்தின் முன்தேவைகளையும் சரிபார்க்கவும்.
+- **விவரங்களும் வரலாறும்:** இந்த [மாற்றப் பதிவு](./changelog.md) பாடத்திட்ட மாற்றங்களைத் தேதிவாரியாகப் பட்டியலிடுகிறது. இந்த [திருத்த அறிக்கை](./REMEDIATION_REPORT.md) சரிபார்ப்பின் வரம்பையும் மீதமுள்ள குறைபாடுகளையும் பதிவு செய்கிறது; மேலும் இந்த [தணிக்கை அறிக்கை](./AUDIT_REPORT.md) 2026 டிசம்பர் 2-ஆம் தேதியின் வரலாற்று அடிப்படைக் குறிப்பாகும்.
+- **மொழிபெயர்ப்புகள்:** ஆங்கிலக் கோப்புகள் மட்டுமே கைமுறையாகப் புதுப்பிக்கப்படுகின்றன. மொழிபெயர்க்கப்பட்ட பிரதிகள் தானாக உருவாக்கப்படுவதால், அண்மைய ஆங்கில மாற்றங்களை விடப் பின்தங்கியிருக்கலாம்.
+
+## உங்கள் கற்றல் பயணம்
+
+இந்த நிலைகளை வரிசையாகப் பின்பற்றவும் அல்லது தலைப்பைத் தேர்ந்தெடுக்கப் பாடத்திட்ட அட்டவணையைப் பயன்படுத்தவும்.
+
+1. **புரிந்துகொள்ளுங்கள்:** இதிலிருந்து தொடங்குங்கள்: [அறிமுகம்](./00-Introduction/README.md) மற்றும் [முக்கியக் கருத்துகள்](./01-CoreConcepts/README.md).
+2. **உருவாக்குங்கள்:** உருவாக்கவும்: [முதல் சேவையகம்](./03-GettingStarted/01-first-server/README.md), [கிளையன்ட்](./03-GettingStarted/02-client/README.md)மற்றும் [LLM கிளையன்ட்](./03-GettingStarted/03-llm-client/README.md). பின்னர் இவற்றை ஆராயுங்கள்: [VS Code](./03-GettingStarted/04-vscode/README.md), [stdio](./03-GettingStarted/05-stdio-server/README.md), [ஸ்ட்ரீம் செய்யக்கூடிய HTTP](./03-GettingStarted/06-http-streaming/README.md)மற்றும் [Inspector](./03-GettingStarted/13-mcp-inspector/README.md). விருப்பமாக, [Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) மற்றும் பிற [MCP ஹோஸ்டுகள்](./03-GettingStarted/12-mcp-hosts/README.md).
+3. **பாதுகாக்குங்கள்:** கற்றுக்கொள்ளுங்கள்: [பாதுகாப்பு](./02-Security/README.md), [எளிய அங்கீகாரம்](./03-GettingStarted/11-simple-auth/README.md), [OAuth](./05-AdvancedTopics/mcp-oauth2-demo/README.md)மற்றும் [Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md).
+4. **செயல்படுத்துங்கள்:** ஆராயுங்கள்: [சோதனை](./03-GettingStarted/08-testing/README.md), [வரிசைப்படுத்தல்](./03-GettingStarted/09-deployment/README.md), [நடைமுறைச் செயலாக்கம்](./04-PracticalImplementation/README.md), [சிறந்த நடைமுறைகள்](./08-BestPractices/README.md)மற்றும் [வழக்குக் கற்றல்கள்](./09-CaseStudy/README.md).
+5. **மேலும் கற்றுக்கொள்ளுங்கள்:** மீதமுள்ளவற்றிலிருந்து தேர்ந்தெடுக்கவும்: [மேம்பட்ட தலைப்புகள்](./05-AdvancedTopics/README.md), [சமூகப் பங்களிப்புகள்](./06-CommunityContributions/README.md), [தொடக்கநிலைப் பயன்பாட்டுப் பாடங்கள்](./07-LessonsfromEarlyAdoption/README.md), [பட்டறை](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md), [தரவுத்தளப் பயிற்சிகள்](./11-MCPServerHandsOnLabs/README.md)மற்றும் [கருவிகள்](./12-tooling/README.md). விருப்பமாக, இவற்றையும் ஆராயுங்கள்: [மேம்பட்ட சேவையகப் பயன்பாடு](./03-GettingStarted/10-advanced/README.md), [MRTR தூண்டல்](./05-AdvancedTopics/mcp-protocol-features/README.md)மற்றும் [MCP Apps](./03-GettingStarted/15-mcp-apps/README.md).
+
+## முழுப் பாடத்திட்டம்
+
+நேரங்கள் தோராயமான திட்டமிடல் மதிப்பீடுகள்; அவை அளவிடப்பட்ட கால அளவுகள் அல்ல. அமைத்தல், பதிவிறக்கங்கள் மற்றும் கிளவுட் வளங்களைத் தயார் செய்தல் ஆகியவை இதில் சேர்க்கப்படவில்லை. குறியீடுகள் வழிசெலுத்தலுக்கானவை; கூடுதல் நேரமுள்ள பாடங்களைக் குறிக்கவில்லை. **தொடக்கநிலை** என்பது MCP அனுபவம் இல்லை எனக் கருதுகிறது; **இடைநிலை** உள்ளூர்க் கருவியை உருவாக்க முடியும் எனக் கருதுகிறது; **மேம்பட்ட நிலை** கருவியைப் பாதுகாத்துச் சோதிக்க முடியும் எனக் கருதுகிறது. இணைக்கப்பட்ட ஒவ்வொரு பாடத்திற்கும் அதற்கென முன்தேவைகள் உள்ளன.
+
+| தொகுதி | தலைப்பு | விளக்கம் | இணைப்பு | நிலை | மதிப்பிடப்பட்ட நேரம் |
+|--------|-------|-------------|------|-------|----------------|
+| 00 | MCP அறிமுகம் | மாதிரி சூழல் நெறிமுறையின் மேலோட்டமும் AI பைப்லைன்களில் அதன் முக்கியத்துவமும் | [மேலும் படிக்க](./00-Introduction/README.md) | தொடக்கநிலை | 20–40 நிமிடம் |
+| 0.1 | MCP சொற்களஞ்சியம் | ஹோஸ்ட்கள், கிளையன்ட்கள், சேவையகங்கள், கண்டறிதல், அங்கீகாரம் மற்றும் பிற முக்கியச் சொற்களுக்கான எளிய விளக்கங்கள் | [சொற்களஞ்சியம்](./00-Introduction/glossary.md) | தொடக்கநிலை | குறிப்புத் தகவல் |
+| 01 | முக்கியக் கருத்துகளின் விளக்கம் | MCP-இன் முக்கியக் கருத்துகள் பற்றிய ஆழமான ஆய்வு | [மேலும் படிக்க](./01-CoreConcepts/README.md) | தொடக்கநிலை | 20–40 நிமிடம் |
+| 1.1 | MCP-இல் என்ன மாறியுள்ளது (2026-07-28) | நிலையற்ற நெறிமுறை, Extensions கட்டமைப்பு, தற்போதைய விவரக்குறிப்பில் அம்சங்கள் நீக்கப்படுதல் | [வழிகாட்டி](./01-CoreConcepts/mcp-2026-07-28.md) | தொடக்கநிலை | 20–40 நிமிடம் |
+| 02 | MCP-இல் பாதுகாப்பு | பாதுகாப்பு அச்சுறுத்தல்களும் சிறந்த நடைமுறைகளும்; நிறுவனச் சரிபார்ப்புப் பட்டியல்கள் விருப்பத்தேர்வு | [மேலும் படிக்க](./02-Security/README.md) | தொடக்கநிலை | 20–40 நிமிடம் |
+| 2.1 | CIMD மற்றும் DCR அங்கீகாரம் | பாதுகாக்கப்பட்ட MCP சேவையகத்தைப் பயன்படுத்தி, பரிந்துரைக்கப்படும் CIMD பதிவையும் நீக்கப்பட்ட DCR மாற்றுவழியையும் ஒப்பிடுங்கள் | [மாதிரி](./02-Security/samples/cimd-dcr-auth/README.md) | மேம்பட்ட நிலை | 60–120 நிமிடம் |
+| 03 | MCP-உடன் தொடங்குதல் | சூழல் அமைத்தல், அடிப்படைச் சேவையகங்கள்/கிளையன்ட்கள், ஒருங்கிணைப்பு | [மேலும் படிக்க](./03-GettingStarted/README.md) | தொடக்கநிலை | வழிசெலுத்தல் |
+| 3.1 | முதல் சேவையகம் | உங்கள் முதல் MCP சேவையகத்தை உருவாக்குங்கள் | [வழிகாட்டி](./03-GettingStarted/01-first-server/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.2 | முதல் கிளையன்ட் | அடிப்படை MCP கிளையன்ட்டை உருவாக்குங்கள் | [வழிகாட்டி](./03-GettingStarted/02-client/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.3 | LLM உடனான கிளையன்ட் | பெரிய மொழி மாதிரிகளை ஒருங்கிணைக்கவும் | [வழிகாட்டி](./03-GettingStarted/03-llm-client/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.4 | VS Code ஒருங்கிணைப்பு | VS Code-இல் MCP சேவையகங்களைப் பயன்படுத்துங்கள் | [வழிகாட்டி](./03-GettingStarted/04-vscode/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.5 | stdio சேவையகம் | stdio போக்குவரத்தைப் பயன்படுத்திச் சேவையகங்களை உருவாக்குங்கள் | [வழிகாட்டி](./03-GettingStarted/05-stdio-server/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.6 | HTTP ஸ்ட்ரீமிங் | MCP-இல் HTTP ஸ்ட்ரீமிங்கைச் செயல்படுத்துங்கள் | [வழிகாட்டி](./03-GettingStarted/06-http-streaming/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.7 | Microsoft Foundry Toolkit | MCP உடன் Microsoft Foundry Toolkit-ஐப் பயன்படுத்துங்கள் | [வழிகாட்டி](./03-GettingStarted/07-aitk/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.8 | சோதனை | உங்கள் MCP சேவையகச் செயலாக்கத்தைச் சோதியுங்கள் | [வழிகாட்டி](./03-GettingStarted/08-testing/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 3.9 | வரிசைப்படுத்தல் | MCP சேவையகங்களை உற்பத்திச் சூழலில் வரிசைப்படுத்துங்கள் | [வழிகாட்டி](./03-GettingStarted/09-deployment/README.md) | இடைநிலை | 60–120 நிமிடம் |
+| 3.10 | மேம்பட்ட சேவையகப் பயன்பாடு | மேம்பட்ட அம்சங்களைப் பயன்படுத்தவும் கட்டமைப்பை மேம்படுத்தவும் மேம்பட்ட சேவையகங்களைப் பயன்படுத்துங்கள் | [வழிகாட்டி](./03-GettingStarted/10-advanced/README.md) | மேம்பட்ட நிலை | 60–120 நிமிடம் |
+| 3.11 | எளிய அங்கீகாரம் | தொடக்கத்திலிருந்தே அங்கீகாரத்தையும் RBAC-ஐயும் கற்பிக்கும் அத்தியாயம் | [வழிகாட்டி](./03-GettingStarted/11-simple-auth/README.md) | இடைநிலை | 60–120 நிமிடம் |
+| 3.12 | MCP ஹோஸ்ட்கள் | Claude Desktop, Cursor, Cline மற்றும் பிற MCP ஹோஸ்டுகளை உள்ளமைக்கவும் | [வழிகாட்டி](./03-GettingStarted/12-mcp-hosts/README.md) | தொடக்கநிலை | 45–90 நிமிடம் |
+| 3.13 | MCP Inspector | Inspector கருவியைக் கொண்டு MCP சேவையகங்களைப் பிழைத்திருத்தி சோதியுங்கள் | [வழிகாட்டி](./03-GettingStarted/13-mcp-inspector/README.md) | தொடக்கநிலை | 30–45 நிமிடம் |
+| 3.14 | ஒரு பயனரிடமோ மாதிரியிடமோ கேளுங்கள் (இடமாற்றப்பட்டது) | பழைய புத்தகக்குறிகளுக்காக வைத்திருக்கப்படுகிறது: 3.18-இல் பயனரிடம் கேளுங்கள்; 5.6 அல்லது 3.3-இல் மாதிரியிடம் கேளுங்கள் | [அடுத்து எங்கு செல்வது](./03-GettingStarted/14-sampling/README.md) | குறிப்புத் தகவல் | 5 நிமிடம் |
+| 3.15 | MCP Apps | MCP Apps உருவாக்குங்கள் | [வழிகாட்டி](./03-GettingStarted/15-mcp-apps/README.md) | மேம்பட்ட நிலை | 60–120 நிமிடம் |
+| 3.16 | Foundry Toolbox என்றால் என்ன? | **விருப்பத்தேர்வு – கிளவுட் தேவை.** MCP Inspector மற்றும் Python மூலம் Microsoft Foundry toolbox-இல் உள்ள கருவிகளைப் பட்டியலிடுங்கள்; Azure தேவை (கட்டணம் செலுத்த வேண்டிய வளங்கள்) | [வழிகாட்டி](./03-GettingStarted/16-foundry-toolbox/README.md) | இடைநிலை | 30–45 நிமிடம் |
+| 3.17 | நிலையற்ற கோரிக்கைகளும் வெளிப்படையான கைப்பிடிகளும் | கண்டறிதல், மெட்டாடேட்டா, அழைப்பாளருடன் பிணைக்கப்பட்ட கூடைகள், ரவுண்ட்-ராபின் வழிமுறையாக்கத்தின் பின்னால் உள்ள இரண்டு பிரதிகள்; Python, TypeScript, C#, மேலும் முக்கிய பரிமாற்றத்திற்கான Java மற்றும் Rust பதிப்புகள் | [வழிகாட்டி](./03-GettingStarted/17-stateless-core/README.md) | இடைநிலை | 45–60 நிமிடம் |
+| 3.18 | பல சுற்றுகளைக் கொண்ட பயனர் உள்ளீடு | விருப்பத் தெரிவிப்பு, வெளிப்படையான ஒப்புதல், பாதுகாக்கப்பட்ட தொடர்ச்சி நிலை, பாதுகாப்பான மறுமுயற்சிகள்; URL பயன்முறை நற்சான்றுகளை வெளிப்படுத்தாமல் உலாவியில் கேட்கும்; Python, TypeScript, C#, மேலும் Java URL பயன்முறை இணக்கத்தன்மைக் கிளையன்ட் | [வழிகாட்டி](./03-GettingStarted/18-multi-round-trip/README.md) | இடைநிலை | 45–60 நிமிடம் |
+| 3.19 | சந்தாக்களும் மாற்ற நிகழ்வுகளும் | மாற்றங்களைக் கவனித்தல், ஒப்புதல் அளித்தல், வடிகட்டுதல், துண்டிக்கப்பட்ட ஸ்ட்ரீமுக்குப் பிறகு மீண்டும் கேட்பது, செயல்பாட்டு விசையுடன் மறுமுயற்சிகளை நீக்குதல்; Python | [வழிகாட்டி](./03-GettingStarted/19-subscriptions/README.md) | இடைநிலை | 30–45 நிமிடம் |
+| 3.20 | நவம்பர் மாத இணை அமைப்பை மாற்றுதல் | பழைய மற்றும் புதிய இணை அமைப்புகளை ஆய்வு செய்தல், அனுமதிக்கப்பட்டால் மட்டுமே மாற்று வழியைப் பயன்படுத்துதல், அங்கீகாரப் பிழையின்போது ஒருபோதும் மாற்று வழியைப் பயன்படுத்தாமை, வயர் டிரேஸ் மூலம் எந்தத் திருத்தம் இயங்கியது என்பதை நிரூபித்தல்; Python ஆய்வகம், Python, TypeScript, C#, Java, மற்றும் Rust-க்கான மாற்ற அட்டைகளுடன் | [வழிகாட்டி](./03-GettingStarted/20-migrate-legacy-peer/README.md) | மேம்பட்ட | 60–75 நிமிடம் |
+| 04 | நடைமுறைச் செயலாக்கம் | SDKகள், பிழைத்திருத்தம், சோதனை, மீண்டும் பயன்படுத்தக்கூடிய prompt வார்ப்புருக்கள் | [மேலும் படிக்க](./04-PracticalImplementation/README.md) | இடைநிலை | 60–120 நிமிடம் |
+| 4.1 | பக்கமிடல் | கர்சர் அடிப்படையிலான பக்கமிடல் மூலம் பெரிய முடிவுத் தொகுப்புகளைக் கையாளுதல் | [வழிகாட்டி](./04-PracticalImplementation/pagination/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 4.2 | தேக்ககப்படுத்தல் | வாடிக்கையாளர் தரவைப் பகிராமல் பட்டியலைத் தேக்ககப்படுத்துதல்: `ttlMs`, `cacheScope`, ஒவ்வொரு அங்கீகாரச் சூழலுக்கும் தனிப்பட்ட தேக்ககங்கள், மாற்றம் ஏற்பட்டால் செல்லாததாக்குதல் | [வழிகாட்டி](./04-PracticalImplementation/caching/README.md) | இடைநிலை | 30–45 நிமிடம் |
+| 05 | MCP-இல் மேம்பட்ட தலைப்புகள் | பலமாதிரி AI, அளவீடு, நிறுவனப் பயன்பாடு | [மேலும் படிக்க](./05-AdvancedTopics/README.md) | மேம்பட்ட | வழிசெலுத்தல் |
+| 5.1 | Azure ஒருங்கிணைப்பு | Azure உடனான MCP ஒருங்கிணைப்பு | [வழிகாட்டி](./05-AdvancedTopics/mcp-integration/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.2 | பல்மாதிரித்தன்மை | பல மாதிரிகளுடன் பணிபுரிதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-multi-modality/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.3 | OAuth2 செயல்விளக்கம் | OAuth2 அங்கீகாரத்தைச் செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | இடைநிலை | 60–120 நிமிடம் |
+| 5.4 | வெளிப்படையான சூழல் | வாதங்கள், வள URIகள், சேவையகம் உருவாக்கிய கைப்பிடிகளைப் பயன்படுத்துதல்; பழைய Roots, MCP-இல் நீக்கப்படுவதாக அறிவிக்கப்பட்டுள்ளது `2026-07-28` | [வழிகாட்டி](./05-AdvancedTopics/mcp-root-contexts/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.5 | வழிமுறையாக்கம் | MCP வழிமுறையாக்க உத்திகள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-routing/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.6 | ஒரு மாதிரியை நேரடியாக அழைத்தல் | செலவுக் கட்டுப்பாடுகள் மற்றும் தனி ஒப்புதலுடன், மாதிரி வழங்குநரைக் கொண்டு நேரடியாக உருவாக்குதல்; பழைய Sampling, MCP-இல் நீக்கப்படுவதாக அறிவிக்கப்பட்டுள்ளது `2026-07-28` | [வழிகாட்டி](./05-AdvancedTopics/mcp-sampling/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.7 | அளவீடு | MCP செயலாக்கங்களை அளவிடுதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-scaling/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.8 | பாதுகாப்பு | மேம்பட்ட பாதுகாப்புக் கருத்துகள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-security/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.9 | வலைத் தேடல் | வலைத் தேடல் திறன்களைச் செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/web-search-mcp/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.10 | நிகழ்நேர ஸ்ட்ரீமிங் | நிகழ்நேர ஸ்ட்ரீமிங் செயல்பாட்டை உருவாக்குதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.11 | நிகழ்நேரத் தேடல் | நிகழ்நேரத் தேடலைச் செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-realtimesearch/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.12 | Entra ID அங்கீகாரம் | Microsoft Entra ID மூலம் அங்கீகாரம் | [வழிகாட்டி](./05-AdvancedTopics/mcp-security-entra/README.md) | இடைநிலை | 60–120 நிமிடம் |
+| 5.13 | Foundry ஒருங்கிணைப்பு | Microsoft Foundry உடன் ஒருங்கிணைத்தல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.14 | சூழல் பொறியியல் | பயனுள்ள சூழல் பொறியியலுக்கான நுட்பங்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-contextengineering/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.15 | MCP தனிப்பயன் போக்குவரத்து | தனிப்பயன் போக்குவரத்து செயலாக்கங்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-transport/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.16 | நெறிமுறை அம்சங்கள் | முன்னேற்ற அறிவிப்புகள், ரத்துசெய்தல், வள வார்ப்புருக்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-protocol-features/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.17 | எதிர்மறை பல்முக முகவர் பகுத்தறிதல் | பகிரப்பட்ட MCP கருவிகளைப் பயன்படுத்தி இரண்டு முகவர்கள் எதிரெதிர் தரப்புகளை வாதிடுகின்றனர்; நடுவர் முகவர் மதிப்பிடுகிறார் | [வழிகாட்டி](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | மேம்பட்ட | 60–120 நிமிடம் |
+| 5.18 | Foundry Toolbox உடனான ஹோஸ்ட் செய்யப்பட்ட முகவர் | **விருப்பத் தேர்வு – மேகம் தேவை.** Foundry toolbox-ஐப் பயன்படுத்தும் Python அல்லது .NET ஹோஸ்ட் செய்யப்பட்ட முகவர்; அழைப்பாளர் தரப்பு ஒப்புதல் சரிபார்ப்பு, பதிப்பு நிலைநிறுத்தல், கருவித் தேடல் ஆகியவற்றுடன்; Azure தேவை (கட்டண வளங்கள்) | [வழிகாட்டி](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) | மேம்பட்ட | 60–90 நிமிடம் |
+| 5.19 | பீட்டா நீட்டிப்புகள் | **விருப்பப் பாடம்.** வாழ்க்கைச் சுழற்சி நிலைகளின்படி Skills, Server Cards, Events ஆகியவற்றை ஒப்பிடுதல்; உள்ளூர் poll-mode Events சோதனை அமைப்பை இயக்குதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-beta-extensions/README.md) | மேம்பட்ட | 45–60 நிமிடம் |
+| 5.20 | Tasks நீட்டிப்பு | வாக்குறுதியை அல்ல, ஒரு பணியைத் திருப்பியளித்தல்: விருப்பத் தேர்வு செய்தல், வாக்கெடுப்பு செய்தல், உள்ளீடு வழங்குதல், ரத்துசெய்தல், மறுதொடக்கத்திற்குப் பிறகு தொடர்தல் (பீட்டா நீட்டிப்பு); Python, C# | [வழிகாட்டி](./05-AdvancedTopics/mcp-tasks/README.md) | மேம்பட்ட | 60–75 நிமிடம் |
+| 5.21 | நுழைவாயில் கொள்கை | நுழைவாயில் உண்மையில் முன்னனுப்பும் கோரிக்கைக்கு அங்கீகாரம் வழங்குதல்: வழிமுறையாக்கத்தையும் `Mcp-Param-*` தலைப்புகளையும் உடலுடன் ஒப்பிட்டு சரிபார்த்தல், டோக்கனிலிருந்து அங்கீகரித்தல், கூடுதல் அனுமதி வரம்புகளைக் கோருதல், W3C trace context-ஐப் பரப்புதல், இழந்த எழுத்துகளைப் பாதுகாப்பாக மீண்டும் முயற்சித்தல்; Python, TypeScript; விருப்பமான APIM கொள்கை | [வழிகாட்டி](./05-AdvancedTopics/mcp-gateway-policy/README.md) | மேம்பட்ட | 75–90 நிமிடம் |
+| 5.22 | நிறுவன அங்கீகாரம் (விருப்பப் பாடம்) | இந்த டோக்கனை யார் வழங்கினார், அது யாருக்கானது? பயனர் பிரதிநிதித்துவம், கிளையன்ட் நற்சான்றுகள் (M2M) மற்றும் Enterprise-Managed Authorization ID-JAG பரிமாற்றத்தை வழங்குநர் மற்றும் பெறுநர் அடிப்படையில் ஒப்பிடுதல்; உள்ளூர் வழங்குநர்கள் மட்டுமே; Python, TypeScript | [வழிகாட்டி](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | மேம்பட்ட | 60–90 நிமிடம் |
+| 06 | சமூகப் பங்களிப்புகள் | MCP சூழலமைப்பிற்குப் பங்களிப்பது எப்படி | [வழிகாட்டி](./06-CommunityContributions/README.md) | இடைநிலை | 20–40 நிமிடம் |
+| 6.1 | கண்டறிதல் என்பது நம்பிக்கைக்கு இணையானதல்ல | பதிவகப் பட்டியலைச் சரிபார்த்தல், கருவி வரையறைகளை நிலைநிறுத்துதல், கண்டறிதலை அனுமதியிலிருந்து தனியாக வைத்தல் | [வழிகாட்டி](./06-CommunityContributions/discover-vs-trust/README.md) | இடைநிலை | 45–60 நிமிடம் |
+| 07 | ஆரம்பகாலத் தத்தெடுப்பிலிருந்து கிடைத்த நுண்ணறிவுகள் | நிஜ உலகச் செயலாக்கக் கதைகள் | [வழிகாட்டி](./07-LessonsfromEarlyAdoption/README.md) | இடைநிலை | 20–40 நிமிடம் |
+| 7.1 | Microsoft MCP சேவையகங்கள் | Microsoft MCP சேவையக எடுத்துக்காட்டுகளை ஆராய்தல் | [வழிகாட்டி](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | இடைநிலை | 20–40 நிமிடம் |
+| 08 | MCP-க்கான சிறந்த நடைமுறைகள் | செயல்திறன், பிழைத் தாங்குதிறன், மீள்திறன் | [வழிகாட்டி](./08-BestPractices/README.md) | இடைநிலை | 20–40 நிமிடம் |
+| 8.1 | நம்பகத்தன்மை துணைச் செயலிகள் | நம்பகத்தன்மை வடிவங்களை ஆராய்தல் | [வழிகாட்டி](./08-BestPractices/reliability-sidecars/README.md) | இடைநிலை | 60–120 நிமிடம் |
+| 8.2 | கருவி வடிவமைப்பு | மாதிரி தேர்ந்தெடுக்கக்கூடியதும் கிளையன்ட் நம்பக்கூடியதுமான கருவிகளை வடிவமைத்தல்: கட்டமைக்கப்பட்ட முடிவுகள், ஸ்கீமா வரம்புகள், நிலைநிறுத்தப்பட்ட வரையறைகள் | [வழிகாட்டி](./08-BestPractices/tool-design/README.md) | இடைநிலை | 60–90 நிமிடம் |
+| 09 | MCP பயன்பாட்டு ஆய்வுகள் | நடைமுறைச் செயலாக்க எடுத்துக்காட்டுகள் | [வழிகாட்டி](./09-CaseStudy/README.md) | இடைநிலை | 20–40 நிமிடம் |
+| 9.1 | ஆவணப்படுத்தல் MCP பயன்பாட்டு ஆய்வு | ஆவணப்படுத்தல் சேவையகச் சூழலை ஆராய்தல் | [வழிகாட்டி](./09-CaseStudy/docs-mcp/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 10 | செய்முறைப் பயிலரங்கம் | Microsoft Foundry Toolkit மூலம் MCP சேவையகத்தை உருவாக்குதல் | [பயிலரங்கம்](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) | இடைநிலை | வழிசெலுத்தல் |
+| 10.1 | மாதிரிகளும் முகவர்களும் | மாதிரிகளையும் முகவர்களையும் ஆராய்தல் | [ஆய்வகம் 1](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 10.2 | உலாவி முகவர் | உலாவி முகவரை இணைத்தல் | [ஆய்வகம் 2](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 10.3 | வானிலைச் சேவையகம் | வானிலைச் சேவையகத்தை உருவாக்குதல் | [ஆய்வகம் 3](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 10.4 | மேம்பாட்டுப் பணிச்சுற்று | Git மற்றும் எடிட்டர் பணிச்சுற்றைத் தானியக்கமாக்குதல் | [ஆய்வகம் 4](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | இடைநிலை | 45–90 நிமிடம் |
+| 11 | MCP சேவையகத் தரவுத்தள ஒருங்கிணைப்பு | PostgreSQL ஒருங்கிணைப்புக்கான 13 ஆய்வகங்களைக் கொண்ட முழுமையான செய்முறை கற்றல் பாதை | [ஆய்வகங்கள்](./11-MCPServerHandsOnLabs/README.md) | மேம்பட்ட | வழிசெலுத்தல் |
+| 11.1 | அறிமுகம் | தரவுத்தள ஒருங்கிணைப்பு மற்றும் சில்லறை பகுப்பாய்வுப் பயன்பாட்டுச் சூழலுடன் MCP பற்றிய மேலோட்டம் | [ஆய்வகம் 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.2 | மையக் கட்டமைப்பு | MCP சேவையகக் கட்டமைப்பு, தரவுத்தள அடுக்குகள், பாதுகாப்பு வடிவங்களைப் புரிந்துகொள்ளுதல் | [ஆய்வகம் 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.3 | பாதுகாப்பும் பல்குடியிருப்புத் தன்மையும் | வரிசை நிலைப் பாதுகாப்பு, அங்கீகாரம், பல்குடியிருப்புத் தரவு அணுகல் | [ஆய்வகம் 02](./11-MCPServerHandsOnLabs/02-Security/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.4 | சூழல் அமைப்பு | மேம்பாட்டுச் சூழல், Docker, Azure வளங்களை அமைத்தல் | [ஆய்வகம் 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.5 | தரவுத்தள வடிவமைப்பு | PostgreSQL அமைப்பு, சில்லறை விற்பனை ஸ்கீமா வடிவமைப்பு, மாதிரித் தரவு | [ஆய்வகம் 04](./11-MCPServerHandsOnLabs/04-Database/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.6 | MCP சேவையகச் செயலாக்கம் | தரவுத்தள ஒருங்கிணைப்புடன் சேவையகத்தை உருவாக்குதல் | [ஆய்வகம் 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.7 | கருவி மேம்பாடு | தரவுத்தள வினவல் கருவிகளையும் ஸ்கீமா ஆய்வையும் உருவாக்குதல் | [ஆய்வகம் 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.8 | பொருள்சார் தேடல் | Azure OpenAI மற்றும் pgvector மூலம் திசையன் உட்பொதிவுகளைச் செயல்படுத்துதல் | [ஆய்வகம் 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.9 | சோதனையும் பிழைத்திருத்தமும் | சோதனை உத்திகள், பிழைத்திருத்தக் கருவிகள், சரிபார்ப்பு அணுகுமுறைகள் | [ஆய்வகம் 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.10 | VS Code ஒருங்கிணைப்பு | VS Code MCP ஒருங்கிணைப்பையும் AI Chat பயன்பாட்டையும் அமைத்தல் | [ஆய்வகம் 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.11 | பயன்படுத்தல் உத்திகள் | Docker பயன்படுத்தல், Azure Container Apps, அளவீட்டுக் கருத்துகள் | [ஆய்வகம் 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.11a | இரண்டு உண்மையான பிரதிகள் | **விருப்பப் பாடம்.** பகிரப்பட்ட சேமிப்பகத்துடன் இரண்டு பிரதி செயல்முறைகளில் ஒரே அழைப்பை இயக்கி, ஒன்றை மறுசுழற்சி செய்து, பாதுகாப்பாக மீண்டும் முயற்சி செய்து, தடங்களைத் தொடர்புபடுத்துதல்; விருப்பமான பட்ஜெட் வரம்புள்ள Azure வார்ப்புரு | [வழிகாட்டி](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | மேம்பட்ட | 45–60 நிமிடம் |
+| 11.12 | கண்காணிப்பு | Application Insights, பதிவு செய்தல், செயல்திறன் கண்காணிப்பு | [ஆய்வகம் 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 11.13 | சிறந்த நடைமுறைகள் | செயல்திறன் மேம்படுத்தல், பாதுகாப்பு வலுப்படுத்தல், தயாரிப்பு பயன்பாட்டுக் குறிப்புகள் | [ஆய்வகம் 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | மேம்பட்ட | ஒவ்வொன்றும் 45–90 நிமிடம் |
+| 12 | கருவிகள் | MCP சேவையகங்களை ஹோஸ்ட் பயன்பாடுகளுடன் இணைத்தல் | [வழிகாட்டி](./12-tooling/README.md) | இடைநிலை | 20–40 நிமிடம் |
+| 12.1 | Copilot செயலி | Copilot செயலியில் MCP சேவையகங்களைப் பயன்படுத்துதல் | [வழிகாட்டி](./12-tooling/01-copilot-app/README.md) | இடைநிலை | 45–90 நிமிடம் |
+
+## மாதிரிக் குறியீட்டுத் திட்டங்கள்
+
+தொடங்குவதற்கு ஒரு கால்குலேட்டர் மாதிரியைத் தேர்ந்தெடுத்து, பின்னர் நடைமுறைச் செயலாக்கங்களை ஆராயுங்கள்.
+
+### அடிப்படை MCP கால்குலேட்டர் மாதிரிகள்
+
+| மொழி | விளக்கம் | இணைப்பு |
+|----------|-------------|------|
+| C# | MCP சேவையக எடுத்துக்காட்டு | [குறியீட்டைப் பார்](./03-GettingStarted/samples/csharp/README.md) |
+| Java | MCP கால்குலேட்டர் | [குறியீட்டைப் பார்](./03-GettingStarted/samples/java/calculator/README.md) |
+| JavaScript | MCP டெமோ | [குறியீட்டைக் காண்க](./03-GettingStarted/samples/javascript/README.md) |
+| Python | MCP சர்வர் | [குறியீட்டைக் காண்க](./03-GettingStarted/samples/python/README.md) |
+| TypeScript | MCP எடுத்துக்காட்டு | [குறியீட்டைக் காண்க](./03-GettingStarted/samples/typescript/README.md) |
+| Rust | MCP எடுத்துக்காட்டு | [குறியீட்டைக் காண்க](./03-GettingStarted/samples/rust/README.md) |
+
+### மேம்பட்ட MCP செயலாக்கங்கள்
+
+| மொழி | விளக்கம் | இணைப்பு |
+|----------|-------------|------|
+| C# | மேம்பட்ட எடுத்துக்காட்டு | [குறியீட்டைக் காண்க](./04-PracticalImplementation/samples/csharp/README.md) |
+| Spring உடன் Java | கண்டெய்னர் செயலி எடுத்துக்காட்டு | [குறியீட்டைக் காண்க](./04-PracticalImplementation/samples/java/containerapp/README.md) |
+| JavaScript | மேம்பட்ட எடுத்துக்காட்டு | [குறியீட்டைக் காண்க](./04-PracticalImplementation/samples/javascript/README.md) |
+| Python | சிக்கலான செயலாக்கம் | [குறியீட்டைக் காண்க](./04-PracticalImplementation/samples/python/README.md) |
+| TypeScript | கண்டெய்னர் எடுத்துக்காட்டு | [குறியீட்டைக் காண்க](./04-PracticalImplementation/samples/typescript/README.md) |
+
+## அத்தியாவசியப் பின்னணி
+
+MCP என்பது தகவல் பரிமாற்றத்திற்கான பகிரப்பட்ட விதிகளின் தொகுப்பான ஒரு நெறிமுறை. ஒரு MCP **ஹோஸ்ட்** என்பது ஒரு மாதிரியுடனான தொடர்புகளை நிர்வகித்து, அது இணைக்கும் ஒவ்வொரு MCP **கிளையண்டையும்** ஒவ்வொரு MCP **சர்வருக்கும்** உருவாக்கும் பயன்பாடாகும். ஒவ்வொரு கிளையண்டும் துல்லியமாக ஒரு சர்வருடன் மட்டுமே தொடர்புகொள்கிறது. சர்வர்கள் கருவிகள், வளங்கள் மற்றும் ப்ராம்ப்ட்கள் போன்ற திறன்களை வழங்குகின்றன. மாதிரியே MCP கிளையண்ட் அல்ல.
+
+## உதவியும் வளங்களும்
+
+- படங்களுடன் கூடிய வரைபடத்தையும் பரிந்துரைக்கப்பட்ட கற்றல் பாதைகளையும் பெற [கற்றல் வழிகாட்டியை](./study_guide.md) யும், அறிமுகமில்லாத சொற்களுக்கான [சொற்களஞ்சியத்தையும்](./00-Introduction/glossary.md) யும், பாடத்திட்டப் புதுப்பிப்புகளுக்கான [மாற்றப் பதிவையும்](./changelog.md) பயன்படுத்துங்கள்.
+- MCP பற்றிக் கலந்துரையாட [Microsoft Foundry Discord](https://discord.gg/nTYy5BXMWG) இல் இணையுங்கள்; அல்லது தயாரிப்பைப் பற்றிய கருத்துகளையும் பிழைகளையும் தெரிவிக்க [Microsoft Foundry Developer Forum](https://aka.ms/foundry/forum) ஐப் பார்வையிடுங்கள்.
+- MCP ஆவணங்களையும் [MCP ஆவணங்கள்](https://modelcontextprotocol.io/) மற்றும் [MCP சமூகத்தையும்](https://modelcontextprotocol.io/community/communication).
+
+### பல மொழி ஆதரவு
+
+#### மொழிபெயர்ப்புகள் பராமரிக்கப்படுகின்றன: [Co-op Translator](https://github.com/Azure/co-op-translator)
 
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE START -->
-[Arabic](../ar/README.md) | [Bengali](../bn/README.md) | [Bulgarian](../bg/README.md) | [Burmese (Myanmar)](../my/README.md) | [Chinese (Simplified)](../zh-CN/README.md) | [Chinese (Traditional, Hong Kong)](../zh-HK/README.md) | [Chinese (Traditional, Macau)](../zh-MO/README.md) | [Chinese (Traditional, Taiwan)](../zh-TW/README.md) | [Croatian](../hr/README.md) | [Czech](../cs/README.md) | [Danish](../da/README.md) | [Dutch](../nl/README.md) | [Estonian](../et/README.md) | [Finnish](../fi/README.md) | [French](../fr/README.md) | [German](../de/README.md) | [Greek](../el/README.md) | [Hebrew](../he/README.md) | [Hindi](../hi/README.md) | [Hungarian](../hu/README.md) | [Indonesian](../id/README.md) | [Italian](../it/README.md) | [Japanese](../ja/README.md) | [Kannada](../kn/README.md) | [Khmer](../km/README.md) | [Korean](../ko/README.md) | [Lithuanian](../lt/README.md) | [Malay](../ms/README.md) | [Malayalam](../ml/README.md) | [Marathi](../mr/README.md) | [Nepali](../ne/README.md) | [Nigerian Pidgin](../pcm/README.md) | [Norwegian](../no/README.md) | [Persian (Farsi)](../fa/README.md) | [Polish](../pl/README.md) | [Portuguese (Brazil)](../pt-BR/README.md) | [Portuguese (Portugal)](../pt-PT/README.md) | [Punjabi (Gurmukhi)](../pa/README.md) | [Romanian](../ro/README.md) | [Russian](../ru/README.md) | [Serbian (Cyrillic)](../sr/README.md) | [Slovak](../sk/README.md) | [Slovenian](../sl/README.md) | [Spanish](../es/README.md) | [Swahili](../sw/README.md) | [Swedish](../sv/README.md) | [Tagalog (Filipino)](../tl/README.md) | [Tamil](./README.md) | [Telugu](../te/README.md) | [Thai](../th/README.md) | [Turkish](../tr/README.md) | [Ukrainian](../uk/README.md) | [Urdu](../ur/README.md) | [Vietnamese](../vi/README.md)
+[அரபு](../ar/README.md) | [வங்காளம்](../bn/README.md) | [பல்கேரியன்](../bg/README.md) | [பர்மியம் (மியான்மர்)](../my/README.md) | [சீனம் (எளிமைப்படுத்தப்பட்ட)](../zh-CN/README.md) | [சீனம் (பாரம்பரிய, ஹாங்காங்)](../zh-HK/README.md) | [சீனம் (பாரம்பரிய, மக்காவ்)](../zh-MO/README.md) | [சீனம் (பாரம்பரிய, தைவான்)](../zh-TW/README.md) | [குரோஷியன்](../hr/README.md) | [செக்](../cs/README.md) | [டேனிஷ்](../da/README.md) | [டச்சு](../nl/README.md) | [எஸ்டோனியன்](../et/README.md) | [ஃபின்னிஷ்](../fi/README.md) | [பிரெஞ்சு](../fr/README.md) | [ஜெர்மன்](../de/README.md) | [கிரேக்கம்](../el/README.md) | [ஹீப்ரு](../he/README.md) | [இந்தி](../hi/README.md) | [ஹங்கேரியன்](../hu/README.md) | [இந்தோனேசியன்](../id/README.md) | [இத்தாலியன்](../it/README.md) | [ஜப்பானியம்](../ja/README.md) | [கன்னடம்](../kn/README.md) | [கெமர்](../km/README.md) | [கொரியன்](../ko/README.md) | [லிதுவேனியன்](../lt/README.md) | [மலாய்](../ms/README.md) | [மலையாளம்](../ml/README.md) | [மராத்தி](../mr/README.md) | [நேபாளி](../ne/README.md) | [நைஜீரியன் பிட்ஜின்](../pcm/README.md) | [நார்வேஜியன்](../no/README.md) | [பாரசீகம் (ஃபார்சி)](../fa/README.md) | [போலிஷ்](../pl/README.md) | [போர்த்துகீசியம் (பிரேசில்)](../pt-BR/README.md) | [போர்த்துகீசியம் (போர்ச்சுகல்)](../pt-PT/README.md) | [பஞ்சாபி (குர்முகி)](../pa/README.md) | [ருமேனியன்](../ro/README.md) | [ரஷ்யன்](../ru/README.md) | [செர்பியன் (சிரிலிக்)](../sr/README.md) | [ஸ்லோவாக்](../sk/README.md) | [ஸ்லோவேனியன்](../sl/README.md) | [ஸ்பானிஷ்](../es/README.md) | [ஸ்வாஹிலி](../sw/README.md) | [ஸ்வீடிஷ்](../sv/README.md) | [டாகலாக் (ஃபிலிப்பினோ)](../tl/README.md) | [தமிழ்](./README.md) | [தெலுங்கு](../te/README.md) | [தாய்](../th/README.md) | [துருக்கியம்](../tr/README.md) | [உக்ரைனியன்](../uk/README.md) | [உருது](../ur/README.md) | [வியட்நாமியம்](../vi/README.md)
 
-> **உள்ளூராக நகலெடுக்க விரும்புகிறீர்களா?**
+> **உள்ளூரில் க்ளோன் செய்ய விரும்புகிறீர்களா??**
 >
-> இந்த அமர்வு 50+ மொழிபெயர்ப்புகளை கொண்டுள்ளது, இது பதிவிறக்க அளவை பெரிதாக அதிகரிக்கிறது. மொழிபெயர்ப்புகள் இல்லாமல் நகலை எடுக்க sparse checkout பயன்படுத்தவும்:
+> இந்தக் களஞ்சியத்தில் 50-க்கும் மேற்பட்ட மொழிபெயர்ப்புகள் உள்ளதால் பதிவிறக்க அளவு கணிசமாக அதிகரிக்கிறது. மொழிபெயர்ப்புகள் இல்லாமல் க்ளோன் செய்ய, sparse checkout-ஐப் பயன்படுத்துங்கள்:
 >
 > **Bash / macOS / Linux:**
 > ```bash
@@ -44,367 +231,81 @@
 > git sparse-checkout set --no-cone "/*" "!translations" "!translated_images"
 > ```
 >
-> இது உங்கள் பாடத்திட்டத்தை முடிக்க தேவையான அனைத்தையும் நாங்கள் விரைவான பதிவிறக்கத்துடன் தருகிறது.
+> இதன் மூலம், மிக விரைவான பதிவிறக்கத்துடன் பாடநெறியை முடிக்கத் தேவையான அனைத்தும் கிடைக்கும்.
 <!-- CO-OP TRANSLATOR LANGUAGES TABLE END -->
 
-# 🚀 ஆரம்பநிலை பயனாளிகளுக்கான மாடல் சான்று (MCP) பாடத்திட்டம்
+## 🤝 கற்றல் சமூகத்திற்கு பங்களித்தல்
 
-## **C#, Java, JavaScript, Rust, Python மற்றும் TypeScript ஆகிய மொழிகளில் சாதனத்துடன் MCP கற்றல்**
+உங்களைப் போன்ற கற்றவர்களின் பங்களிப்புகளால் இந்தப் பாடத்திட்டம் மேலும் வலுப்பெறுகிறது! எழுத்துப்பிழையைச் சரிசெய்தாலும், தெளிவான விளக்கத்தைப் பரிந்துரைத்தாலும், புதிய எடுத்துக்காட்டைச் சேர்த்தாலும், உங்கள் பங்களிப்புகள் பிற தொடக்கநிலையாளர்கள் வெற்றிபெற உதவுகின்றன.
 
-## 🧠 மாடல் சான்று பாடத்திட்டத்தின் மேலோட்டம்
-மாடல் சான்று பயணத்தில் உங்களை வரவேற்கிறது! ஏதேனும் AI செயலிகள் எப்படி பல்வேறு கருவிகள் மற்றும் சேவைகளுடன் தொடர்பு கொள்கிறன என்று நீங்கள் ஆச்சரியப்பட்டிருப்பின், இங்கு வடிவமைக்கப்படும் உத்தி உங்கள் புரிதலை மாற்றிவிடும்.
+பங்களித்த Microsoft Valued Professional [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) அவர்களுக்கு குறியீட்டு எடுத்துக்காட்டுகளை வழங்கியதற்கு நன்றி.
 
-MCP ஐ ஒரு அண்டரிடப்பட்ட மொழிபெயர்ப்பாளராக கருதுங்கள் - உங்கள் கணினியில் ஏதேனும் சாதனத்தை USB போர்ட்கள் மூலம் இணைக்க கூடிய செயல்பாட்டின் போன்று, MCP AI மாடல்களை எந்த கருவி அல்லது சேவையோடு ஒரு ஒருங்கிணைந்த முறையில் இணைக்க அனுமதிக்கிறது. முதல் chatbot உருவாக்குவதாக இருந்தாலும், சிக்கலான AI பணிச்சூழல்களில் இருந்தாலும், MCP ஐ புரிந்து கொண்டு நீங்கள் அதிக திறமையான மற்றும் வகுப்பான செயலிகளை உருவாக்க முடியும்.
-
-இந்த பாடத்திட்டம் உங்கள் கற்றல் பயணத்தை பொறுமையாகவும் கவனமாகவும் வடிவமைக்கப்பட்டுள்ளது. நீங்கள் ஏற்கனவே புரிந்துகொள்ளும் எளிய கருத்துக்களிலிருந்து துவங்கி, உங்கள் விருப்ப மென்பொருள் மொழியில் நடைமுறை மூலம் உங்கள் திறமைகளை வளர்ப்போம். ஒவ்வொரு படியும் தெளிவான விளக்கங்களையும், பயன்பாட்டு உதாரணங்களையும், உற்சாகத்தையும் கொண்டிருக்கும்.
-
-இந்த பயணத்தை முடித்தபோது, நீங்கள் உங்கள் சொந்த MCP சேவைகளை உருவாக்கும், பிரபல AI தளங்களுடன் இணைக்கும் மற்றும் இந்த தொழில்நுட்பம் AI வடிவமைப்பை எதிர்காலத்தில் எவ்வாறு மாற்றியுள்ளது என்பது பற்றி முழுமையாக புரிந்துகொள்ளும் திறன் பெறுவீர்கள். இந்த சுவாரசியமான பயணத்தை ஒன்றாக தொடங்குவோம்!
-
-### அதிகாரப்பூர்வ ஆவணங்கள் மற்றும் விவரக்குறிப்புகள்
-
-தற்போதுடைய சான்று திருத்தம் **MCP விவரம் 2026-07-28** ஆகும். MCP
-விவரம் தேதிவடிவ எண்ணீடு (YYYY-MM-DD வடிவமைப்பு) மூலம் உள்ளது, இது பயன்பாட்டுடன்
-இணக்கமாக உள்ளது என்பதை தெளிவுபடுத்துகிறது.
-
-> **பதிப்பு குறிப்பு:** இந்த பாடத்திட்டம் தற்போதைய `2026-07-28`
-> கருத்துக்களை கற்பிக்கும், அதாவது நிலைமற்ற கோரிக்கைகள், விரிவாக்கச் செயற்பாடு 
-> கட்டமைப்புகள், மற்றும் Roots, Sampling, Logging ஆகியவற்றின் 
-> தவிர்ப்புகள். சில நடைமுறை உதாரணங்கள் இன்னும் `2025-11-25` பதிப்பில் 
-> உள்ளன, SDK ஆதரவு விரைவில் வரும் வரை. மாற்றங்கள் மற்றும் மாற்றுப்படி
-> வழிகாட்டலுக்கான விவரம் [MCP இல் மாற்றங்கள்: 2026-07-28 விவரம்](./01-CoreConcepts/mcp-2026-07-28.md)ஐ பார்வையிடவும்.
-
-இந்த வளங்கள் உங்கள் புரிதலுடன் கூட்டி மதிப்படையும், ஆனால் உடனடியாக அனைத்தையும் படிக்காதீர்கள். உங்கள் ஆர்வம் உள்ள பகுதிகளில் தொடங்குங்கள்!
-- 📘 [MCP ஆவணங்கள்](https://modelcontextprotocol.io/) – இது படிப்பதற்கான வழிகாட்டியும் பயனர் கையேடுகளும் கொண்ட வளமாகும். ஆறுதல் அளிக்கும் தெளிவான உதாரணங்களுடன் தொடக்க நிலை பயனாளிகளுக்கான ஆவணங்கள்.
-- 📜 [MCP விவரம்](https://modelcontextprotocol.io/specification/2026-07-28) – இது விரிவான குறிப்பு கையேடாக கருதிக்கொள்ளுங்கள். பாடத் திட்டத்தை மேற்கொண்டபோது சில குறிப்புகளை மீண்டும் பார்த்து முதிர்ந்த அம்சங்களை ஆராய்வீர்கள்.
-- 📜 [MCP பதிப்பு கண்காணிப்பு](https://modelcontextprotocol.io/specification/versioning) – இதில் சான்றுத்தல வரலாறு மற்றும் MCP இன் தேதிவடிவ எண்ணீடு குறித்த தகவல்கள் உள்ளன.
-- 🧑‍💻 [MCP GitHub அமர்வு](https://github.com/modelcontextprotocol) – பல மென்பொருள் மொழிகளில் SDK கள், கருவிகள் மற்றும் குறியீடு உதாரணங்கள் உள்ளது. இங்கு நடைமுறை உதாரணங்களும் பயன்படுத்த தயாரான கூறுகளும் நிறைந்துள்ளன.
-- 🌐 [MCP சமூகம்](https://github.com/orgs/modelcontextprotocol/discussions) – MCP பற்றி கற்றல் சேர்க்கையாளர் மற்றும் அனுபவம் வாய்ந்த அபிவிருத்தியாளர்களுடன் கலந்துரையாடலுக்கு செல். இது ஆதரவு அளிக்கும் சமூகம், கேள்விகள் வரவேற்கப்படுகின்றன, அறிவு பகிரப்படுகிறது.
-  
-## கல்வி இலக்குகள்
-
-இந்த பாடத்திட்டத்தை முடிக்கும் பொழுது, நீங்கள் புதிய திறமைகள் குறித்து நம்பிக்கையுடன் மகிழ்ச்சியுடன் இருப்பீர்கள். இதோ நீங்கள் பெறப்போகும் வாய்முறை:
-
-• **MCP அடிப்படைகளை புரிந்து கொள்வது**: மாடல் சான்று என்ன என்பது மற்றும் அது AI செயலிகள் ஒருங்கிணைவதை எவ்வாறு புரட்சி செய்கிறது என்பதை, விளக்கக்காட்சி மற்றும் எடுத்துக்காட்டுகளுடன் புரிந்து கொள்வீர்கள்.
-
-• **உங்கள் முதல் MCP சேவையகத்தை உருவாக்குங்கள்**: நீங்கள் விரும்பும் மென்பொருள் மொழியில் ஒரு செயல்படும் MCP சேவையகத்தை உருவாக்குவீர்கள், எளிய எடுத்துக்காட்டுகளுடன் இருந்து படிப்படியாக திறமைகளை மேம்படுத்துவீர்கள்.
-
-• **AI மாடல்களை உண்மையான கருவிகளுடன் இணைக்கவும்**: AI மாடல்கள் மற்றும் உண்மையான சேவைகளுக்கு இடையேயான இடைவெளியை சிறப்பாக நிரப்புவதைக் கற்றுக்கொள்ளுவீர்கள், உங்கள் செயலிகளுக்கு புதிய சக்திகளை அளிக்கும்.
-
-• **பாதுகாப்பு சிறந்த நடைமுறைகளை செயல்படுத்துங்கள்**: உங்கள் MCP அமல்படுத்தல்களை பாதுகாப்பாக வைத்திருக்கும் திறனை பெறுவீர்கள், உங்கள் செயலிகளையும் பயனர்களையும் பாதுகாக்க.
-
-• **நம்பிக்கையுடன் பயன்பாட்டிற்கு வெளியிடுங்கள்**: உங்கள் MCP திட்டங்களை அபிவிருத்தியிலிருந்து உற்பத்திக்கு மாற்றுவதற்கான நடைமுறை உத்திகளைப் பற்றிய அறிவு பெறுவீர்கள்.
-
-• **MCP சமூையில் இணைந்து செயல்படுங்கள்**: AI செயலி வளர்ச்சிக்கான எதிர்காலத்தை உருவாக்கும் வளர்க்கப்பட்ட அபிவிருத்தியாளர்களின் கூட்டத்தில் நீங்கள் உறுப்பினராக இருப்பீர்கள்.
-
-## அடிப்படையான பின்னணி
-
-MCP சிறப்பம்சங்களில் மூழ்குவதற்கு முன், சில அடிப்படையான கருத்துக்களில் நீங்கள் அமைதியாக இருக்க வேண்டும். இதில் தேர்ச்சி இல்லாவிட்டாலும் கவலைப்படாதீர்கள் - நாங்கள் தேவையான அனைத்தையும் விளக்கிக் கொடுப்போம்!
-
-### சான்றுகளைக் காண்பது (அடித்தளம்)
-
-சான்று என்பது உரையாடலுக்கான விதிகள் போல. நீங்கள் நண்பரை அழைக்கும் போது, இருவரும் "வணக்கம்" என்று சொல்வீர்கள், உரையாடல் முறை ஒன்றை பின்பற்றுவீர்கள், முடிவில் "பிரியா" கூறுவீர்கள். கணினி நிரல்களும் இதே விதமாக உரையாடக்கூடிய விதிகளை தேவைப்படுத்துகின்றன.
-
-MCP என்பது ஒரு சான்று - இது ஒத்துக்கொண்ட விதிகள் தொகுப்பு ஆகும், இது AI மாடல்கள் மற்றும் செயலிகள் கருவிகள் மற்றும் சேவைகளுடன் பயனுள்ள "உரையாடல்களை" செய்ய உதவுகிறது. மனிதர்கள் உரையாடும் விதிகளால் உரையாடல் மேலும் நன்றாக நடைபெறும் போல, MCP உடன் AI செயலிகள் இடையேயான தொடர்பு நம்பகமாகவும் சக்தியுடனும்கூடுகிறது.
-
-### கிளையன்ட்-சேவையகம் உறவுகள் (நிரல்களுக்கான ஒத்துழைப்பு)
-
-நீங்கள் தினமும் கிளையன்ட்-சேவையகம் உறவுகளைப் பயன்படுத்துகிறீர்கள்! இணைய உலாவி (கிளையன்ட்) ஒரு வலைத்தளத்தை அணுகும் போது, ஒரு வலை சேவையகம் உங்களுக்கு பக்கம் உள்ளடக்கத்தை அனுப்புகிறது. உலாவி தகவலை கேட்க முறையாக செயல்படுகிறது, சேவையகம் பதிலளிக்க தெரியும்.
-
-MCP இல் இதே விதியான உறவு உள்ளது: AI மாடல்கள் தகவல் அல்லது நடவடிக்கை கோருவதாக கிளையன்ட்கள் ஆக செயல்படுகின்றன, MCP சேவையகங்கள் அவற்றுக்கு திறன்களை வழங்குகின்றனர். இது AI கேட்கக்கூடிய உதவியாளராக செயல்படும் சேவையகத்தைப் போன்றது.
-
-### ஒற்றுமையமைப்பு ஏன் முக்கியம்? (ஒன்றிணைந்த செயல்பாடு)
-
-ஒவ்வொரு கார்கள் உருவாக்குநரு வேறுபட்ட வடிவின் எரிபொருள் பணியைப் பயன்படுத்தினால் எப்படி இருக்கிறதென நீங்கள் கற்பனை செய்யுங்கள் - ஒவ்வொரு கார் வகைக்கும் வேறான இணைப்பான் தேவைப்படும்! ஒற்றுமையமைப்பு பொதுவான முறைகளை ஒப்புக்கொள்வதை குறிக்கும், அதனால் அனைத்தும் ஒருங்கிணைந்தவையாக செயல்படும்.
-
-MCP AI செயலிகளுக்கு இந்த ஒற்றுமையமைப்பை வழங்குகிறது. ஒவ்வொரு AI மாடலும் வெவ்வேறு கருவிகளுடன் தனிப்பட்ட குறியீடு எழுத வேண்டியதில்லை, MCP அவர்களை ஒருங்கிணைந்த முறையில் தொடர்பு கொள்ள உதவுகிறது. இதன் மூலம் அபிவிருத்தியாளர்கள் ஒரு கருவியை ஒருமுறை உருவாக்கி பல AI அமைப்புகளுடன் பயன்படுத்தலாம்.
-
-## 🧭 உங்கள் கற்றல் பாதை மேலோட்டம்
-
-உங்கள் MCP பயணம் கவனமாக கட்டமைக்கப்பட்டுள்ளது, அதனால் நீங்கள் இடையே இடையே புதிய கருத்துக்களை அறிந்து, பழையவற்றை உறுதிசெய்வீர்கள்.
-
-### 🌱 அடித்தளம் நிலை: அடிப்படைகளை புரிந்துகொள்ளுதல் (Moduleகள் 0-2)
-
-உங்கள் சாகசம் இங்கே துவங்குகிறது! MCP தொடர்பான கருத்துக்களை பரிச்சயமான ஒப்புமைகள் மற்றும் எளிய எடுத்துக்காட்டுகளுடன் அறிமுகப்படுத்துவோம். MCP என்றால் என்ன, அது ஏன் உருவாக்கப்பட்டது, மற்றும் இது AI வளர்ச்சியின் பெரிய படத்தில் எவ்வாறு பொருந்துகிறது என்பதை புரிந்துகொள்ளுவீர்கள்.
-
-
-• **Module 0 - MCP அறிமுகம்**: MCP என்றால் என்ன மற்றும் அது நவீன AI பயன்பாடுகளுக்கு ஏன் முக்கியமானது என்பதை நாம் ஆராய போகிறோம். MCP செயல்படுவதின் உண்மையான உலக உதாரணங்களை நீங்கள் காண்பீர்கள் மற்றும் அது டெவலப்பர்களுக்கு ஏற்படும் பொதுவான பிரச்சனைகளை எப்படி தீர்க்கிறது என்பதைக் கற்றுக்கொள்வீர்கள்.
-
-• **Module 1 - முக்கியக் கருத்துக்களை விளக்குதல்**: இங்கே MCP இன் அடிப்படை கட்டுமானங்களை நீங்கள் கற்றுக்கொள்ளப்போகிறீர்கள். இந்தக் கருத்துக்களை இயல்பானவையாகவும் புரிந்துகொள்ளத்தக்கதாகவும் செய்ய பல போலிநாட்கைகள் மற்றும் காட்சிப் பட உதாரணங்கள் பயன்படுத்துவோம்.
-
-• **Module 2 - MCP இல் பாதுகாப்பு**: பாதுகாப்பு என்பதில் பதற்றம் அக்கறை ஏற்படலாம், ஆனால் MCP இல் உள்ள உட்புகு பாதுகாப்பு அம்சங்களை எவ்வாறு கொண்டுள்ளது, மற்றும் உங்கள் பயன்பாடுகளை தொடக்கத்திலிருந்தே பாதுகாக்க சிறந்த நடைமுறைகளை நாம் கற்பிப்போம்.
-
-### 🔨 கட்டுமானப் பகுதி: உங்கள் முதல் செயலாக்கங்களை உருவாக்குதல் (Module 3)
-
-இப்போது உண்மையான சந்தோஷம் தொடங்குகிறது! நீங்கள் நேரடியாக MCP சர்வர்கள் மற்றும் கிளையண்ட்களை கட்டியமைக்கும் அனுபவம் பெறுவீர்கள். கவலைப்படாதீர்கள் - நாம் எளிதாக தொடங்கி ஒவ்வொரு படியையும் வழிகாட்டுவோம்.
-
-இந்த மோடுலில் உங்கள் விருப்பமான ப்ரோகிராம்மிங் மொழியில் பயிற்சி பெறவும் பல கைமுறை வழிகாட்டல்கள் உள்ளன. நீங்கள் உங்கள் முதல் சர்வரை உருவாக்கி, அதனைச் சேர்ந்த கிளையண்டை உருவாக்கி, VS கோடு போன்ற பிரபலமான டெவலப்மென்ட் கருவிகளுடன் சேர்க்கலாம்.
-
-ஒவ்வொரு வழிகாட்டலிலும் முழுமையான குறியீட்டு உதாரணங்கள், பிழைதிருத்துக் குறிப்புகள், மற்றும் குறிப்பிட்ட வடிவமைப்பு தேர்வுகளை எதற்கு எடுக்கிறோம் என்பதற்கான விளக்கங்கள் உள்ளன. இந்தப் பகுதியின் இறுதிக்குள், நீங்கள் பெருமைபடத்தக்க செயல்படும் MCP செயலாக்கங்களை கொண்டிருப்பீர்கள்!
-
-### 🚀 வளர்ச்சி பகுதி: மேம்பட்ட கருத்துக்கள் மற்றும் நடைமுறை விண்ணப்பம் (Modules 4-5)
-
-அடிப்படைகளை சமாளித்தபின், நீங்கள் மேலும் நுணுக்கமான MCP அம்சங்களை ஆராயத் தயாராக இருக்கிறீர்கள். நடைமுறை செயலாக்கத் தந்திரங்கள், பிழைதிருத்தி நுட்பங்கள், மற்றும் பன்முக AI ஒருங்கிணைப்பு போன்ற மேம்பட்ட தலைப்புகளை நாங்கள் உள்ளடக்கியுள்ளோம்.
-
-உங்கள் MCP செயலாக்கங்களை தயாரிப்பு பயன்பாட்டிற்கு அளவிடுவது மற்றும் Azure போன்ற மேக வலைத்தளங்களுடன் ஒருங்கிணைக்குவது பற்றியும் நீங்கள் கற்பீர்கள். இந்த மோடுல்கள் உண்மையான உலக தேவைகளை கையாளக்கூடிய MCP தீர்வுகளை உருவாக்க உங்களைத் தயாராக்கும்.
-
-### 🌟 திறமையாக்கு பகுதி: சமூகமும் விசேஷங்கட்சியும் (Modules 6-11)
-
-இறுதி நிலை MCP சமூகத்தில் இணைவதும், உங்கள் ஆர்வத்திற்கு ஏற்ப குறிப்பிட்ட பகுதிகளில் சிறப்பாக தியானிப்பதும் என்பதைக் குறிக்கிறது. திறந்த மூல MCP திட்டங்களுக்கு பங்களிப்பது, மேம்பட்ட அங்கீகார நடைமுறைகள் செயல்படுத்துவது, மற்றும் முழுமையான தரவுத்தள ஒருங்கிணைக்கப்பட்ட தீர்வுகளை உருவாக்குவது ஆகியவையும் கற்றுக்கொள்ளப்படும்.
-
-Module 11 சிறப்பு குறிப்பிடத்தக்கது – இது பதின்மூன்று ஆய்வுகூடங்களில் (labs) முழுமையான கைமுறை கற்றல் பாதை ஆகும், PostgreSQL ஒருங்கிணைப்புடன் தயாரிப்பு-தயார் MCP சர்வர்களை உருவாக்க கற்றுக்கொடுக்கிறது. இது நீங்கள் கற்ற அனைத்தையும் ஒருங்கிணைக்கும் ஒரு முடிவுக் கேப்பாகும்!
-
-### 📚 முழுமையான பாடத்திட்ட அமைப்பு
-
-| மொடுல் | தலைப்பு | விளக்கம் | இணைப்பு |
-|--------|-------|-------------|------|
-| **Module 0-3: அடிப்படைகள்** | | | |
-| 00 | MCP அறிமுகம் | மொடல் கண்டக்ட் ப்ரொட்டோகோல் மற்றும் அதன் AI பணிகளின் முக்கியத்துவம் | [மேலும் படிக்கவும்](./00-Introduction/README.md) |
-| 01 | முக்கியக் கருத்துக்களை விளக்குதல் | MCP இன் முக்கியக் கருத்துக்களை ஆழமாக ஆராய்தல் | [மேலும் படிக்கவும்](./01-CoreConcepts/README.md) |
-| 1.1 | MCP இல் என்ன மாற்றம் (2026-07-28) | நிலைத்தன்மையற்ற ப்ரொட்டோகோல், விரிவாக்க கட்டமைப்பு, மற்றும் தற்போதைய குறிப்பில் அம்சங்களை நிறுத்துதல் | [வழிகாட்டி](./01-CoreConcepts/mcp-2026-07-28.md) |
-| 02 | MCP இல் பாதுகாப்பு | பாதுகாப்புத் தன்மைகள் மற்றும் சிறந்த நடைமுறைகள் | [மேலும் படிக்கவும்](./02-Security/README.md) |
-| 2.1 | CIMD மற்றும் DCR அங்கீகாரம் | பாதுகாக்கப்பட்ட MCP சர்வர் மூலம் முன்னுரிமை பெற்ற CIMD பதிவு மற்றும் நிறுத்தப்பட்ட DCR கோர்பாரின் ஒப்பீடு | [மாதிரி](./02-Security/samples/cimd-dcr-auth/README.md) |
-| 03 | MCP தொடக்கம் | சூழல் அமைப்பு, அடிப்படை சர்வர்கள்/கிளையண்ட்கள், ஒருங்கிணைப்பு | [மேலும் படிக்கவும்](./03-GettingStarted/README.md) |
-| **Module 3: உங்கள் முதல் சர்வர் & கிளையண்ட் கட்டுதல்** | | | |
-| 3.1 | முதல் சர்வர் | உங்கள் முதல் MCP சர்வரை உருவாக்குங்கள் | [வழிகாட்டி](./03-GettingStarted/01-first-server/README.md) |
-| 3.2 | முதல் கிளையண்ட் | ஒரு அடிப்படை MCP கிளையண்டை உருவாக்குங்கள் | [வழிகாட்டி](./03-GettingStarted/02-client/README.md) |
-| 3.3 | LLM உடன் கிளையண்ட் | பெரிய மொழி மாதிரிகளுடன் ஒருங்கிணைப்பு | [வழிகாட்டி](./03-GettingStarted/03-llm-client/README.md) |
-| 3.4 | VS Code ஒருங்கிணைப்பு | MCP சர்வர்களை VS Code இல் பயன்படுத்துதல் | [வழிகாட்டி](./03-GettingStarted/04-vscode/README.md) |
-| 3.5 | stdio சர்வர் | stdio போக்குவரத்து பயன்படுத்தி சர்வர்களை உருவாக்குதல் | [வழிகாட்டி](./03-GettingStarted/05-stdio-server/README.md) |
-| 3.6 | HTTP ஸ்ட்ரீமிங் | MCP இல் HTTP ஸ்ட்ரீமிங் செயல்படுத்துதல் | [வழிகாட்டி](./03-GettingStarted/06-http-streaming/README.md) |
-| 3.7 | Microsoft Foundry கருவி தொகுப்பு | MCP உடன் Microsoft Foundry கருவி தொகுப்பை பயன்படுத்துதல் | [வழிகாட்டி](./03-GettingStarted/07-aitk/README.md) |
-| 3.8 | சோதனை | உங்கள் MCP சர்வர் செயலாக்கத்தை சோதனை செய்தல் | [வழிகாட்டி](./03-GettingStarted/08-testing/README.md) |
-| 3.9 | பரவல் | MCP சர்வர்களை தயாரிப்பிற்கு பரப்புதல் | [வழிகாட்டி](./03-GettingStarted/09-deployment/README.md) |
-| 3.10 | மேம்பட்ட சர்வர் பயன்பாடு | மேம்பட்ட அம்ச பயன்பாடுகளுக்கும் சிறந்த கட்டமைப்பிற்குமான மேம்பட்ட சர்வர் பயன்பாடு | [வழிகாட்டி](./03-GettingStarted/10-advanced/README.md) |
-| 3.11 | எளிய அங்கீகாரம் | தொடக்கத்தில் இருந்து அங்கீகாரத்தை மற்றும் RBAC ஐ காட்டும் அத்தியாயம் | [வழிகாட்டி](./03-GettingStarted/11-simple-auth/README.md) |
-| 3.12 | MCP ஹோஸ்ட்கள் | Claude Desktop, Cursor, Cline மற்றும் பிற MCP ஹோஸ்ட்களை உருவாக்குதல் | [வழிகாட்டி](../../03-GettingStarted/12-mcp-hosts/README.md) |
-| 3.13 | MCP ஆய்வாளர் | ஆய்வாளர் கருவியைப் பயன்படுத்தி MCP சர்வர்களை பிழைத்திருத்தி சோதனை செய்தல் | [வழிகாட்டி](./03-GettingStarted/13-mcp-inspector/README.md) |
-| 3.14 | மாதிரித்தல் | கிளையண்டுடன் சேர்ந்து பணியாற்ற மாதிரித்தலை பயன்படுத்துதல் | [வழிகாட்டி](./03-GettingStarted/14-sampling/README.md) |
-| 3.15 | MCP செயலிகள் | MCP செயலிகளை உருவாக்குதல் | [வழிகாட்டி](./03-GettingStarted/15-mcp-apps/README.md) |
-| **Module 4-5: நடைமுறை & மேம்பட்டவை** | | | |
-| 04 | நடைமுறை செயலாக்கம் | SDK கள், பிழைதிருத்தல், சோதனை, மறுபயன்பாட்டு தூண்டுதல் வடிவங்கள் | [மேலும் படிக்கவும்](./04-PracticalImplementation/README.md) |
-| 4.1 | பக்கமுறை | பெரிய முடிவுகளுக்கான கர்சர் அடிப்படையிலான பக்கமுறை | [வழிகாட்டி](./04-PracticalImplementation/pagination/README.md) |
-| 05 | MCP இல் மேம்பட்ட தலைப்புகள் | பன்முக AI, அளவிடல், நிறுவன பயன்பாடு | [மேலும் படிக்கவும்](./05-AdvancedTopics/README.md) |
-| 5.1 | Azure ஒருங்கிணைப்பு | MCP இன் Azure உடன் ஒருங்கிணைப்பு | [வழிகாட்டி](./05-AdvancedTopics/mcp-integration/README.md) |
-| 5.2 | பன்முகத்தன்மை | பல விதமான மாற்றுகளுடன் வேலை செய்வது | [வழிகாட்டி](./05-AdvancedTopics/mcp-multi-modality/README.md) |
-| 5.3 | OAuth2 டெமோ | OAuth2 அங்கீகாரம் செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-oauth2-demo/README.md) |
-| 5.4 | ரூட் கண்டக்ட்கள் | ரூட் கண்டக்ட்களை புரிந்து கொண்டு செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-root-contexts/README.md) |
-| 5.5 | வழிநடத்தல் | MCP வழிநடத்தல் தந்திரங்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-routing/README.md) |
-| 5.6 | மாதிரித்தல் | MCP இல் மாதிரித்தல் நுட்பங்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-sampling/README.md) |
-| 5.7 | அளவிடல் | MCP செயலாக்கங்களை அளவிடுதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-scaling/README.md) |
-| 5.8 | பாதுகாப்பு | மேம்பட்ட பாதுகாப்பு கருத்துக்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-security/README.md) |
-| 5.9 | வலை தேடல் | வலை தேடல் திறன்களை செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/web-search-mcp/README.md) |
-| 5.10 | நேரடி ஸ்ட்ரீமிங் | நேரடி ஸ்ட்ரீமிங் செயல்பாட்டை கட்டமைத்தல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-realtimestreaming/README.md) |
-| 5.11 | நேரடி தேடல் | நேரடி தேடலை செயல்படுத்துதல் | [வழிகாட்டி](./05-AdvancedTopics/mcp-realtimesearch/README.md) |
-| 5.12 | Entra ID அங்கீகாரம் | Microsoft Entra ID உடன் அங்கீகாரம் | [வழிகாட்டி](./05-AdvancedTopics/mcp-security-entra/README.md) |
-| 5.13 | Foundry ஒருங்கிணைப்பு | Microsoft Foundry உடன் ஒருங்கிணைப்பு | [வழிகாட்டி](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) |
-| 5.14 | கண்டக்ட் பொறியியல் | பயனுள்ள கண்டக்ட் பொறியியல் நுட்பங்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-contextengineering/README.md) |
-| 5.15 | MCP தனிப்பயன் போக்குவரத்து | தனிப்பயன் போக்குவரத்து செயலாக்கங்கள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-transport/README.md) |
-| 5.16 | ப்ரொட்டோகோல் அம்சங்கள் | முன்னேற்ற அறிவிப்புகள், இடைநிலைக் குறைவு, வள மாதிரிகள் | [வழிகாட்டி](./05-AdvancedTopics/mcp-protocol-features/README.md) |
-| 5.17 | எதிர்ப்புக்குரிய பன்முக முகவர் காரணம் | இரண்டு முகவர்கள் பகல்பாக MCP கருவிகளைப் பயன்படுத்தி விரோதமான வாதம் நடத்தி, நீதிபதி முகவர் மதிப்பிடும் | [வழிகாட்டி](./05-AdvancedTopics/mcp-adversarial-agents/README.md) |
-| **Module 6-10: சமூகம் & சிறந்த நடைமுறைகள்** | | | |
-| 06 | சமுதாய பங்களிப்புகள் | MCP சூழலில் எப்படி பங்களிக்கலாம் | [வழிகாட்டி](./06-CommunityContributions/README.md) |
-| 07 | முன்னோடி அடிப்படையிலான கருத்துக்களம் | உண்மை உலகில் செயலாக்கக் கதைகள் | [வழிகாட்டி](./07-LessonsfromEarlyAdoption/README.md) |
-| 08 | MCP இற்கான சிறந்த நடைமுறைகள் | செயல்திறன், பிழைத்தோற்றம், தாங்கும் திறன் | [வழிகாட்டி](./08-BestPractices/README.md) |
-| 09 | MCP வழக்கு ஆய்வுகள் | நடைமுறை செயலாக்க உதாரணங்கள் | [வழிகாட்டி](./09-CaseStudy/README.md) |
-| 10 | கைபிடி பணிமனை | Microsoft Foundry கருவி தொகுப்புடன் MCP சர்வர் கட்டமைத்தல் | [அய்கபடி](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
-| **Module 11: MCP சர்வர் கைபடி ஆய்வுக்கூடம்** | | | |
-| 11 | MCP சர்வர் தரவுத்தள ஒருங்கிணைப்பு | PostgreSQL ஒருங்கிணைப்புக்கான முழுமையான 13 ஆய்வுகூட கைபடி கற்றல் பாதை | [ஆய்வுக்கூடங்கள்](./11-MCPServerHandsOnLabs/README.md) |
-| 11.1 | அறிமுகம் | MCP மற்றும் தரவுத்தள ஒருங்கிணைப்பின் மேல் கண்ணோட்டம் மற்றும் சில்லறை பகுப்பாய்வு பயன்பாடு | [ஆய்வு 00](./11-MCPServerHandsOnLabs/00-Introduction/README.md) |
-| 11.2 | முக்கிய கட்டமைப்பு | MCP சர்வர் கட்டமைப்பு, தரவுத்தள படிகள் மற்றும் பாதுகாப்பு நடைமுறைகள் பற்றிய புரிதல் | [ஆய்வு 01](./11-MCPServerHandsOnLabs/01-Architecture/README.md) |
-| 11.3 | பாதுகாப்பு & பன்முக வாடிக்கையாளர்கள் | வரிசை நில வரம்பு பாதுகாப்பு, அங்கீகாரம், மற்றும் பன்முக வாடிக்கையாளர் தரவுக்கூறு அணுகல் | [ஆய்வு 02](./11-MCPServerHandsOnLabs/02-Security/README.md) |
-| 11.4 | சூழல் அமைப்பு | மேம்பாட்டுத் சூழல் அமைத்தல், டாக்கர், Azure வளங்கள் | [ஆய்வு 03](./11-MCPServerHandsOnLabs/03-Setup/README.md) |
-| 11.5 | தரவுத்தள வடிவமைப்பு | PostgreSQL அமைப்பு, சில்லறை எண் வடிவமைப்பு மற்றும் மாதிரி தரவு | [ஆய்வு 04](./11-MCPServerHandsOnLabs/04-Database/README.md) |
-| 11.6 | MCP சர்வர் செயலாக்கம் | தரவுத்தள ஒருங்கிணைப்புடன் FastMCP சர்வர் கட்டுமானம் | [ஆய்வு 05](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) |
-| 11.7 | கருவி மேம்பாடு | தரவுத்தள விசாரணை கருவிகள் மற்றும் வடிவமைப்பு பார்வை உருவாக்குதல் | [ஆய்வு 06](./11-MCPServerHandsOnLabs/06-Tools/README.md) |
-| 11.8 | அர்த்தவீதார தேடல் | Azure OpenAI மற்றும் pgvector உடன் வெக்டர் துணைப்பெயர்ப்பு செயல்படுத்தல் | [ஆய்வு 07](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) |
-| 11.9 | சோதனை & பிழைதிருத்தல் | சோதனை மறுசெயல்கள், பிழைதிருத்தி கருவிகள் மற்றும் சரிபார்ப்பு முறைகள் | [ஆய்வு 08](./11-MCPServerHandsOnLabs/08-Testing/README.md) |
-| 11.10 | VS Code ஒருங்கிணைப்பு | VS Code MCP ஒருங்கிணைப்பு மற்றும் AI சந்தை பயன்பாடு | [ஆய்வு 09](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) |
-| 11.11 | பரவல் நடைமுறைகள் | டாக்கர் பரவல், Azure கொண்டெய்னர் செயலிகள் மற்றும் அளவிடல் கருத்துக்கள் | [ஆய்வு 10](./11-MCPServerHandsOnLabs/10-Deployment/README.md) |
-| 11.12 | கண்காணித்தல் | பயன்பாட்டு அறிவிப்புகள், பதிவு, செயல்திறன் கண்காணித்தல் | [ஆய்வு 11](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) |
-| 11.13 | சிறந்த நடைமுறைகள் | செயல்திறன் மேம்பாடு, பாதுகாப்பு பலப்படுத்தல் மற்றும் தயாரிப்பு குறிப்புகள் | [ஆய்வு 12](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) |
-| **Module 12: MCP கருவிகள்** | | | |
-| 12.1 | கருவிகள் | Copilot செயலியில் MCP பயன்பாடு | [ வழிகாட்டி ](./12-tooling/README.md) |
-
-### 💻 மாதிரி குறியீட்டு திட்டங்கள்
-
-
-MCP கற்றதன் மிகவும் பரபரப்பான பகுதிகளில் ஒன்று உங்கள் குறியீட்டு திறன்கள் மெதுவாக மேம்படுவதை காண்பதாகும். உங்கள் புரிதல் தீவிரமாகும் படி எங்கள் குறியீடு எடுத்துக்காட்டுகள் எவ்வாறு ஆரம்பமாகும் என்று வடிவமைத்துள்ளோம் - எளிதில் புரிந்துகொள்ளக்கூடிய ஆனால் உண்மையான MCP நெறிமுறைகளை வெளிப்படுத்தும் குறியீடு மூலம், இந்த குறியீடு என்ன செய்கிறது என்பதையே নয়, ஏன் இவ்வாறு கட்டமைக்கப்பட்டுள்ளது மற்றும் அது பெரிய MCP பயன்பாடுகளில் எவ்வாறு பொருந்துகிறது என்பதையும் நீங்கள் புரிந்து கொள்வீர்கள்.
-
-#### அடிப்படை MCP கணக்கீட்டாளர் மாதிரிகள்
-
-| மொழி | விளக்கம் | இணைப்பு |
-|----------|-------------|------|
-| C# | MCP சேவையகம் எடுத்துக்காட்டு | [View Code](./03-GettingStarted/samples/csharp/README.md) |
-| Java | MCP கணக்கீட்டாளர் | [View Code](./03-GettingStarted/samples/java/calculator/README.md) |
-| JavaScript | MCP டெமோ | [View Code](./03-GettingStarted/samples/javascript/README.md) |
-| Python | MCP சேவையகம் | [View Code](../../03-GettingStarted/samples/python/mcp_calculator_server.py) |
-| TypeScript | MCP எடுத்துக்காட்டு | [View Code](./03-GettingStarted/samples/typescript/README.md) |
-| Rust | MCP எடுத்துக்காட்டு | [View Code](./03-GettingStarted/samples/rust/README.md) |
-
-#### மேம்பட்ட MCP அமலாக்கங்கள்
-
-| மொழி | விளக்கம் | இணைப்பு |
-|----------|-------------|------|
-| C# | மேம்பட்ட மாதிரி | [View Code](./04-PracticalImplementation/samples/csharp/README.md) |
-| Java with Spring | கன்டெய்னர் செயலி எடுத்துக்காட்டு | [View Code](./04-PracticalImplementation/samples/java/containerapp/README.md) |
-| JavaScript | மேம்பட்ட மாதிரி | [View Code](./04-PracticalImplementation/samples/javascript/README.md) |
-| Python | சிக்கலான அமலாக்கம் | [View Code](./04-PracticalImplementation/samples/python/README.md) |
-| TypeScript | கன்டெய்னர் மாதிரி | [View Code](./04-PracticalImplementation/samples/typescript/README.md) |
-
-
-## 🎯 MCP கற்றதற்கான முன்னறிவுறைகள்
-
-இந்த பாடத்திட்டத்தில் மிகச்சிறந்த முறையில் பயனடைய, கீழ்காணும் பற்றறிவுகளைக் கொண்டிருக்க வேண்டும்:
-
-- குறைந்தது ஒரு மொழியில் அடிப்படை நிரலாக்க அறிவு: C#, Java, JavaScript, Python அல்லது TypeScript
-- கிளையண்ட்-சேவையகம் மாதிரி மற்றும் APIகளின் புரிதல்
-- REST மற்றும் HTTPக் கருத்துக்களின் அறிவு
-- (அரையறிவு) AI/ML கருத்துக்களின் பின்னணி அறிவு
-
-- ஆதரவிற்கு ჩვენი சமூக கலந்துரையாடல்களில் சேர்ந்தல்
-
-## 📚 படிப்பு வழிகாட்டி மற்றும் ஆதாரங்கள்
-
-இந்த சேமிப்பகத்தில் பல ஆதாரங்கள் உள்ளன உங்கள் பயணத்தையும் கற்றலையும் எளிமைப்படுத்த உதவ:
-
-### படிப்பு வழிகாட்டி
-
-ஒரு விரிவான [படிப்பு வழிகாட்டி](./study_guide.md) உள்ளது இது இந்த சேமிப்பகத்தை திறம்பட பயன்படுத்த வழிகாட்டுகிறது. இந்த பார்வை பாடத்திட்ட வரைபடம் அனைத்து தலைப்புகளும் எப்படி இணைகின்றன என்பதையும் மாதிரிப் பணி உதவித் தகவல்களையும் காட்டுகிறது. பெரிய படத்தை பார்க்க விரும்பும் காணொலி கற்றாளர்களுக்கு இது சிறந்த வழிகாட்டியாகும்.
-
-வழிகாட்டியில் உள்ளவை:
-- அனைத்து தலைப்புகளையும் காண்பிக்கும் பார்வை பாடத்திட்ட வரைபடம்
-- ஒவ்வொரு சேமிப்பக பகுதியின் விரிவான விளக்கம்
-- மாதிரிப் பணிகளை பயன்படுத்த வழிகாட்டி
-- விருப்பமான திறன் நிலை கற்றல் பாதைகள்
-- உங்கள் கற்றல் பயணத்தை ஆதரிக்கும் கூடுதல் ஆதாரங்கள்
-
-### மாற்றப்படல் பதிவு
-
-நமது விரிவான [மாற்றப்படல் பதிவு](./changelog.md) கற்கைத் தளப் பொருட்களின் முக்கிய மேம்படுத்தல்களை தொடர்கிறது, அதனால் நீங்கள் எப்போதும் சமீபத்திய புதுப்பிப்புகளை அறியலாம்.
-- புதிய உள்ளடக்க சேர்க்கைகள்
-- கட்டமைப்புப் மாற்றங்கள்
-- அம்ச மேம்படுத்தல்கள்
-- ஆவண புதுப்பிப்புகள்
-
-## 🛠️ இந்த பாடத்திட்டத்தை திறம்பட பயன்படுத்துவதற்கான வழிகள்
-
-இந்த வழிகாட்டியில் ஒவ்வொரு பாடமும் அடங்கும்:
-
-1. MCP கருத்துக்களின் தெளிவான விளக்கங்கள்  
-2. பல மொழிகளில் நேரடி குறியீடு எடுத்துக்காட்டுகள்  
-3. உண்மையான MCP பயன்பாடுகளை உருவாக்க பயிற்சிகள்  
-4. மேம்பட்ட கற்றாளர்களுக்கான கூடுதல் ஆதாரங்கள்
-
-### C# மூலம் MCP கற்றுக்கொள்வோமா - பாட தொடர்
-AI மாதிரிகளும் கிளையண்ட் செயலிகளும் இடையேயான தொடர்புகளை ஒருவகைப்படுத்த உருவாக்கப்பட்ட நவீன வாரியக் கட்டமைப்பான Model Context Protocol (MCP) பற்றி கற்றுக்கொள்வோம். இந்த ஆரம்ப உதவித்திட்டத்தின் மூலம், MCPயை அறிமுகப்படுத்தி, உங்கள் முதல் MCP சேவையகத்தை உருவாக்க வழிகாட்டுவோம்.
-#### C#: [https://aka.ms/letslearnmcp-csharp](https://aka.ms/letslearnmcp-csharp)
-#### Java: [https://aka.ms/letslearnmcp-java](https://aka.ms/letslearnmcp-java)
-#### JavaScript: [https://aka.ms/letslearnmcp-javascript](https://aka.ms/letslearnmcp-javascript)
-#### Python: [https://aka.ms/letslearnmcp-python](https://aka.ms/letslearnmcp-python)
-
-## 🎓 உங்கள் MCP பயணம் துவங்குகிறது
-
-வாழ்த்துக்கள்! நீங்கள் நிரலாக்க திறன்களை விரிவுபடுத்த நவீனமான AI வளர்ச்சியின் முன்பக்கம் தொடர்புக்கு செல்லும் ஒரு அற்புதமான பயணத்தை துவங்கியுள்ளீர்கள்.
-
-### நீங்களொரு நிலை எட்டித்தீர்கள்
-
-இந்த அறிமுகத்தை வாசிப்பதன் மூலம், நீங்கள் ஏற்கனவே உங்கள் MCP அறிவுத் தளத்தைக் கட்டியெடுத்துள்ளீர்கள். MCP என்றால் என்ன, அது ஏன் முக்கியம், இந்த பாடத்திட்டம் உங்கள் கற்றல் பயணத்தில் எவ்வாறு உதவும் என்பதையும் நீங்கள் புரிந்துகொண்டுள்ளீர்கள். இது ஒரு பெரிய சாதனை மற்றும் இந்த முக்கிய தொழில்நுட்பத்தில் உங்கள் நிபுணத்துவத்தின் முதல் படியாகும்.
-
-### எதிர்கால சவால்கள்
-
-நீங்கள் படிகளை முன்னோக்கி சென்றால், கவனத்தில் கொள்ளுங்கள் ஆரம்ப நிகழ்வுகள் பொதுவாகவே மெதுவாக படிப்படியாக புரிந்துகொள்ளப்படுகின்றன. இப்போது சிக்கலாக தோன்றும் கருத்துக்கள் பயிற்சி மற்றும் செயல்பாட்டால் இயல்பானதாக மாறும். ஒவ்வொரு சிறிய படியும் உங்கள் விரிவான திறன்களை உருவாக்கும், இது உங்கள் வளர்ச்சி வாழ்கைப் பகுதியில் பயன்படும்.
-
-### உங்களுக்கு ஆதரவு வழங்கும் நெட்வொர்க்
-
-நீங்கள் MCPயை ஆர்வமுடன் கற்றுக் கொண்டும் மற்றவர்களுக்கு உதவ ஆர்வமுள்ள கற்றாளர்கள் மற்றும் நிபுணர்கள் குழுவுடன் சேர்ந்துள்ளீர்கள். குறியீட்டுப் பிரச்சனையில் சிக்கினாலும் அல்லது ஒரு சாதனையை பகிர்ந்துகொள்ளவேண்டுமானாலும், சமூக ஒன்று உங்கள் பயணத்தை ஆதரிக்கிறது.
-
-நீங்கள் சிக்கினால் அல்லது AI செயலிகள் உருவாக்கம் பற்றிய கேள்விகள் இருந்தால், MCP பற்றி கற்றாளர்கள் மற்றும் அனுபவசாலிகள் உரையாடல்களில் கலந்துகொள்ளுங்கள். இது கேள்விகளுக்கு எதிர்பார்ப்பும் அறிவு தானாக பகிரப்படும் உதவிப் பிரதேசமாகும்.
-
-[![Microsoft Foundry Discord](https://dcbadge.limes.pink/api/server/nTYy5BXMWG)](https://discord.gg/nTYy5BXMWG)
-
-தயாரிப்புப்படி கருத்து அல்லது பிழைகள் இருந்தால் சந்திக்க:
-
-[![Microsoft Foundry Developer Forum](https://img.shields.io/badge/GitHub-Microsoft_Foundry_Developer_Forum-blue?style=for-the-badge&logo=github&color=000000&logoColor=fff)](https://aka.ms/foundry/forum)
-
-### துவங்கத் தயாரா?
-
-உங்கள் MCP பயணம் இப்போது துவங்குகிறது! உங்கள் முதல் MCP அனுபவங்களை அறிந்துகொள்ள Module 0 துவங்கி, அல்லது நீங்கள் உருவாக்கப்போகும் மாதிரிப் பணிகளை ஆராயவும். ஒவ்வொரு நிபுணரும் இப்போலவே துவங்கினர்; பொறுமையும் பயிற்சியும்விட்டு நீங்கள் எதை அடையும் என்பதைப் பாருங்கள்.
-
-Model Context Protocol வளர்ச்சியின் உலகிற்கு வரவேற்கிறோம். ஒன்றாக அற்புதமான ஒன்றை உருவாக்குவோம்!
-
-## 🤝 கற்றல் சமூகத்தைச் சேர்
-
-இந்த பாடத்திட்டம் உங்களுக்கு போன்ற கற்றாளர்களின் பங்களிப்போடு வலுப்பெடுகிறது! ஒரு டைப் திருத்த, தெளிவான விளக்கம்செயல் சுட்டி, அல்லது புதிய எடுத்துக்காட்டு சேர்த்தாலும், உங்கள் பங்களிப்புகள் பிற ஆரம்பநிலை பயனாளர்களுக்கு உதவும்.
-
-Microsoft மதிப்பளிக்கப்பட்ட நிபுணர் [Shivam Goyal](https://www.linkedin.com/in/shivam2003/) அவர்களுக்கு குறியீடு மாதிரிகள் வழங்கியதற்கு நன்றி.
-
-பங்களிப்பு செயற்கை வலுவையும் ஆதரவையும் தரும். மிகப்பெரும்பான்மையிலும் பங்களிப்புகள் பங்களிப்பு உரிமை ஒப்பந்தம் (CLA) தேவையாய் இருக்கும், ஆனால் தானாக செயல்படும் கருவிகள் உங்களை அந்த முறையில் மெதுவாக வழிநடத்தும்.
+பங்களிப்பு செயல்முறை வரவேற்புடனும் ஆதரவுடனும் அமையும் வகையில் வடிவமைக்கப்பட்டுள்ளது. பெரும்பாலான பங்களிப்புகளுக்கு பங்களிப்பாளர் உரிம ஒப்பந்தம் (CLA)தேவைப்படும்; தானியங்கிக் கருவிகள் செயல்முறையில் உங்களுக்கு எளிதாக வழிகாட்டும்.
 
 ## 📜 திறந்த மூலக் கற்றல்
 
-இந்த முழு பாடத்திட்டம் MIT [LICENSE](../../LICENSE) கீழ் கிடைக்கிறது, அதனால் நீங்கள் இதை பயன்படுத்த, மாற்ற மற்றும் பகிர்ந்து கொள்ளலாம். இது MCP அறிவைப் பலருக்கும் எளிதில் கிடைக்கச் செய்யும் நோக்கத்திற்கு உதவுகிறது.
-## 🤝 பங்களிப்பு வழிகாட்டிகள்
+இந்த முழுப் பாடத்திட்டமும் MIT [உரிமத்தின்](../../LICENSE)கீழ் வழங்கப்படுகிறது; எனவே இதை நீங்கள் சுதந்திரமாகப் பயன்படுத்தலாம், மாற்றலாம், பகிரலாம். எல்லா இடங்களிலும் உள்ள உருவாக்குநர்களுக்கு MCP அறிவை எளிதில் அணுகக்கூடியதாக்கும் எங்கள் நோக்கத்திற்கு இது ஆதரவளிக்கிறது.
+## 🤝 பங்களிப்பு வழிகாட்டுதல்கள்
 
-இந்த திட்டம் பங்களிப்புகளையும் பரிந்துரைகளையும் வரவேற்கிறது. மிகப்பெரும்பான்மையிலும் பங்களிப்புகள் பங்களிப்பு உரிமை ஒப்பந்தம் (CLA) உடன் ஒப்புதலாக இருக்க வேண்டும், அதாவது நீங்கள் உரிமையை வழங்குகிறீர்கள் என்பதை உறுதி செய்ய வேண்டும்.
-Contributor License Agreement (CLA) என்பது நீங்கள் உரிமை உள்ளவராகவும், உண்மையில் பங்களிப்பு உரிமையை நமக்கு வழங்குகிறீர்கள் என்றும் உறுதி செய்கிறது.
-விரிவுகளுக்கு <https://cla.opensource.microsoft.com> இல் பார்வையிடவும்.
+இந்தத் திட்டம் பங்களிப்புகளையும் பரிந்துரைகளையும் வரவேற்கிறது. பெரும்பாலான பங்களிப்புகளுக்கு, நீங்கள்
+பங்களிப்பாளர் உரிம ஒப்பந்தத்தை (CLA) ஏற்று, எங்களுக்கு வழங்குவதற்கான உரிமை உங்களிடம் இருப்பதையும், உண்மையில் அந்த உரிமையை வழங்குவதையும் உறுதிப்படுத்த வேண்டும்:
+உங்கள் பங்களிப்பைப் பயன்படுத்தும் உரிமைகள். விவரங்களுக்கு, பார்வையிடவும் <https://cla.opensource.microsoft.com>.
 
-உங்கள் புல் கோரிக்கையை சமர்ப்பிக்கும்போது, CLA பாட்டு நீங்கள் CLA வழங்க வேண்டுமா என்பது தானாகக் கண்டறிந்து PR க்கு தேவையான வசதிகளைச் சேர்க்கும் (எ.கா., நிலைச் சோதனை, கருத்து). பாட்டின் அறிவுரைகளைப் பின்பற்றுங்கள். இது அனைத்து சேமிப்பகங்களிலும் ஒருமுறை மட்டும் செய்ய வேண்டும்.
+நீங்கள் pull request சமர்ப்பிக்கும்போது, உங்களுக்கு வழங்க வேண்டிய தேவை உள்ளதா என்பதை CLA bot தானாகத் தீர்மானிக்கும்
+CLA ஒன்றை, PR-ஐ அதற்கேற்பக் குறியிட்டு (எ.கா., நிலைச் சரிபார்ப்பு, கருத்து)விடும். நீங்கள் செய்ய வேண்டியது, bot வழங்கும் வழிமுறைகளைப் பின்பற்றுவதுதான்.
+எங்கள் CLA-ஐப் பயன்படுத்தும் எல்லா களஞ்சியங்களிலும் இதை ஒருமுறை மட்டுமே செய்ய வேண்டியிருக்கும்.
 
-
-
-மேலதிக தகவலுக்கு [நடவடிக்கை கேள்விகள்](https://opensource.microsoft.com/codeofconduct/faq/) பார்க்கவும், அல்லது [opencode@microsoft.com](mailto:opencode@microsoft.com) என்ற முகவரிக்கு தொடர்புகொள்ளவும்.
-
-
+இந்தத் திட்டம் ஏற்றுக்கொண்டுள்ளது [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
+மேலும் தகவலுக்கு, பார்க்கவும் [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) அல்லது
+தொடர்புகொள்ளவும் [opencode@microsoft.com](mailto:opencode@microsoft.com) கூடுதல் கேள்விகள் அல்லது கருத்துகள் ஏதேனும் இருந்தால்.
 
 ---
 
-*உங்கள் MCP பயணத்தை துவங்கத் தயார்? [Module 00 - MCP அறிமுகம்](./00-Introduction/README.md) தொடங்கி Model Context Protocol வளர்ச்சியின் உலகில் உங்கள் முதல் படிகளை எடு!*
+*உங்கள் MCP பயணத்தைத் தொடங்கத் தயாரா? இதிலிருந்து தொடங்குங்கள்: [தொகுதி 00 - MCP அறிமுகம்](./00-Introduction/README.md) பின்னர் Model Context Protocol மேம்பாட்டு உலகில் உங்கள் முதல் அடிகளை எடுத்து வையுங்கள்!*
 
 
 
-## 🎒 மற்ற படிப்புகள்
-எங்கள் குழு பிற பாடத்திட்டங்களையும் உருவாக்குகிறது! பாருங்கள்:
+## 🎒 பிற பாடநெறிகள்
+எங்கள் குழு பிற பாடநெறிகளையும் உருவாக்குகிறது! இவற்றைப் பாருங்கள்:
 
 <!-- CO-OP TRANSLATOR OTHER COURSES START -->
 ### LangChain
-[![LangChain4j for Beginners](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
-[![LangChain.js for Beginners](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
-[![LangChain for Beginners](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![தொடக்கநிலையாளர்களுக்கான LangChain4j](https://img.shields.io/badge/LangChain4j%20for%20Beginners-22C55E?style=for-the-badge&&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchain4j-for-beginners)
+[![தொடக்கநிலையாளர்களுக்கான LangChain.js](https://img.shields.io/badge/LangChain.js%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://aka.ms/langchainjs-for-beginners?WT.mc_id=m365-94501-dwahlin)
+[![தொடக்கநிலையாளர்களுக்கான LangChain](https://img.shields.io/badge/LangChain%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=0553D6)](https://github.com/microsoft/langchain-for-beginners?WT.mc_id=m365-94501-dwahlin)
 ---
 
 ### Azure / Edge / MCP / Agents
-[![AZD for Beginners](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Edge AI for Beginners](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![MCP for Beginners](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![AI Agents for Beginners](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான AZD](https://img.shields.io/badge/AZD%20for%20Beginners-0078D4?style=for-the-badge&labelColor=E5E7EB&color=0078D4)](https://github.com/microsoft/AZD-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான Edge AI](https://img.shields.io/badge/Edge%20AI%20for%20Beginners-00B8E4?style=for-the-badge&labelColor=E5E7EB&color=00B8E4)](https://github.com/microsoft/edgeai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான MCP](https://img.shields.io/badge/MCP%20for%20Beginners-009688?style=for-the-badge&labelColor=E5E7EB&color=009688)](https://github.com/microsoft/mcp-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான AI முகவர்கள்](https://img.shields.io/badge/AI%20Agents%20for%20Beginners-00C49A?style=for-the-badge&labelColor=E5E7EB&color=00C49A)](https://github.com/microsoft/ai-agents-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### Generative AI தொடர்
-[![Generative AI for Beginners](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
-[![Generative AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
+### உருவாக்கும் AI தொடர்
+[![தொடக்கநிலையாளர்களுக்கான உருவாக்கும் AI](https://img.shields.io/badge/Generative%20AI%20for%20Beginners-8B5CF6?style=for-the-badge&labelColor=E5E7EB&color=8B5CF6)](https://github.com/microsoft/generative-ai-for-beginners?WT.mc_id=academic-105485-koreyst)
+[![உருவாக்கும் AI (.NET)](https://img.shields.io/badge/Generative%20AI%20(.NET)-9333EA?style=for-the-badge&labelColor=E5E7EB&color=9333EA)](https://github.com/microsoft/Generative-AI-for-beginners-dotnet?WT.mc_id=academic-105485-koreyst)
+[![உருவாக்கும் AI (Java)](https://img.shields.io/badge/Generative%20AI%20(Java)-C084FC?style=for-the-badge&labelColor=E5E7EB&color=C084FC)](https://github.com/microsoft/generative-ai-for-beginners-java?WT.mc_id=academic-105485-koreyst)
+[![உருவாக்கும் AI (JavaScript)](https://img.shields.io/badge/Generative%20AI%20(JavaScript)-E879F9?style=for-the-badge&labelColor=E5E7EB&color=E879F9)](https://github.com/microsoft/generative-ai-with-javascript?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### அடிப்படை கற்றல்
-[![ML for Beginners](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
-[![Data Science for Beginners](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
-
-[![AI for Beginners](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
-[![Cybersecurity for Beginners](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
-[![Web Dev for Beginners](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
-[![IoT for Beginners](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
-[![XR Development for Beginners](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
+### அடிப்படைக் கற்றல்
+[![தொடக்கநிலையாளர்களுக்கான ML](https://img.shields.io/badge/ML%20for%20Beginners-22C55E?style=for-the-badge&labelColor=E5E7EB&color=22C55E)](https://aka.ms/ml-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான தரவு அறிவியல்](https://img.shields.io/badge/Data%20Science%20for%20Beginners-84CC16?style=for-the-badge&labelColor=E5E7EB&color=84CC16)](https://aka.ms/datascience-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான AI](https://img.shields.io/badge/AI%20for%20Beginners-A3E635?style=for-the-badge&labelColor=E5E7EB&color=A3E635)](https://aka.ms/ai-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான இணையப் பாதுகாப்பு](https://img.shields.io/badge/Cybersecurity%20for%20Beginners-F97316?style=for-the-badge&labelColor=E5E7EB&color=F97316)](https://github.com/microsoft/Security-101?WT.mc_id=academic-96948-sayoung)
+[![தொடக்கநிலையாளர்களுக்கான வலை மேம்பாடு](https://img.shields.io/badge/Web%20Dev%20for%20Beginners-EC4899?style=for-the-badge&labelColor=E5E7EB&color=EC4899)](https://aka.ms/webdev-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான IoT](https://img.shields.io/badge/IoT%20for%20Beginners-14B8A6?style=for-the-badge&labelColor=E5E7EB&color=14B8A6)](https://aka.ms/iot-beginners?WT.mc_id=academic-105485-koreyst)
+[![தொடக்கநிலையாளர்களுக்கான XR மேம்பாடு](https://img.shields.io/badge/XR%20Development%20for%20Beginners-38BDF8?style=for-the-badge&labelColor=E5E7EB&color=38BDF8)](https://github.com/microsoft/xr-development-for-beginners?WT.mc_id=academic-105485-koreyst)
 
 ---
  
-### கோபைலட் தொடர்
-[![Copilot for AI Paired Programming](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
+### Copilot தொடர்
+[![AI இணை நிரலாக்கத்திற்கான Copilot](https://img.shields.io/badge/Copilot%20for%20AI%20Paired%20Programming-FACC15?style=for-the-badge&labelColor=E5E7EB&color=FACC15)](https://aka.ms/GitHubCopilotAI?WT.mc_id=academic-105485-koreyst)
 [![Copilot for C#/.NET](https://img.shields.io/badge/Copilot%20for%20C%23/.NET-FBBF24?style=for-the-badge&labelColor=E5E7EB&color=FBBF24)](https://github.com/microsoft/mastering-github-copilot-for-dotnet-csharp-developers?WT.mc_id=academic-105485-koreyst)
-[![Copilot Adventure](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
+[![Copilot சாகசம்](https://img.shields.io/badge/Copilot%20Adventure-FDE68A?style=for-the-badge&labelColor=E5E7EB&color=FDE68A)](https://github.com/microsoft/CopilotAdventures?WT.mc_id=academic-105485-koreyst)
 <!-- CO-OP TRANSLATOR OTHER COURSES END -->
 
 ---

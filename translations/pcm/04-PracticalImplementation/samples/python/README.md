@@ -1,125 +1,125 @@
-# Model Context Protocol (MCP) Python Implementation
+# Python practical server and client
 
-Dis repository get Python implementation of di Model Context Protocol (MCP), wey dey show how to create server and client application wey go dey communicate wit MCP standard.
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Overview
+Use CPython `3.13.17`, di official `mcp` SDK `2.3.0`, and pytest `9.2.0`.
+Dis na wan option for di [practical implementation lesson](../../README.md):
+give di lesson 60–120 minutes, no count setup and downloads. You
+suppose sabi how to run Python and understand tools and resources.
+You go run di client, trace one tool call, and know di difference between prompt and
+model response.
+SDK na library wey dem dey use build MCP application. Resource template
+dey describe one group of resource addresses, like `greeting://{name}`.
 
-Di MCP implementation get two main parts:
+[server.py](../../../../../04-PracticalImplementation/samples/python/server.py) dey provide dese features:
 
-1. **MCP Server (`server.py`)** - Na server wey dey provide:
-   - **Tools**: Functions wey person fit call from far place
-   - **Resources**: Data wey person fit collect
-   - **Prompts**: Templates wey dey help generate prompts for language models
+| Kind | Name or URI | Wetin e do |
+| --- | --- | --- |
+| Tool | `completion` | Return one simulated response from `demo-model` |
+| Tool | `add` | Add two integers |
+| Resource | `models://` | Describe di local demo model |
+| Resource template | `greeting://{name}` | Return one greeting wey get person name |
+| Prompt | `review_code` | Construct one code-review prompt |
 
-2. **MCP Client (`client.py`)** - Na client application wey dey connect to di server and use di features
+No model provider dey get contact. Temperature and token parameters na
+examples of inputs, dem no prove say model generation or usage really happen.
+Tokens na pieces of text wey model dey use; temperature normally dey affect
+how much variety dey inside model responses. Neither setting dey change dis simulation.
 
-## Features
+## Install and run
 
-Dis implementation dey show some important MCP features:
-
-### Tools
-- `completion` - E dey generate text completions from AI models (na simulation)
-- `add` - Na simple calculator wey dey add two numbers
-
-### Resources
-- `models://` - E dey return information about di AI models wey dey available
-- `greeting://{name}` - E dey return personalized greeting for di name wey you give am
-
-### Prompts
-- `review_code` - E dey generate prompt for reviewing code
-
-## Installation
-
-To use dis MCP implementation, install di packages wey you need:
+From dis directory, use di Python interpreter wey you target:
 
 ```powershell
-pip install mcp-server mcp-client
-```
-
-## Running di Server and Client
-
-### How to Start di Server
-
-Run di server for one terminal window:
-
-```powershell
-python server.py
-```
-
-You fit also run di server for development mode wit di MCP CLI:
-
-```powershell
-mcp dev server.py
-```
-
-Or install am for Claude Desktop (if e dey available):
-
-```powershell
-mcp install server.py
-```
-
-### How to Run di Client
-
-Run di client for another terminal window:
-
-```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.txt
+$env:PYTHONUNBUFFERED = "1"
 python client.py
 ```
 
-Dis one go connect to di server and show all di features wey dey available.
+[client.py](../../../../../04-PracticalImplementation/samples/python/client.py) dey start and close its own server subprocess using di
+same Python interpreter. No start another server for separate terminal.
+E dey print JSON wey get discovered version, tool names, sum `12`,
+simulated completion, model description, greeting, and review prompt.
+For example, find `"sum": "12"` and `"greeting": "Hello, MCP Explorer!"`.
 
-### How di Client Work
+If activation dey blocked, run
+`.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt`,
+then `.\.venv\Scripts\python.exe client.py` without activating. Use dat
+same interpreter for di tests wey dey below. If import fail, check say di
+installation succeed for di interpreter wey dey run di client.
 
-Di client (`client.py`) dey show all di MCP features:
+**Windows limitation:** Discovery time out during testing wit Python
+`3.13.14` and `mcp` `2.3.0`. Di setting wey dey above make di client no buffer output, but di
+SDK no dey pass `PYTHONUNBUFFERED` go di server subprocess. To make
+dat process no buffer output, configure `env={"PYTHONUNBUFFERED": "1"}` for
+`StdioServerParameters` or add `-u` before di server script inside its Python
+arguments. Neither change don get confirmation say e fix di pagination timeouts.
+
+To let another stdio client start di server, configure `python server.py`.
+Starting dat command direct dey wait for MCP messages over standard
+input/output (stdio). Server logs dey go standard error (stderr), never
+standard output (stdout), wey dey carry protocol messages. Dis sample no get remote
+listener or OAuth. OAuth na framework wey dey give access to
+services.
+
+## Understand current-protocol discovery
+
+Discovery dey help client learn wetin server fit do. Di client dey select
+`mode="2026-07-28"` so e no fit use old version without telling you
+version. For SDK `2.3.0`, choosing one version dey also pre-fill local discovery
+result. Calling `session.discover()` by itself fit return dat saved result
+without asking di server. To check di real server, di client dey send
+`session.send_discover`, validate di response, check di version wey dem offer,
+and den use dat response.
+
+Later requests dey carry their protocol version and client metadata,
+information wey identify di client. No `initialize` /
+`notifications/initialized` exchange dey happen for dis modern flow.
+
+## Run di tests
 
 ```powershell
-python client.py
+python -m pytest -q tests
 ```
 
-Dis one go connect to di server and use all di features like tools, resources, and prompts. Di output go show:
+Di five checks dey start real SDK servers, test every feature, reject
+models wey no get support and arguments wey no correct, run both clients wey dem document,
+and verify raw stdio result metadata and errors for versions wey no get support.
+Di test suite still cover di
+[pagination server and client](../../pagination/README.md), including all di
+pages, old and invalid cursors, and resources wey no dey.
 
-1. Result for calculator tool (5 + 7 = 12)
-2. Response from completion tool for "Wetin be di meaning of life?"
-3. List of di AI models wey dey available
-4. Personalized greeting for "MCP Explorer"
-5. Code review prompt template
+## Inspect di server
 
-## Implementation Details
+Follow di [Inspector CLI setup](../../README.md#inspector-cli-setup):
 
-Di server dey use `FastMCP` API, wey dey provide high-level way to define MCP services. Dis na example of how tools dey defined:
-
-```python
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers together
-    
-    Args:
-        a: First number
-        b: Second number
-    
-    Returns:
-        The sum of the two numbers
-    """
-    logger.info(f"Adding {a} and {b}")
-    return a + b
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
 ```
 
-Di client dey use MCP client library to connect and call di server:
+Keep di virtual environment active so Inspector go start di same interpreter
+and SDK wey dem install.
 
-```python
-async with stdio_client(server_params) as (reader, writer):
-    async with ClientSession(reader, writer) as session:
-        await session.initialize()
-        result = await session.call_tool("add", arguments={"a": 5, "b": 7})
-```
+## Check and continue
 
-## Learn More
+Find `add` inside [server.py](../../../../../04-PracticalImplementation/samples/python/server.py) and di call wey dey inside [client.py](../../../../../04-PracticalImplementation/samples/python/client.py).
+Why no be `review_code` code review by itself? E dey return prompt; e no dey
+call any model.
 
-To sabi more about MCP, visit: https://modelcontextprotocol.io/
+Di client dey discover di server and use its tools, resources, and prompt.
+Di completion response na simulation, model no generate am. Go back to
+di [lesson exercise](../../README.md#exercise) or try
+[pagination](../../pagination/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) do di translation. Even as we dey try make am correct, abeg make you sabi say machine translation fit get mistake or no dey accurate well. Di original dokyument wey dey for im native language na di one wey you go take as di correct source. For important information, e better make professional human translation dey use. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

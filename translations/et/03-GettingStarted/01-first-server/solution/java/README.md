@@ -1,75 +1,160 @@
-# Lihtne kalkulaator MCP teenus
+# Lihtne kalkulaatori MCP-teenus
 
 > [!NOTE]
-> See Java lahendus kasutab pärandatud HTTP+SSE transpordimeetodit ja sihib SDK-d,
-> mis on MCP `2025-11-25` ühilduv. Seda hoitakse kursuse koodi vastavuseks;
-> uued kaugserverid peaksid kasutama `2026-07-28` Streamable HTTP tuge.
+> See õppetund kasutab [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> See kasutab Spring Booti 4.1.2, Spring AI 2.1.0, MCP Java SDK-d 2.2.0 ja Java 25 LTS-i.
+> See `MODERN` transport võtab vastu eraldiseisvaid POST-päringuid aadressil `/mcp`.
 
-See teenus pakub põhikalkulaatori toiminguid Model Context Protocoli (MCP) kaudu, kasutades Spring Booti koos WebFlux transpordiga. See on loodud lihtsaks näiteks algajatele, kes õpivad MCP rakendusi.
+See teenus pakub Model Context Protocoli kaudu lihtsaid kalkulaatoritoiminguid (MCP) kasutades Spring Booti koos WebFluxi Streamable HTTP transpordiga. See on loodud lihtsa näitena MCP juurutusi õppivatele algajatele.
 
-Lisateabe saamiseks vaadake [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) viitedokumentatsiooni.
+## Mida õpid
+
+Loo kohalik HTTP-server ning leia selle kalkulaatoritööriistad või kutsu neid.
+
+Lisateavet leiad [MCP Server Boot Starteri](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) viitedokumentatsioonist.
 
 
 ## Teenuse kasutamine
 
-Teenus pakub järgmisi API otspunktide kaudu MCP protokolli:
+Teenus pakub MCP-protokolli kaudu järgmisi tööriistu:
 
-- `add(a, b)`: Liida kaks arvu
-- `subtract(a, b)`: Lahuta teine arv esimesest
-- `multiply(a, b)`: Korruta kaks arvu
-- `divide(a, b)`: Jaga esimene arv teisega (nulli kontrolliga)
-- `power(base, exponent)`: Arvuta arvu astendaja
-- `squareRoot(number)`: Arvuta ruutjuur (negatiivsete arvude kontrolliga)
-- `modulus(a, b)`: Arvuta jagamise jääk
-- `absolute(number)`: Arvuta absoluutväärtus
+- `add(a, b)`: liida kaks arvu
+- `subtract(a, b)`: lahuta teine arv esimesest
+- `multiply(a, b)`: korruta kaks arvu
+- `divide(a, b)`: jaga esimene arv teisega (koos nulliga jagamise kontrolliga)
+- `power(base, exponent)`: arvuta arvu aste
+- `squareRoot(number)`: arvuta ruutjuur (koos negatiivse arvu kontrolliga)
+- `modulus(a, b)`: arvuta jagamise jääk
+- `absolute(number)`: arvuta absoluutväärtus
+- `help()`: loetle saadaolevad kalkulaatoritoimingud
+
+## Eeltingimused
+
+- Java 25 LTS (JDK), näiteks [Eclipse Temurin 25.0.5.1+2](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2). Kaasasolev Maveni ümbris laadib alla Maveni 3.9.16.
+- [Node.js 26.14.0 LTS](https://nodejs.org/) serveri testimiseks `npx`, kasutades
+  MCP Inspectorit.
+
+Käivita alltoodud käsud sellest kataloogist.
 
 ## Sõltuvused
 
-Projekt vajab järgmisi põhisisendeid:
+Projekt vajab järgmisi olulisi sõltuvusi:
 
 ```xml
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 ```
 
+Transport valitakse failis `src/main/resources/application.properties`:
+
+```properties
+spring.ai.mcp.server.protocol=MODERN
+```
+
+Server seob end aadressiga `127.0.0.1`. Selle SDK päisevalidaator lubab ainult tagasiside-
+Hosti ja Origini väärtusi. See ei nõua seanssi ega lähtestamise
+käepigistust: iga päring sisaldab versiooni ja võimalusi.
+See kohalik näide ei autentitse helistajaid; ära tee seda avalikult kättesaadavaks.
+
 ## Projekti ehitamine
 
-Ehita projekt Maveniga:
+Ehita projekt Maveni ümbrise abil:
+
 ```bash
-./mvnw clean install -DskipTests
+./mvnw clean verify
 ```
+
+Windowsis kasuta `.\mvnw.cmd clean verify`. Testid käivitavad juhusliku kohaliku pordi,
+kasutavad kõigi üheksa tööriista leidmiseks ja kutsumiseks ametlikku SDK klienti ning kontrollivad
+juhtmetaseme tulemuste tüüpe, vahemälupoliitikat, versioonide mittevastavust ja Origini tagasilükkamist.
 
 ## Serveri käivitamine
 
-### Java kasutamine
+### Kasuta Java versiooni
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
+Server kuulab aadressil `127.0.0.1:8080`. Jäta see testimise ajaks tööle,
+sest Inspector ühendub sellega HTTP kaudu. Kontrolli seda käsuga
+`curl http://127.0.0.1:8080/health`; vastus sisaldab `"status":"UP"`.
+
 ### MCP Inspectori kasutamine
 
-MCP Inspector on kasulik tööriist MCP teenustega suhtlemiseks. Selle kalkulaatori teenuse jaoks:
+MCP Inspector on kasulik tööriist MCP-teenustega suhtlemiseks. Selle kasutamiseks selle kalkulaatoriteenusega:
 
-1. **Paigalda ja käivita MCP Inspector** uues terminaliaknas:
+1. **Installi ja käivita MCP Inspector** uues terminaliaknas:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Juurdepääs veebiliidesele** klõpsates rakenduse kuvamisel olevale URL-ile (tavaliselt http://localhost:6274)
+2. **Ava veebiliides** klõpsates rakenduse kuvatud URL-il (tavaliselt http://localhost:6274)
 
-3. **Sea ühendus**:
-   - Sea transporditüübiks "SSE"
-   - Määra URL jooksva serveri SSE otspunktile: `http://localhost:8080/sse`
-   - Klõpsa "Connect"
+3. **Konfigureeri ühendus**:
+   - Määra transporditüübiks „Streamable HTTP”
+   - Määra URL-iks töötava serveri MCP lõpp-punkt:
+     `http://127.0.0.1:8080/mcp`
+   - Klõpsa „Connect”
 
 4. **Kasuta tööriistu**:
-   - Klõpsa "List Tools", et näha saadaolevaid kalkulaatori funktsioone
-   - Vali tööriist ja klõpsa "Run Tool", et toimingut täita
+   - Klõpsa „List Tools”, et näha saadaolevaid kalkulaatoritoiminguid
+   - Vali tööriist ja klõpsa toimingu käivitamiseks „Run Tool”
 
-![MCP Inspector Screenshot](../../../../../../translated_images/et/tool.40e180a7b0d0fe20.webp)
+See ajalooline Inspectori 0.10.2 kuvatõmmis illustreerib tööriista kasutamist. See näitab
+aegunud HTTP+SSE transporti, mitte ülaltoodud praeguseid ühenduse seadeid.
+
+![Varasem Inspector, kus on näha jagamise sisendid ja edukas tulemus 0.50.](../../../../../../translated_images/et/tool.40e180a7b0d0fe20.webp)
+
+### MCP Inspectori kasutamine CLI-režiimis
+
+Kui server töötab, saad seda testida ka käsurealt:
+
+```bash
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --format json --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+Tulemuse `add` tekst on `5.00 + 3.00 = 8.00`. Muu teave
+Inspectori väljundis võib erineda.
+
+Määra `--protocol-era modern` sõnaselgelt: Inspectori ajutised sihtmärgid kasutavad muidu vaikimisi
+vanemat protokolliajastut. Inspector ühtlustab oma CLI-väljundi;
+serveri algses vastuses on ka `resultType: "complete"`, mida kontrollivad
+automaattestid juhtmetasandil.
+
+## Tõrkeotsing
+
+Kui klient ei saa ühendust, kontrolli, kas server töötab pordil 8080.
+Kui fikseeritud Inspectori paketti sinu npm-i registris pole, kasuta
+[lähtekoodist ehitamise juhiseid](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+ainult CLI-d kasutava alternatiivina.
+
+## Kontrolli oma arusaamist
+
+Miks tuleb Inspectori kasutamise ajal Java-server töös hoida? Inspector ühendub
+serveri olemasoleva HTTP-lõpp-punktiga, mitte ei käivita serverit.
+
+## Kokkuvõte
+
+Kohalik server pakub kalkulaatoritööriistu Streamable HTTP kaudu.
+
+## Järgmiseks
+
+Jätka juhendiga [oma esimese kliendi loomine](../../../02-client/README.md).
 
 ---
 

@@ -1,109 +1,66 @@
-# MCP server stdio transpordiga
+# MCP-server stdio-edastusega
 
-> **⚠️ Tähtis uuendus**: Alates MCP spetsifikatsioonist 2025-06-18 on iseseisev SSE (Server-Sent Events) transport **väljajäänud** ja asendatud "voogedastatava HTTP" transpordiga. Praegune MCP spetsifikatsioon määratleb kaks peamist transpordimehhanismi:
-> 1. **stdio** - Standardne sisend/väljund (soovitatav kohalikele serveritele)
-> 2. **Voogedastatav HTTP** - Kaugsuhetes kasutatav, mis võib kasutada sisemiselt SSE-d
->
-> See õppetund keskendub **stdio transpordile**, mis on soovitatud viis enamikule MCP serveri rakendustele.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Stdio transport võimaldab MCP serveritel suhelda klientidega läbi standardsete sisend- ja väljundvoogude. See on praeguse MCP spetsifikatsiooni kõige laialdasemalt kasutatud ja soovitatud transpordimehhanism, mis pakub lihtsat ja tõhusat viisi MCP serverite ehitamiseks, mida saab hõlpsasti integreerida erinevatesse kliendirakendustesse.
+**Tase:** Algaja. **Eeldatav kestus:** 45–90 minutit, seadistusaeg välja arvatud.
+**Eeltingimus:** [Sinu esimene server](../01-first-server/README.md).
+
+**Teekond:** [Eelmine: VS Code](../04-vscode/README.md) |
+[Järgmine: Streamable HTTP](../06-http-streaming/README.md).
+
+Kasuta **stdio-t** kui klient käivitab kohaliku serveriprotsessi. Kasuta
+**Streamable HTTP-d** eraldi majutatud serveri korral koos autentimise
+ja HTTP turvakontrollidega. Kumbki edastusviis pole alati turvalisem
+ega kiirem; vali see vastavalt oma juurutuspiirile.
+
+stdio-edastus kannab MCP-sõnumeid alamprotsessi standardse
+sisendi ja väljundi kaudu. Pärand-HTTP+SSE-edastus on aegunud; see ei tähenda, et
+aegunud oleks SSE-vastuste kasutamine praeguses Streamable HTTP-s.
 
 ## Ülevaade
 
-See õppetund käsitleb, kuidas ehitada ja kasutada MCP servereid stdio transpordiga.
+Selles õppetunnis käsitletakse stdio-edastusega MCP-serverite loomist ja kasutamist.
 
 ## Õpieesmärgid
 
-Õppetunni lõpuks oskad sa:
+Selle õppetunni lõpuks oskad:
 
-- Ehita MCP server stdio transpordiga.
-- Silu MCP serverit kasutades Inspectorit.
-- Kasutada MCP serverit Visual Studio Code’i abil.
-- Mõista praeguseid MCP transpordimehhanisme ja miks stdio on soovitatav.
+- luua MCP-serveri stdio-edastusega.
+- siluda MCP-serverit Inspectori abil.
+- kasutada MCP-serverit Visual Studio Code'is.
+- valida stdio kliendi hallatava kohaliku protsessi jaoks ja HTTP majutatud serveri jaoks.
 
 
-## stdio transport – kuidas see töötab
+## stdio-edastus – kuidas see töötab
 
-Stdio transport on üks kahest standardtraanspordist MCP spetsifikatsioonis
-`2026-07-28`. Siin on, kuidas see toimib:
+stdio-edastus on üks kahest MCP spetsifikatsioonis määratletud standardsest edastusviisist
+`2026-07-28`. See toimib järgmiselt:
 
-- **Lihtne suhtlus**: Server loeb JSON-RPC sõnumeid standard sisendist (`stdin`) ja saadab sõnumeid standard väljundisse (`stdout`).
-- **Protsessipõhine**: Klient käivitab MCP serveri alamprotsessina.
-- **Sõnumi formaat**: Sõnumid on üksikud JSON-RPC päringud, teated või vastused, mis on eraldatud reavahetusega.
-- **Logimine**: Server VÕIB kirjutada UTF-8 stringe standardveasse (`stderr`) logimiseks.
+- **Lihtne side**: Server loeb JSON-RPC-sõnumeid standardsisendist (`stdin`) ja saadab sõnumid standardväljundisse (`stdout`).
+- **Protsessipõhine**: Klient käivitab MCP-serveri alamprotsessina.
+- **Sõnumivorming**: Sõnumid on üksikud JSON-RPC päringud, teavitused või vastused, mis on eraldatud reavahetustega.
+- **Logimine**: Server VÕIB kirjutada UTF-8 stringe standardveaväljundisse (`stderr`) logimiseks.
 
-### Olulised nõuded:
-- Sõnumid PEAVAD olema reavahetusega eraldatud ja EI TOHI sisaldada sisemisi reavahetusi
-- Server EI TOHI kirjutada `stdout`-i midagi, mis ei ole kehtiv MCP sõnum
-- Klient EI TOHI kirjutada serveri `stdin`-i midagi, mis ei ole kehtiv MCP sõnum
+### Põhinõuded:
+- Sõnumid PEAVAD olema eraldatud reavahetustega ega TOHI sisaldada reavahetusi sõnumi sees
+- Server EI TOHI kirjutada midagi `stdout` mis pole kehtiv MCP-sõnum
+- Klient EI TOHI serverisse kirjutada midagi `stdin` mis pole kehtiv MCP-sõnum
 
 ### TypeScript
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-
-const server = new Server(
-  {
-    name: "example-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-runServer().catch(console.error);
-```
-
-Eelnevas koodis:
-
-- Toome `Server` klassi ja `StdioServerTransport` MCP SDK-st
-- Loome serveri instantsi põhilise konfiguratsiooni ja võimekustega
-- Loome `StdioServerTransport` instantsi ja ühendame serveri sellega, võimaldades sidet stdin/stdout kaudu
+See [TypeScripti näide](#typescript-stdio-server-example) kasutab tänapäevast
+teenindamise sisendpunkti, mitte pärandkäepigistuse ühendust.
 
 ### Python
 
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Loo serveri eksemplar
-server = Server("example-server")
-
-@server.tool()
-def add(a: int, b: int) -> int:
-    """Add two numbers"""
-    return a + b
-
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-Eelnevas koodis me:
-
-- Loome serveri instantsi MCP SDK abil
-- Defineerime tööriistad dekoratsioonidega
-- Kasutame stdio_server kontekstihaldurit transpordi haldamiseks
+See [Pythoni laboritöö](#step-1-create-a-basic-stdio-server) loob ühe `MCPServer`
+(nimega `FastMCP` SDK 1.x-is), registreerib tööriistad dekoraatoritega ja käivitab
+stdio-edastuse kasutades `server.run(transport="stdio")`.
 
 ### .NET
+
+See fragment seadistab edastusviisi; allolev täielik näide määratleb ka
+klassi `Tools` .
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -118,133 +75,99 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<Tools>();
 
-builder.Services.AddLogging(logging => logging.AddConsole());
+// The console logger writes to stdout by default; stdout carries the JSON-RPC
+// messages, so send all log output to stderr instead
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 var app = builder.Build();
 await app.RunAsync();
 ```
 
-Peamine erinevus SSE-st on see, et stdio serverid:
+Erinevalt serveritest, mis kasutavad pärand-HTTP+SSE-edastust, stdio-serverid:
 
-- Ei vaja veebiserveri seadistust ega HTTP lõpp-punkte
-- Käivitatakse alamprotsessidena kliendi poolt
-- Suhtlevad stdin/stdout voogude kaudu
-- On lihtsamini teostatavad ja silutavad
+- ei vaja veebiserveri seadistamist ega HTTP-lõpp-punkte
+- käivitatakse kliendi poolt alamprotsessidena
+- suhtlevad stdin-/ja stdout-voogude kaudu
+- on lihtsamini teostatavad ja silutavad
 
-## Harjutus: stdio serveri loomine
+## Harjutus: stdio-serveri loomine
 
-Serveri loomiseks tuleb silmas pidada kahte asja:
+Serveri loomiseks peame silmas pidama kahte asja:
 
-- Peame kasutama veebiserverit ühenduse ja sõnumite lõpp-punktide avaldamiseks.
-## Labor: Lihtsa MCP stdio serveri loomine
+- Klient käivitab serveri alamprotsessina ja suhtleb sellega stdin-i/ja stdout-i kaudu, seega pole veebiserverit ega HTTP-lõpp-punkte vaja.
+- stdout on reserveeritud JSON-RPC-sõnumitele, seega tuleb kogu logimine suunata stderr-i.
 
-Selles laboris loome lihtsa MCP serveri, kasutades soovitatud stdio transporti. See server avaldab tööriistu, mida kliendid saavad helistada standardse Model Context Protocoli kaudu.
+## Laboritöö: lihtsa MCP stdio-serveri loomine
 
-### Nõuded
+Selles laboritöös loo kohalik stdio-server tööriistadega, mida MCP-klient saab kasutada.
 
-- Python 3.8 või uuem
-- MCP Python SDK: `pip install mcp`
-- Põhiline arusaamine asünkroonsest programmeerimisest
+### Eeltingimused
 
-Alustame esimese MCP stdio serveri loomisest:
+- Python 3.10 või uuem
+- MCP Pythoni SDK: `pip install "mcp[cli]>=2.3.0,<3"`
+- Asünkroonse programmeerimise põhiteadmised
+
+## Peamised erinevused aegunud SSE-lahendusest
+
+Siin tähendab aegunud lahendus pärand-HTTP+SSE-edastust, mitte
+SSE-vastuse vormingut, mida kasutab Streamable HTTP.
+
+**stdio-edastus (Praegune standard):**
+
+- Lihtne alamprotsessimudel – klient käivitab serveri alamprotsessina
+- Side stdin-i/ja stdout-i kaudu JSON-RPC-sõnumitega
+- HTTP-serveri seadistamine pole vajalik
+- kohalik serveriprotsess ei ava võrguühenduste kuulajat
+- silumine ja arendus on lihtsamad
+
+**HTTP+SSE-edastus** (aegunud alates versioonist
+[MCP 2025-03-26](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#backwards-compatibility)):
+
+- Vajalik on HTTP-server koos SSE-lõpp-punktidega
+- Veebiserveri taristuga keerukam seadistus
+- HTTP-lõpp-punktidega kaasnevad täiendavad turvakaalutlused
+- Veebipõhiste stsenaariumide puhul on selle nüüd asendanud Streamable HTTP
+
+### stdio-edastusega serveri loomine
+
+stdio-serveri loomiseks peame:
+
+1. **importima vajalikud teegid** – vajame MCP-serveri komponente ja stdio-edastust
+2. **looma serveri eksemplari** – määratlema serveri võimalused
+3. **määratlema tööriistad** – lisama funktsionaalsuse, mida soovime avaldada
+4. **seadistama edastusviisi** – konfigureerima stdio-side
+5. **käivitama serveri** – käivitama serveri ja töötlema sõnumeid
+
+Koostame selle sammhaaval:
+
+### 1. samm: lihtsa stdio-serveri loomine
 
 ```python
-import asyncio
 import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp import types
 
-# Konfigureeri logimine
+from mcp.server import MCPServer
+
+# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Loo server
-server = Server("example-stdio-server")
-
-@server.tool()
-def calculate_sum(a: int, b: int) -> int:
-    """Calculate the sum of two numbers"""
-    return a + b
-
-@server.tool() 
-def get_greeting(name: str) -> str:
-    """Generate a personalized greeting"""
-    return f"Hello, {name}! Welcome to MCP stdio server."
-
-async def main():
-    # Kasuta stdio transpordiks
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Peamised erinevused väljajäetud SSE lähenemisest
-
-**Stdio transport (praegune standard):**
-- Lihtne alamprotsessi mudel - klient käivitab serveri lapsprotsessina
-- Suhtlus stdin/stdout kaudu JSON-RPC sõnumitega
-- HTTP serveri seadistust ei ole vaja
-- Parem jõudlus ja turvalisus
-- Lihtsam silumine ja arendus
-
-**SSE transport (väljajäänud alates MCP 2025-06-18):**
-- Nõuab HTTP serverit SSE lõpp-punktidega
-- Keerulisem seadistus koos veebiserveri infrastruktuuriga
-- Täiendavad turvaküsimused HTTP lõpp-punktide osas
-- Asendatud voogedastatava HTTP-ga veebipõhistes olukordades
-
-### Serveri loomine stdio transpordiga
-
-Stdio serveri loomiseks peame:
-
-1. **Impordime vajalikud teegid** - MCP serveri komponendid ja stdio transport
-2. **Loome serveri instantsi** - Määratleme serveri koos võimekustega
-3. **Defineerime tööriistad** - Lisame funktsionaalsuse, mida avaldada soovime
-4. **Seadistame transpordi** - Konfigureerime stdio side
-5. **Käivitame serveri** - Alustame serverit ja käsitleme sõnumeid
-
-Teeme seda samm-sammult:
-
-### Samm 1: Lihtsa stdio serveri loomine
-
-```python
-import asyncio
-import logging
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-
-# Konfigureeri logimine
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-# Loo server
-server = Server("example-stdio-server")
+# Create the server
+server = MCPServer("example-stdio-server")
 
 @server.tool()
 def get_greeting(name: str) -> str:
     """Generate a personalized greeting"""
     return f"Hello, {name}! Welcome to MCP stdio server."
 
-async def main():
-    async with stdio_server(server) as (read_stream, write_stream):
-        await server.run(
-            read_stream,
-            write_stream,
-            server.create_initialization_options()
-        )
-
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the server over the stdio transport
+    server.run(transport="stdio")
 ```
 
-### Samm 2: Rohkem tööriistu lisama
+### 2. samm: tööriistade lisamine
+
+Lisa need funktsioonid faili `server.py` enne `if __name__ == "__main__"`
+plokki. Muidu käivitub server enne nende registreerimist.
 
 ```python
 @server.tool()
@@ -268,90 +191,74 @@ def get_server_info() -> dict:
     }
 ```
 
-### Samm 3: Serveri käivitamine
+### 3. samm: serveri käivitamine
 
-Salvesta kood failina `server.py` ja käivita see käsurealt:
+Salvesta kood nimega `server.py` ja käivita see käsurealt:
 
 ```bash
 python server.py
 ```
 
-Server käivitub ja ootab sisendit stdin-ist. Side toimub JSON-RPC sõnumitega stdio transpordi kaudu.
+Server käivitub ja jääb stdin-ist sisendit ootama. Side toimub JSON-RPC-sõnumitega stdio-edastuse kaudu.
 
-### Samm 4: Testimine Inspectoriga
+### 4. samm: testimine Inspectoriga
 
-Võid oma serverit testida, kasutades MCP Inspectorit:
+Saad oma serverit testida MCP Inspectoriga:
 
-1. Paigalda Inspector: `npx @modelcontextprotocol/inspector`
-2. Käivita Inspector ja suuna see oma serverile
+1. Käivita Inspector: `npx @modelcontextprotocol/inspector@2.18.0 python server.py`
+2. Vali **tänapäevane** protokolliajastu ja loo ühendus serveriga
 3. Testi loodud tööriistu
 
-### .NET
-
-```csharp
-var builder = WebApplication.CreateBuilder(args);
-builder.Services
-    .AddMcpServer();
- ```
-## Sinu stdio serveri silumine
+## stdio-serveri silumine
 
 ### MCP Inspectori kasutamine
 
-MCP Inspector on väärtuslik tööriist MCP serverite silumiseks ja testimiseks. Siin on, kuidas seda kasutada koos sinu stdio serveriga:
+MCP Inspector on väärtuslik tööriist MCP-serverite silumiseks ja testimiseks. Stdio-serveriga saad seda kasutada järgmiselt:
 
-1. **Paigalda Inspector**:
+1. **Käivita Inspector**:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Käivita Inspector**:
-   ```bash
-   npx @modelcontextprotocol/inspector python server.py
-   ```
+2. **Vali tänapäevane protokollirežiim ja loo ühendus**, seejärel testi serverit:
+   - Vaata serveri võimalusi
+   - Testi tööriistu erinevate parameetritega
+   - Jälgi JSON-RPC-sõnumeid
+   - Siluge ühendusprobleeme
 
-3. **Testi serverit**: Inspector pakub veebiliidest, kus saad:
-   - Vaadata serveri võimekusi
-   - Testida tööriistu erinevate parameetritega
-   - Jälgida JSON-RPC sõnumeid
-   - Siluda ühenduse probleeme
+Kui sinu npm-i registris pole Inspector 2.18.0 saadaval, vaata
+[alternatiivi, milleks on lähtekoodi koostamine CLI abil](../13-mcp-inspector/README.md#installation).
 
-### VS Code kasutamine
+### VS Code'i kasutamine
 
-Võid ka siluda oma MCP serverit otse VS Codes:
+Inspector käivitab oma serveriprotsessi. VS Code'i eraldi silumiskäivitus
+käivitab teise protsessi, mistõttu selle katkestuspunktid ei jälgi Inspectori
+serverit. Kasuta stderr-logisid või lisa silur protsessi külge, mille käivitab
+klient.
 
-1. Loo `.vscode/launch.json` käivitamiskonfiguratsioon:
-   ```json
-   {
-     "version": "0.2.0",
-     "configurations": [
-       {
-         "name": "Debug MCP Server",
-         "type": "python",
-         "request": "launch",
-         "program": "server.py",
-         "console": "integratedTerminal"
-       }
-     ]
-   }
-   ```
+### Levinud silumisnõuanded
 
-2. Sea murdepunkte oma serveri koodis
-3. Käivita silur ja testi Inspectoriga
+- Kasuta logimiseks `stderr` – ära kunagi kirjuta `stdout` sinna, sest see on reserveeritud MCP-sõnumitele
+- Veendu, et kõik JSON-RPC-sõnumid oleksid reavahetustega eraldatud
+- Enne keeruka funktsionaalsuse lisamist testi esmalt lihtsate tööriistadega
+- Kasuta sõnumivormingute kontrollimiseks Inspectorit
 
-### Üldised silumisnõuanded
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="consuming-your-stdio-server-in-vs-code"></a>
 
-- Kasuta logimiseks `stderr`-i – ära kirjuta kunagi `stdout`-i, see on reserveeritud MCP sõnumitele
-- Veendu, et kõik JSON-RPC sõnumid on reavahetusega eraldatud
-- Testi esmalt lihtsate tööriistadega enne keerukama funktsionaalsuse lisamist
-- Kasuta Inspectorit sõnumite formaatide kontrollimiseks
+## Ühenda stdio-server Claude Desktopiga
 
-## Oma stdio serveri kasutamine VS Codes
+Kui oled MCP stdio-serveri valmis ehitanud, saad ühendada selle Claude Desktopiga
+eraldi hostina, kui selle MCP-klient toetab serveri protokolliversiooni.
+VS Code'i ja Copiloti puhul järgi
+[VS Code'i õppetundi](../04-vscode/README.md) selle asemel.
 
-Kui oled üles ehitanud MCP stdio serveri, saad selle integreerida VS Code’ga, et kasutada seda Claude’i või teiste MCP-kompatible klientidega.
+### Konfigureerimine
 
-### Konfiguratsioon
-
-1. **Loo MCP konfiguratsioonifail** asukohas `%APPDATA%\Claude\claude_desktop_config.json` (Windows) või `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac):
+1. **Lisa MCP-serveri kirje** faili `%APPDATA%\Claude\claude_desktop_config.json`
+   (Windowsis) või `~/Library/Application Support/Claude/claude_desktop_config.json`
+   (Macis). Loo fail, kui seda pole olemas, ja säilita olemasolevad kirjed.
+   Asenda näidistee serveri absoluutse teega:
 
    ```json
    {
@@ -364,81 +271,59 @@ Kui oled üles ehitanud MCP stdio serveri, saad selle integreerida VS Code’ga,
    }
    ```
 
-2. **Taaskäivita Claude**: Sule ja ava Claude uuesti, et laadida uus serverikonfiguratsioon.
+   Määra `command` Pythoni käivitatava faili teeks keskkonna, kuhu
+   serveri sõltuvused paigaldasid. Windowsi teedes paomärgi kurakaldkriipsud
+   nii `\\` nagu JSON-is.
 
-3. **Testi ühendust**: Alusta vestlust Claude’iga ja proovi kasutada oma serveri tööriistu:
-   - "Kas sa saad mind tervitada kasutades tervitustööriista?"
-   - "Arvuta 15 ja 27 summa"
-   - "Mis info on serveri kohta?"
+2. **Taaskäivita Claude**: Uue serverikonfiguratsiooni laadimiseks sulge Claude ja ava see uuesti.
 
-### TypeScripti stdio serveri näide
+3. **Ühenduse testimine**: Alusta Claude'iga vestlust ja proovi kasutada serveri tööriistu:
+   - „Kas saad mind tervitada tervitustööriista abil?“
+   - „Arvuta 15 ja 27 summa“
+   - „Mis on serveri teave?“
 
-Siin on täielik TypeScripti näide viitamiseks:
+### TypeScripti stdio-serveri näide
+
+Versioonihalduses olev [TypeScripti lahendus](solution/typescript/README.md) rakendab need neli tööriista. Selle täielik sisendpunkt on järgmine:
 
 ```typescript
 #!/usr/bin/env node
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 
-const server = new Server(
-  {
-    name: "example-stdio-server",
-    version: "1.0.0",
-  },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
-
-// Lisa tööriistu
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: "get_greeting",
-        description: "Get a personalized greeting",
-        inputSchema: {
-          type: "object",
-          properties: {
-            name: {
-              type: "string",
-              description: "Name of the person to greet",
-            },
-          },
-          required: ["name"],
-        },
-      },
-    ],
-  };
-});
-
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === "get_greeting") {
-    return {
-      content: [
-        {
-          type: "text",
-          text: `Hello, ${request.params.arguments?.name}! Welcome to MCP stdio server.`,
-        },
-      ],
-    };
-  } else {
-    throw new Error(`Unknown tool: ${request.params.name}`);
-  }
-});
-
-async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "example-stdio-server", version: "1.0.0" });
+  const numbers = z.object({
+    a: z.number().describe("First number"),
+    b: z.number().describe("Second number"),
+  });
+  server.registerTool("add", { description: "Add two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} + ${b} = ${a + b}` }] }));
+  server.registerTool("multiply", { description: "Multiply two numbers", inputSchema: numbers },
+    async ({ a, b }) => ({ content: [{ type: "text", text: `${a} * ${b} = ${a * b}` }] }));
+  server.registerTool("get_greeting", {
+    description: "Generate a personalized greeting",
+    inputSchema: z.object({ name: z.string() }),
+  }, async ({ name }) => ({
+    content: [{ type: "text", text: `Hello, ${name}! Welcome to the MCP stdio server.` }],
+  }));
+  server.registerTool("get_server_info", { description: "Get information about this server" }, async () => ({
+    content: [{ type: "text", text: JSON.stringify({
+      server_name: "example-stdio-server",
+      version: "1.0.0",
+      transport: "stdio",
+      protocol: "2026-07-28",
+    }) }],
+  }));
+  return server;
 }
 
-runServer().catch(console.error);
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
+console.error("MCP server serving modern stdio (2026-07-28)");
 ```
 
-### .NET stdio serveri näide
+### .NET-i stdio-serveri näide
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -448,6 +333,8 @@ using ModelContextProtocol.Server;
 using System.ComponentModel;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 
 builder.Services
     .AddMcpServer()
@@ -476,123 +363,113 @@ public class Tools
 
 ## Kokkuvõte
 
-Selles uuendatud õppetunnis õppisid sa:
+Selles ajakohastatud õppetunnis õppisid, kuidas:
 
-- Ehita MCP servereid kasutades praegust **stdio transporti** (soovitatud lähenemine)
-- Mõista, miks SSE transpordist loobuti stdio ja voogedastatava HTTP kasuks
-- Loo tööriistu, mida MCP kliendid saavad kutsuda
-- Silu oma serverit MCP Inspectori abil
-- Integreeri oma stdio server VS Code'i ja Claude’iga
+- luua kohalikke MCP-servereid praeguse **stdio-edastuse abil**
+- eristada aegunud HTTP+SSE-edastust stdio- ja Streamable HTTP-edastusest
+- luua tööriistu, mida MCP-kliendid saavad kasutada
+- siluda serverit MCP Inspectori abil
+- integreerida stdio-serverit VS Code'i ja Claude'iga
 
-Stdio transport pakub lihtsamat, turvalisemat ja tõhusamat viisi MCP serverite ehitamiseks võrreldes väljajäetud SSE lähenemisega. See on soovitatud transport enamikule MCP serveri rakendustele alates 2025-06-18 spetsifikatsioonist.
+Stdio väldib kohaliku alamprotsessi jaoks HTTP-ühenduste kuulaja avamist. See ei
+asenda autoriseerimist, tööriistade turvalist kujundamist ega tänapäevast HTTP-edastust
+kaugrakenduste jaoks.
 
 
-### .NET
+## Harjutus: stdio-serveri testimine
 
-1. Loome esmalt mõned tööriistad, selleks loome faili *Tools.cs* järgmise sisuga:
-
-  ```csharp
-  using System.ComponentModel;
-  using System.Text.Json;
-  using ModelContextProtocol.Server;
-  ```
-
-## Harjutus: Oma stdio serveri testimine
-
-Nüüd, kui oled oma stdio serveri üles seadnud, testime selle õiget tööd.
+Nüüd, kui oled stdio-serveri valmis ehitanud, testime, kas see töötab õigesti.
 
 ### Eeltingimused
 
-1. Veendu, et MCP Inspector on paigaldatud:
-   ```bash
-   npm install -g @modelcontextprotocol/inspector
-   ```
-
-2. Sinu serverikood peaks olema salvestatud (nt failina `server.py`)
+1. Inspector 2.18.0 jaoks peab Node.js ja npm olema saadaval.
+2. Salvesta serveri kood nimega `server.py`.
 
 ### Testimine Inspectoriga
 
 1. **Käivita Inspector koos oma serveriga**:
    ```bash
-   npx @modelcontextprotocol/inspector python server.py
+   npx @modelcontextprotocol/inspector@2.18.0 python server.py
    ```
 
-2. **Ava veebiliides**: Inspector avab brauseri akna, kus kuvatakse sinu serveri võimekused.
+2. **Ava veebiliides**, vali tänapäevane protokollirežiim ja loo ühendus.
 
 3. **Testi tööriistu**: 
    - Proovi `get_greeting` tööriista erinevate nimedega
-   - Testi `calculate_sum` tööriista erinevate arvudega
-   - Kutsu `get_server_info` tööriist serveri metaandmete vaatamiseks
+   - Testi `calculate_sum` tööriista eri arvudega
+   - Kutsu `get_server_info` tööriista serveri metaandmete vaatamiseks
 
-4. **Jälgi sidet**: Inspector näitab JSON-RPC sõnumeid, mis vahetatakse kliendi ja serveri vahel.
+4. **Jälgi sidet**: Inspector kuvab kliendi ja serveri vahel vahetatavad JSON-RPC-sõnumid.
 
-### Mida näha võiksid
+### Mida peaksid nägema
 
-Kui su server käivitub õigesti, peaksid nägema:
-- Serveri võimekused on loetletud Inspectoris
-- Tööriistad, mida testida saab
-- Edukad JSON-RPC sõnumite vahetused
-- Tööriistade vastused kuvatud liideses
+Kui server käivitub õigesti, peaksid nägema järgmist:
+- Inspectoris loetletud serveri võimalused
+- Testimiseks saadaval olevad tööriistad
+- Edukas JSON-RPC-sõnumivahetus
+- Liideses kuvatavad tööriistade vastused
 
 ### Levinud probleemid ja lahendused
 
-**Server ei käivitunud:**
-- Kontrolli, kas kõik sõltuvused on paigaldatud: `pip install mcp`
-- Kontrolli Python'i süntaksit ja taanet
+**Server ei käivitu:**
+- Kontrolli, kas kõik sõltuvused on installitud: `pip install "mcp[cli]>=2.3.0,<3"`
+- Kontrolli Pythoni süntaksit ja taanet
 - Otsi konsoolist veateateid
 
-**Tööriistad ei ilmu:**
-- Veendu, et `@server.tool()` dekoratsioonid on olemas
-- Kontrolli, et tööriistafunktsioonid on defineeritud enne `main()` funktsiooni
-- Veendu, et server on õigesti konfigureeritud
+**Tööriistu ei kuvata:**
+- Veendu, et olemas oleksid `@server.tool()` dekoraatorid
+- Kontrolli, et tööriistafunktsioonid oleksid määratletud enne `main()`
+- Veendu, et server oleks õigesti konfigureeritud
 
-**Ühenduse probleemid:**
-- Veendu, et server kasutab correctly stdio transporti
-- Kontrolli, et ükski teine protsess ei sega tööd
+**Ühendusprobleemid:**
+- Veendu, et server kasutaks õigesti stdio-edastust
+- Kontrolli, et teised protsessid ei segaks tööd
 - Kontrolli Inspectori käsu süntaksit
 
 ## Ülesanne
 
-Proovi oma serverit täiendavalt võimekamaks teha. Näiteks vaata [seda lehte](https://api.chucknorris.io/) ja lisan tööriist, mis kutsub API-d. Otsustad ise, kuidas server välja näeb. Head lõbu :)
+Lisa serverisse kohalik tööriist ja testi seda mitme sisendiga. Kui otsustad
+kutsuda välist API-t, väldi tundlike andmete saatmist ja käsitle selle
+vastust ebausaldusväärsena.
 ## Lahendus
 
-[Lahendus](./solution/README.md) Siin on üks võimalik lahendus toimiva koodiga.
+[Lahendus](./solution/README.md) Siin on üks võimalik lahendus töötava koodiga.
 
-## Peamised võtmepunktid
+## Põhipunktid
 
-Selle peatüki võtmekohad on:
+Selle peatüki peamised õppetunnid on järgmised:
 
-- Stdio transport on soovitatud mehhanism kohalikele MCP serveritele.
-- Stdio transport võimaldab sujuvat suhtlust MCP serverite ja klientide vahel kasutades standardseid sisend- ja väljundvoolusid.
-- Võid kasutada nii Inspectorit kui Visual Studio Code’i stdio serverite otse tarbimiseks, mis teeb silumise ja integreerimise lihtsaks.
+- stdio-edastus on kohalike MCP-serverite jaoks soovitatav lahendus.
+- stdio-edastus võimaldab MCP-serverite ja klientide vahel sujuvat suhtlust standardsete sisend- ja väljundvoogude kaudu.
+- stdio-servereid saab vahetult kasutada nii Inspectori kui ka Visual Studio Code'iga, mis muudab silumise ja integreerimise lihtsaks.
 
-## Näidised 
+## Kontrolli oma teadmisi
 
-- [Java Kalkulaator](../samples/java/calculator/README.md)
-- [.Net Kalkulaator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulaator](../samples/javascript/README.md)
-- [TypeScript Kalkulaator](../samples/typescript/README.md)
-- [Python Kalkulaator](../../../../03-GettingStarted/samples/python) 
+Kuhu peaks stdio-server kirjutama diagnostikalogid? Kasuta stderr-i; stdout edastab
+MCP-sõnumid kliendile.
 
-## Täiendavad ressursid
+## Näited 
+
+- [Java kalkulaator](../samples/java/calculator/README.md)
+- [.NET-i kalkulaator](../../../../03-GettingStarted/samples/csharp)
+- [JavaScripti kalkulaator](../samples/javascript/README.md)
+- [TypeScripti kalkulaator](../samples/typescript/README.md)
+- [Pythoni kalkulaator](../../../../03-GettingStarted/samples/python) 
+
+## Mis järgmiseks
+
+Nüüd, kui oled õppinud looma MCP-servereid stdio-edastusega, saad tutvuda keerukamate teemadega:
+
+- **Järgmine**: [HTTP-voogedastus MCP-ga (Streamable HTTP)](../06-http-streaming/README.md) – tutvu muu toetatud edastusviisiga kaugserverite jaoks
+- **Edasijõudnutele**: [MCP turvalisuse parimad tavad](../../02-Security/README.md) – rakenda oma MCP-serverites turvameetmeid
+- **Tootmiskeskkond**: [Juurutusstrateegiad](../09-deployment/README.md) – juuruta serverid tootmiskasutuseks
+
+## Lisaressursid
 
 - [SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
-
-## Mis edasi
-
-## Järgmised sammud
-
-Nüüd, kui oled õppinud MCP servereid ehitama stdio transpordiga, võid uurida edasijõudnud teemasid:
-
-- **Järgmine**: [HTTP voogedastus MCP-ga (voogedastatav HTTP)](../06-http-streaming/README.md) - Õpi teist toetatud transpordimehhanismi kaugsuhete serveritele
-- **Edasijõudnutele**: [MCP turvalisuse parimad tavad](../../02-Security/README.md) - Rakenda turvalisust MCP serverites
-- **Tootmiskeskkonda**: [Deployment strateegiad](../09-deployment/README.md) - Paiguta serverid tootmiskasutuseks
-
-## Täiendavad ressursid
-
-- [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Praegune spetsifikatsioon
-- [MCP SDK dokumentatsioon](https://github.com/modelcontextprotocol/sdk) - SDK viited kõigile keeltele
-- [Kogukonna näited](../../06-CommunityContributions/README.md) - Rohkem serveri näiteid kogukonnast
+- [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) – kehtiv spetsifikatsioon
+- [MCP SDK dokumentatsioon](https://github.com/modelcontextprotocol) – kõigi keelte SDK-viited
+- [Kogukonna näited](../../06-CommunityContributions/README.md) – kogukonna täiendavad serverinäited
 
 ---
 

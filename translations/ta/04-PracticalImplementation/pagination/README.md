@@ -1,465 +1,234 @@
-# MCP இல் பக்கமுறை மற்றும் பெரிய முடிவு தொகுதிகள்
+# பக்கமாக்கலும் பெரிய முடிவுத் தொகுப்புகளும்
 
-உங்கள் MCP சேவையகம் பெரிய தரவு தொகுதிகளை கையாளும் போது - ஆயிரக்கணக்கான கோப்புகள், தரவுத்தள பதிவுகள் அல்லது தேடல் முடிவுகளைப் பட்டியலிடுகையில் - நினைவகத்தை திறமையாக நிர்வகித்து, உடனடி பயனர் அனுபவங்களை வழங்க பக்கமுறை அவசியமாகிறது. இந்த வழிகாட்டி MCP இல் பக்கமுறையை எவ்வாறு செயல்படுத்தவும் பயன்படுத்தவும் என்பது குறித்து விளக்குகிறது.
+இந்தப் பாடம் இலக்காகக் கொள்வது [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## ஏன் பக்கமுறை முக்கியம்
+**நிலை:** இடைநிலை. **மதிப்பிடப்பட்ட நேரம்:** அமைப்பைத் தவிர்த்து 45–90 நிமிடங்கள்
+மற்றும் பதிவிறக்கங்கள். CPython-ஐப் பயன்படுத்தவும் `3.13.17` அதிகாரப்பூர்வ `mcp` SDK-ஐயும் `2.3.0`.
 
-பக்கமுறை இல்லாமல், பெரிய பதில்கள் ஏற்படுத்தக்கூடியவை:
+தொடங்குவதற்கு முன், முடிக்கவும் [நடைமுறைச் செயலாக்கம்](../README.md) அல்லது
+நிலையான உள்ளீட்டின் மூலம் Python கிளையன்டையும் சேவையகத்தையும் இயக்குவதில்/வெளியீட்டிலும்
+(`stdio`). அடுத்த பக்கத்திற்கான சேவையகம் வழங்கும் அடையாளக்குறியே கர்சர்; அதை கிளையன்ட் விளக்கமற்ற மதிப்பாகக் கருதும் போது அது
+ஒளிபுகா கர்சர் எனப்படும்.
 
-- **நினைவக மூச்சுத்திணறல்** - ஒரே நேரத்தில் மில்லியன் பதிவுகளை ஏற்றுதல்
-- **மெதுவாக பதில் நேரங்கள்** - அனைத்து தரவும் ஏற்றப்படும் வரை பயனர்கள் காத்திருப்பது
-- **காலவரம்பு பிழைகள்** - கோரிக்கைகள் காலவரம்பை மீறுவது
-- **மோசமான AI செயல்திறன்** - LLMகள் அதிக பெரிய சூழலை கையாள முடியாதல்
+வரம்புள்ள பக்கங்களைத் திருப்பி அளிப்பது, ஒளிபுகா கர்சரைத் தொடர்ந்து அனுப்புவது, நிலையான வரிசையைப் பாதுகாப்பது,
+தவறான கர்சர்களை நிராகரிப்பது ஆகியவற்றைக் கற்றுக்கொள்ளுங்கள். இயக்கக்கூடிய
+[சேவையகமும்](../../../../04-PracticalImplementation/pagination/server.py) மற்றும் [கிளையன்டும்](../../../../04-PracticalImplementation/pagination/client.py) அதிகாரப்பூர்வ SDK-ஐப் பயன்படுத்துகின்றன.
 
-MCP **கர்சர் அடிப்படையிலான பக்கமுறையை** பயன் படுத்துகிறது, இது முடிவு தொகுதிகளில் நம்பகமான மற்றும் நிலையான பக்கமுறையை வழங்குகிறது.
+## ஏன் பக்கமாக்க வேண்டும்?
 
----
+முழு தரவுத்தளத்தையோ கோப்பகத்தையோ திருப்பி அளிப்பது நினைவகத்தைத் தீர்த்துவிடலாம், முதல்
+பயனுள்ள பதிலைத் தாமதப்படுத்தலாம், மேலும் கிளையன்டின் சூழல் அல்லது கோரிக்கை வரம்பை மீறலாம். ஒரு நேரத்தில்
+வரம்புள்ள ஒரு பக்கத்தைப் பெற்று செயலாக்குங்கள்.
 
-## MCP பக்கமுறை எப்படி செயல்படுகிறது
-
-### கர்சர் கருத்து
-
-**கர்சர்** என்பது முடிவு தொகுதியில் உங்கள் இடத்தைக் குறிக்கும் ஒரு மறைமுக சரம். நீண்ட புத்தகத்தில் ஒரு புத்தக குறியீட்டைப் போன்றது என்று நினைத்துக்கொள்ளவும்.
+MCP, பின்வருவனவற்றில் கர்சர் பக்கமாக்கலை ஆதரிக்கிறது `tools/list`, `resources/list`,
+`prompts/list`, மற்றும் `resources/templates/list`. ஒரு பக்கத்தில் உருப்படிகளும்,
+மற்றொரு பக்கம் இருக்கும்போது, `nextCursor`உள்ளடங்கும். கிளையன்ட் அந்தத் துல்லியமான மதிப்பை
+`cursor` அடுத்த கோரிக்கையில் அனுப்பும். இல்லாத அல்லது null மதிப்பு `nextCursor` சுற்றுப்பயணத்தை முடிக்கிறது.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: கருவிகள்/பட்டியல் (கர்சர் இல்லை)
-    Server-->>Client: கருவிகள் [1-10], அடுத்த கர்சர்: "abc123"
-    
-    Client->>Server: கருவிகள்/பட்டியல் (கர்சர்: "abc123")
-    Server-->>Client: கருவிகள் [11-20], அடுத்த கர்சர்: "def456"
-    
-    Client->>Server: கருவிகள்/பட்டியல் (கர்சர்: "def456")
-    Server-->>Client: கருவிகள் [21-25], அடுத்த கர்சர்: null (முடிவு)
+    Client->>Server: resources/list, no cursor
+    Server-->>Client: Items 001-004, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 005-008, nextCursor
+    Client->>Server: resources/list, cursor from previous page
+    Server-->>Client: Items 009-012, no nextCursor
 ```
 
-### MCP முறைகளில் பக்கமுறை
+## முழு எடுத்துக்காட்டை இயக்கவும்
 
-இந்த MCP முறைகள் பக்கமுறையை ஆதரிக்கின்றன:
+இந்தக் கோப்பகத்திலிருந்து Python-ஐப் பயன்படுத்தவும் `3.13.17`:
 
-| முறை | திருப்புதல் | கர்சர் ஆதரவு |
-|--------|---------|----------------|
-| `tools/list` | கருவி விவரங்கள் | ✅ |
-| `resources/list` | வள விவரங்கள் | ✅ |
-| `prompts/list` | முன்மொழி விவரங்கள் | ✅ |
-| `resources/templates/list` | வள வார்ப்புருக்கள் | ✅ |
-
----
-
-## சேவையக செயல்படுத்தல்
-
-### பைதான் (FastMCP)
-
-```python
-from mcp.server import Server
-from mcp.types import Tool, ListToolsResult
-import math
-
-app = Server("paginated-server")
-
-# நகல் பெரிய தரவுத்தொகை
-ALL_TOOLS = [
-    Tool(name=f"tool_{i}", description=f"Tool number {i}", inputSchema={})
-    for i in range(100)
-]
-
-PAGE_SIZE = 10
-
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    """List tools with pagination support."""
-    
-    # துவக்க குறியீட்டை பெற கர்சரை டிகோட் செய்க
-    start_index = 0
-    if cursor:
-        try:
-            start_index = int(cursor)
-        except ValueError:
-            start_index = 0
-    
-    # முடிவுகளின் பக்கம் பெறுக
-    end_index = min(start_index + PAGE_SIZE, len(ALL_TOOLS))
-    page_tools = ALL_TOOLS[start_index:end_index]
-    
-    # அடுத்த கர்சரை கணக்கிடுக
-    next_cursor = None
-    if end_index < len(ALL_TOOLS):
-        next_cursor = str(end_index)
-    
-    return ListToolsResult(
-        tools=page_tools,
-        nextCursor=next_cursor
-    )
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ..\samples\python\requirements-test.txt
+python client.py
+python -m pytest -q ..\samples\python\tests
 ```
 
-### டைப் ஸ்கிரிப்ட்
+கிளையன்ட் தனக்கான துணைச் செயல்முறையைத் தொடங்கி, பன்னிரண்டு உருப்படிகளின் பெயர்களையும் JSON வடிவில் அச்சிடுகிறது.
+சோதனைத் தொகுப்பு இந்தப் பட்டியல், வெற்றுக் கர்சர் பொருத்தம், கேச்சிங் பயிற்சி
+மற்றும் நடைமுறை Python எடுத்துக்காட்டைச் சோதிக்கிறது.
+தேடிப் பாருங்கள் `"items": ["Item 001", ... "Item 012"]` மற்றும்
+`"supported_versions"` கொண்டுள்ள `2026-07-28`. துல்லியமான JSON
+ஒரே வரியில் அச்சிடப்படும். முன்கூட்டியே நிறுத்த, Ctrl+C அழுத்தவும்.
 
-```typescript
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { ListToolsResultSchema } from "@modelcontextprotocol/sdk/types.js";
+PowerShell செயல்படுத்தலைத் தடுத்தால், அதற்குப் பதிலாக இடைமுகத்தை நேரடியாகப் பயன்படுத்தவும்:
+`.\.venv\Scripts\python.exe -m pip install -r ..\samples\python\requirements-test.txt`,
+பின்னர் `.\.venv\Scripts\python.exe client.py` மற்றும்
+`.\.venv\Scripts\python.exe -m pytest -q ..\samples\python\tests` அதற்குப் பிறகு
+நிறுவல். இறக்குமதி தோல்வியடைந்தால், செயலில் உள்ள சூழலில் நிறுவல் கட்டளை வெற்றிகரமாக முடிந்ததா எனச் சரிபார்க்கவும்.
+செயலில் உள்ள சூழலில்.
 
-const server = new Server({
-  name: "paginated-server",
-  version: "1.0.0"
-});
+**Windows பிழைத்திருத்தம்:** கண்டறிதல்,
+`PYTHONUNBUFFERED=1`உடன் கூட நேரம் முடிவடையலாம். கிளையன்ட் அல்லது சோதனைகள் காத்திருக்கும்போது நேரம் முடிவடைந்தால்
+`server/discover`உங்கள் Python மற்றும் `mcp` பதிப்புகளைச் சரிபார்த்து, பிழையைப் பதிவு செய்யவும்,
+பட்டியல் முழுவதும் சுற்றிப் பார்க்கப்பட்டது என்று கருத வேண்டாம்.
 
-// முன்னெடுக்கப்பட்ட பெரிய தரவுத்தொகை
-const ALL_TOOLS = Array.from({ length: 100 }, (_, i) => ({
-  name: `tool_${i}`,
-  description: `Tool number ${i}`,
-  inputSchema: { type: "object", properties: {} }
-}));
+இந்தப் பட்டியல் பொதுவானது, மாறாதது, திட்டமிட்டுச் சிறியதாக வைக்கப்பட்டது: பன்னிரண்டு வளங்கள்
+நான்கு உருப்படிகள் கொண்ட பக்கங்களாக வழங்கப்படுகின்றன. இது தரவுத்தளச் செயல்திறனையோ
+அங்கீகாரத்தையோ விளக்குவதில்லை. இரு முனைப்புள்ளிகளும் உள்ளூர் stdio செயல்முறைகள்; தொலைநிலைச் சேவைகள் அல்ல.
 
-const PAGE_SIZE = 10;
+## செயலாக்கத்தைப் புரிந்துகொள்ளுங்கள்
 
-server.setRequestHandler(ListToolsResultSchema, async (request) => {
-  // குறிசுயரை குறியாக்குக
-  let startIndex = 0;
-  if (request.params?.cursor) {
-    startIndex = parseInt(request.params.cursor, 10) || 0;
-  }
-  
-  // முடிவுகளின் பக்கம் பெறுக
-  const endIndex = Math.min(startIndex + PAGE_SIZE, ALL_TOOLS.length);
-  const pageTools = ALL_TOOLS.slice(startIndex, endIndex);
-  
-  // அடுத்த குறிசுயரை கணக்கிடுக
-  const nextCursor = endIndex < ALL_TOOLS.length ? String(endIndex) : undefined;
-  
-  return {
-    tools: pageTools,
-    nextCursor
-  };
-});
+### சேவையகக் கால்பேக்குகள்
+
+[server.py](../../../../04-PracticalImplementation/pagination/server.py) கீழ்நிலை SDK-இன் `on_list_resources` கால்பேக்கைப்
+பயன்படுத்துகிறது; ஏனெனில் பக்கமாக்கலை வெளிப்படையாகக் கட்டுப்படுத்த வேண்டும். கால்பேக் என்பது கோரிக்கை வரும்போது SDK அழைக்கும் ஒரு
+செயல்பாடு. இந்தக் கால்பேக் பக்கமாக்கல்
+அளவுருக்களைப் பெற்று, ஒரு `ListResourcesResult`ஐத் திருப்பி அளிக்கிறது. SDK சேவையகத்தின்
+விவரங்களையும் கேச் குறிப்புகளையும் சேர்க்கிறது: private என்பது முடிவு பகிரப்பட்ட கேச்சுக்கானதல்ல என்பதைக் குறிக்கிறது,
+மேலும் பூஜ்ஜிய ஆயுட்காலம் என்பது அதை புதிய முடிவாக மீண்டும் பயன்படுத்தக் கூடாது என்பதைக் குறிக்கிறது.
+
+சேவையகம், பட்டியல்
+பதிப்புக்கு `v1`தான் வழங்கக்கூடிய துல்லியமான அடையாளக்குறிகளை மட்டுமே ஏற்கிறது. சரிபார்க்கப்படாத பட்டியல் இடமாக மாற்ற, தன்னிச்சையான உள்ளீட்டை அது ஒருபோதும் பயன்படுத்தாது.
+வெற்று, தவறான வடிவிலான, வரம்புக்கு வெளியான அல்லது காலாவதியான கர்சர், முதல் பக்கத்தை அமைதியாக மீண்டும் தொடங்குவதற்குப் பதிலாக `-32602`
+(`Invalid Params`)ஐத் திருப்பி அளிக்கும். இந்த
+சேவையகம் ஒருபோதும் வழங்குவதில்லை `""`, எனவே இங்கு வெற்றுக் கர்சர் என்பது அது வழங்காத ஒன்றே.
+வேறொரு சேவையகம் `""` ஐ உண்மையான கர்சராக வழங்கலாம்; பார்க்கவும்
+[வெற்றுக் கர்சரையும் விடுபட்ட கர்சரையும் வேறுபடுத்துங்கள்](#tell-an-empty-cursor-from-an-omitted-one).
+`resources/read` அதே பட்டியலில் உள்ள URI-களை மட்டுமே தீர்மானிக்கும்; அறியப்படாத
+உருப்படியும் `-32602`.
+
+இந்த அடையாளக்குறிகளின் சரங்களைப் போன்ற வடிவம் கிளையன்ட் API அல்ல. கிளையன்டுகள் அவற்றைப் பாகுபடுத்தவோ, அதிகரிக்கவோ, தாங்களாகவே அடையாளக்குறிகளை உருவாக்கவோ கூடாது.
+அவற்றைப் பாகுபடுத்தவோ, அதிகரிக்கவோ, தாங்களாகவே அடையாளக்குறிகளை உருவாக்கவோ கூடாது.
+
+### கிளையன்ட் பக்கச் சுற்றுப்பயணம்
+
+[client.py](../../../../04-PracticalImplementation/pagination/client.py) தற்போதைய நெறிமுறையைத் தேர்ந்தெடுத்து அனுப்புகிறது
+`server/discover` சேவையகம் எதை ஆதரிக்கிறது என்று கேட்க. தேர்ந்தெடுக்கப்பட்ட பதிப்புக்கான
+முன்கூட்டியே நிரப்பப்பட்ட கண்டறிதல் முடிவையும் SDK வைத்திருக்கிறது. அந்த உள்ளூர் முடிவு
+மட்டும் சேவையகம் ஒரு கோரிக்கையைப் பெற்றது என்பதை நிரூபிக்காது; ஆகவே கிளையன்ட் சரிபார்த்து
+உண்மையான பதிலைப் பயன்படுத்துகிறது.
+
+பின்னர் சுற்றுப்பயணம்:
+
+1. கர்சர் இல்லாமல் முதல் பக்கத்தைக் கோருகிறது.
+2. திருப்பி அளிக்கப்பட்ட உருப்படிகளைச் செயலாக்கி, அவற்றின் வளங்களைப் படிக்கிறது.
+3. அனுப்பியதை `next_cursor` மாற்றமின்றித் திருப்பி அனுப்புகிறது.
+4. அடுத்த கர்சர் இல்லாதபோதுதான் நிறுத்துகிறது. சரிபார்ப்பு `cursor is None`என்பதால்,
+   வெற்று சரம் கொண்ட கர்சர் இருந்தாலும் சுற்றுப்பயணம் தொடர்கிறது.
+5. என்றென்றும் சுழலாமல் இருக்க, மீண்டும் வரும் கர்சரை நிராகரிக்கிறது.
+
+இதிலுள்ள `iter_pages(client)` உதவியாளர் [client.py](../../../../04-PracticalImplementation/pagination/client.py) 1,
+3, 4 மற்றும் 5 ஆகிய படிகளைச் செயல்படுத்தி, ஒவ்வொரு முறையும் ஒரு பக்கத்தை வழங்குகிறது.
+
+இந்தச் சிறிய எடுத்துக்காட்டு, வாசிக்க எளிதான வெளியீட்டிற்காக பன்னிரண்டு உருப்படிகளின் பெயர்களைச் சேர்த்துக் கொள்கிறது.
+பெரிய தரவுத் தொகுப்புகளுக்கு, எல்லா உருப்படிகளையும் வைத்திருப்பதற்குப் பதிலாக சுழற்சிக்குள் ஒவ்வொரு பக்கத்தையும் செயலாக்கவும் அல்லது வழங்கவும்.
+மேலும், உங்கள் பயன்பாட்டின் வரம்புக்கு ஏற்ப மொத்தப் பக்கங்கள், கடந்த நேரம், கீழ்நிலை வள வாசிப்புகள் ஆகியவற்றுக்கு வரம்பிடவும்.
+உங்கள் பயன்பாட்டின் வரம்புக்கு ஏற்ப.
+
+## வெற்றுக் கர்சரையும் விடுபட்ட கர்சரையும் வேறுபடுத்துங்கள்
+
+இல்லாத கோரிக்கை `cursor` முதல் பக்கத்தைக் கோருகிறது. உடன் வரும் கோரிக்கை
+`cursor: ""` வெற்றுச் சரத்தைக் கொண்டு சேவையகம் குறிப்பிட்ட எந்தப் பக்கத்தையும் கோருகிறது.
+இவை வெவ்வேறு கோரிக்கைகள்; எனவே அவற்றை வெவ்வேறாகக் கையாளுங்கள்.
+
+பின்வரும் [பக்கமாக்கல் விவரக்குறிப்பு](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination)
+கூறுகிறது:
+
+- கிளையன்டுகள் **கட்டாயம்** கர்சர்களை ஒளிபுகா அடையாளக்குறிகளாகக் கருத வேண்டும்.
+- வெற்றுச் சரமும் செல்லுபடியாகும் கர்சரே; எனவே அதை **கூடாது** முடிவுகளின்
+  முடிவாகக் கருத.
+- கிளையன்டுகள் **பரிந்துரைக்கப்படுகிறது** விடுபட்டதை `nextCursor` முடிவுகளின் முடிவாகக் கருதுவது.
+- தவறான கர்சர்கள் **பரிந்துரைக்கப்படுகிறது** குறியீட்டுடன் கூடிய பிழையை ஏற்படுத்துவது `-32602`.
+- கிளையன்டுகள் **கூடாது** நிலையான பக்க அளவு என்று கருத.
+
+பின்வரும் [கேச்சிங் விவரக்குறிப்பு](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching)
+சேவையகங்கள் **கட்டாயம்** ஒரே விதமாகப் பயன்படுத்த வேண்டும் என்று கூறுகிறது `cacheScope` ஒரு பட்டியல் கோரிக்கைக்கான எல்லாப் பதில் பக்கங்களிலும்
+ஒரு பட்டியல் கோரிக்கைக்கான எல்லாப் பதில் பக்கங்களிலும்.
+
+பயிற்சி: Python-இல், கர்சரை இதனுடன் ஒப்பிடுங்கள் `None`. `if not cursor` மேலும்
+`if cursor:` இரண்டையும் `""` “மேலும் பக்கங்கள் இல்லை” என்று கருதுகின்றன; ஆகவே சுற்றுப்பயணம் முன்கூட்டியே நின்று
+பட்டியலின் மீதியை அமைதியாக விடுகிறது. TypeScript-இல், உண்மைத்தன்மையைச் சோதிப்பதற்குப் பதிலாக
+`undefined` உடன் ஒப்பிடுங்கள்.
+
+பின்வரும் [பக்கமாக்கல் சோதனைகள்](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) சிறிய
+பொருத்தச் சேவையகத்தைப் பயன்படுத்துகின்றன; அதன் முதல் `nextCursor` இது `""`ஆகும். அவை ஒவ்வொரு நிகழ்வையும்
+தனித்தனியாகச் சரிபார்க்கின்றன:
+
+| சோதனை | கோரிக்கை | இது நிரூபிப்பது |
+| --- | --- | --- |
+| `test_omitted_cursor_requests_the_first_page` | கர்சர் இல்லை | சேவையகம் முதல் பக்கத்தைத் திருப்பி அளிக்கிறது; அதன் `nextCursor` இது `""`ஆகும்; அதாவது மேலும் முடிவுகள் உள்ளன. |
+| `test_empty_cursor_requests_the_page_it_names` | `cursor: ""` | சேவையகம் முதல் பக்கத்தை அல்ல, இரண்டாவது பக்கத்தைத் திருப்பி அளிக்கிறது. |
+| `test_traversal_continues_past_an_empty_cursor` | `iter_pages` | சுற்றுப்பயணம் கர்சர் எதையும் அனுப்பாமல், பின்னர் `""`, பின்னர் `page-3`என அனுப்புகிறது; ஐந்து உருப்படிகளையும் திருப்பி அளிக்கிறது; மேலும் ஒவ்வொரு பக்கத்திலும் ஒரே `ttlMs` மற்றும் `cacheScope`. |
+| `test_empty_cursor_is_never_served_the_cached_first_page` | கேச் செய்யப்பட்ட முதல் பக்கம், பின்னர் `cursor: ""` | SDK கிளையன்ட் கர்சர் இல்லாத பக்கத்தை மட்டுமே கேச்சில் வைத்தது. அந்த `""` கோரிக்கை இன்னும் சேவையகத்தைச் சென்றடைந்தது. |
+
+சோதனைகளை நீங்களே சரிபார்க்க, இதை மாற்றுங்கள் `if cursor is None` இல் `iter_pages` ஆக
+`if not cursor` என மாற்றி அவற்றை இயக்குங்கள். சுற்றுப்பயணச் சோதனை தோல்வியடையும்; ஏனெனில் முதல்
+பக்கம் மட்டுமே பெறப்படுகிறது. அதன் பிறகு மாற்றத்தைத் திரும்பப் பெறுங்கள்.
+
+## கர்சர் உத்தியைத் தேர்ந்தெடுங்கள்
+
+| தரவு | பொருத்தமான அணுகுமுறை | முக்கிய வரம்பு |
+| --- | --- | --- |
+| மாறாத பட்டியல் | துல்லியமான பதிப்பு அடையாளக்குறிகள் | காலாவதியான பதிப்புகளை நிராகரிக்கவும் |
+| மாறும் அட்டவணை | நிலையான விசையும் வரிசைத் தீர்மானிக்கும் துணை மதிப்பும் | சேர்த்தல் மற்றும்/நீக்கல் நடத்தையை வரையறுக்கவும் |
+| ஒரு குறிப்பிட்ட நேரத்தில் நிலைப்படுத்தப்பட்ட அறிக்கை | நிலைப்பட நகல் ID மற்றும் கடைசி விசை | தக்கவைக்கப்பட்ட நிலைப்பட நகல்களை காலாவதியாக்கவும் |
+| தனிப்பட்ட வினவல் | நிலை பாதுகாக்கப்பட்டு அழைப்பாளருடன் இணைக்கப்பட்டுள்ளது | ஒவ்வொரு பக்கத்திலும் மீண்டும் அங்கீகரிக்கவும் |
+
+வரிசைப்படுத்தும் மதிப்பு ஒரே மாதிரியாக இருக்கும் வரிசைகளுக்கு, அவற்றுக்கு நிலையான வரிசையை வழங்கும்
+உருப்படி ID போன்ற கூடுதல் தனித்துவ மதிப்பே வரிசைத் தீர்மானிக்கும் துணை மதிப்பு.
+
+ஒளிபுகா என்பது குறியாக்கம் செய்யப்பட்ட அல்லது ஊகிக்க முடியாதது என்று பொருளல்ல. கர்சர் என்பது அங்கீகாரமோ
+உருப்படியைப் படிப்பதற்கான அனுமதியோ அல்ல. Base64 தரவை உரையாகக் காட்டுகிறது; அதை எளிதில்
+மீட்டெடுக்கலாம்; அது குறியாக்கமல்ல. Base64 மட்டும் தரவின் ஒருமைப்பாட்டையோ
+ரகசியத்தன்மையையோ வழங்காது. முக்கியமான தரவுகளுக்கு, கர்சர் நிலையைச் சரிபார்க்கப்பட்ட
+அழைப்பாளர், வினவல், வரிசைப்படுத்தும் முறை, தரவுத் தொகுப்பு பதிப்பு, காலாவதி ஆகியவற்றுடன் பிணைக்கவும். சேதப்படுத்தப்பட்ட அல்லது
+காலாவதியான நிலையை நிராகரித்து, ரகசியங்களை கர்சர்களில் வைப்பதைத் தவிர்க்கவும்.
+
+தரவுத்தளங்களுக்கு, வரிசைப்படுத்தல், வடிகட்டல், பக்க வரம்புகள் ஆகியவற்றைத் தரவு மூலத்திலேயே பயன்படுத்தவும்.
+எல்லா வரிசைகளையும் ஏற்றி பின்னர் துண்டுகளாகப் பிரிப்பது நினைவக அழுத்தத்தைத் தீர்க்காது.
+பக்கக் கோரிக்கைகளுக்கு இடையில் கோப்பகத்தின் மறு செய்கை வரிசை நிலையாக இருக்கும் என்று கருத வேண்டாம்.
+
+## நடத்தையைச் சரிபார்க்கவும்
+
+பின்வரும் [நெறிமுறைச் சோதனைகள்](../../../../04-PracticalImplementation/samples/python/tests/test_protocol.py) உண்மையான SDK
+கிளையன்டுகளையும் துணைச் செயல்முறைகளையும் பயன்படுத்துகின்றன. அவை சரிபார்ப்பவை:
+
+- மூன்று பக்கங்களும் வரம்புக்குள், வரிசைப்படி, முழுமையாகவும் ஒன்றுடன் ஒன்று மோதாமலும் உள்ளன.
+- கடைசிப் பக்கத்தில் தொடர்ச்சிக் கர்சர் இல்லை.
+- முதல் பக்கத்திற்கான மீண்டும் வரும் கோரிக்கை ஒரே முடிவைத் தருகிறது.
+- தவறான மற்றும் காலாவதியான கர்சர்கள், வெற்றிகரமானது போலத் தோன்றும் பக்கத்தைத் திருப்புவதற்குப் பதிலாக தோல்வியடைகின்றன.
+- பட்டியலிடப்பட்ட வளங்களைப் படிக்கலாம்; அறியப்படாத வளங்கள் தோல்வியடைகின்றன.
+- தற்போதைய முடிவு வகைகளும் கேச் புலங்களும் உள்ளன.
+
+பின்வரும் [பக்கமாக்கல் சோதனைகள்](../../../../04-PracticalImplementation/samples/python/tests/test_pagination.py) சரிபார்க்கின்றன
+விடுபட்ட மற்றும் வெற்றுச் சரக் கர்சர்களைத் தனித்தனியாக; இதில் விவரித்தபடி
+[வெற்றுக் கர்சரையும் விடுபட்ட கர்சரையும் வேறுபடுத்துங்கள்](#tell-an-empty-cursor-from-an-omitted-one).
+இந்தக் கோப்பகத்திலிருந்து, இரண்டு கோப்புகளையும் இயக்குங்கள்:
+
+```powershell
+python -m pytest -q -p no:cacheprovider `
+  ..\samples\python\tests\test_protocol.py ..\samples\python\tests\test_pagination.py
 ```
 
-### ஜாவா (Spring MCP)
+உடன் [Inspector CLI அமைப்பு](../README.md#inspector-cli-setup), இயக்குங்கள்:
 
-```java
-@Service
-public class PaginatedToolService {
-    
-    private static final int PAGE_SIZE = 10;
-    private final List<Tool> allTools;
-    
-    public PaginatedToolService() {
-        // பெரிய தரவுத்தொகுதியை துவக்கம் செய்க
-        this.allTools = IntStream.range(0, 100)
-            .mapToObj(i -> new Tool("tool_" + i, "Tool number " + i, Map.of()))
-            .collect(Collectors.toList());
-    }
-    
-    @McpMethod("tools/list")
-    public ListToolsResult listTools(@Param("cursor") String cursor) {
-        // குறியுறையை பிழையில்லாமல் எடுத்துரைக்கவும்
-        int startIndex = 0;
-        if (cursor != null && !cursor.isEmpty()) {
-            try {
-                startIndex = Integer.parseInt(cursor);
-            } catch (NumberFormatException e) {
-                startIndex = 0;
-            }
-        }
-        
-        // முடிவுகளின் பக்கத்தை பெறுக
-        int endIndex = Math.min(startIndex + PAGE_SIZE, allTools.size());
-        List<Tool> pageTools = allTools.subList(startIndex, endIndex);
-        
-        // அடுத்த குறியுறையை கணக்கிடுக
-        String nextCursor = endIndex < allTools.size() ? String.valueOf(endIndex) : null;
-        
-        return new ListToolsResult(pageTools, nextCursor);
-    }
-}
+```powershell
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI python server.py `
+  --method resources/read --uri catalog://items/012 --protocol-era modern
 ```
 
----
+Inspector-இன் பட்டியல் கட்டளை கர்சர்களைத் தானாகப் பின்தொடர்ந்து, எல்லாப்
+பன்னிரண்டு உருப்படிகளையும் காட்டும். ஒவ்வொரு நான்கு உருப்படிகள் கொண்ட பக்கத்தையும் ஆய்வு செய்ய SDK சோதனைகளைப் பயன்படுத்துங்கள்.
 
-## கிளையன்ட் செயல்படுத்தல்
+## கற்றலைத் தொடருங்கள்
 
-### பைதான் கிளையன்ட்
+**சரிபார்க்கவும்:** கிளையன்ட் ஏன் `nextCursor` ஐ மாற்றமின்றி மீண்டும் அனுப்ப வேண்டும்? அடையாளக்குறியின் பொருளைச் சேவையகமே
+நிர்ணயிக்கிறது; அதை உருவாக்குவது அல்லது மாற்றுவது தவறான பக்கத்தைத் தேர்ந்தெடுக்கலாம் அல்லது
+தவறான கர்சர் பிழையை உருவாக்கலாம்.
 
-```python
-from mcp import ClientSession
-
-async def get_all_tools(session: ClientSession) -> list:
-    """Fetch all tools using pagination."""
-    all_tools = []
-    cursor = None
-    
-    while True:
-        result = await session.list_tools(cursor=cursor)
-        all_tools.extend(result.tools)
-        
-        if result.nextCursor is None:
-            break
-        cursor = result.nextCursor
-    
-    return all_tools
-
-# பயன்பாடு
-async with client_session as session:
-    tools = await get_all_tools(session)
-    print(f"Found {len(tools)} tools")
-```
-
-### டைப் ஸ்கிரிப்ட் கிளையன்ட்
-
-```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-
-async function getAllTools(client: Client): Promise<Tool[]> {
-  const allTools: Tool[] = [];
-  let cursor: string | undefined = undefined;
-  
-  do {
-    const result = await client.listTools({ cursor });
-    allTools.push(...result.tools);
-    cursor = result.nextCursor;
-  } while (cursor);
-  
-  return allTools;
-}
-
-// பயன்பாடு
-const tools = await getAllTools(client);
-console.log(`Found ${tools.length} tools`);
-```
-
-### சோம்பல் ஏற்றுதல் முறை
-
-மிகவும் பெரிய தரவு தொகுதிகளுக்கு, தேவைக்கேற்ப பக்கங்களை ஏற்றவும்:
-
-```python
-class PaginatedToolIterator:
-    """Lazily iterate through paginated tools."""
-    
-    def __init__(self, session: ClientSession):
-        self.session = session
-        self.cursor = None
-        self.buffer = []
-        self.exhausted = False
-    
-    async def __anext__(self):
-        # கிடைத்தால் பஃபரிலிருந்து திரும்பு
-        if self.buffer:
-            return self.buffer.pop(0)
-        
-        # நாம் அனைத்து பக்கங்களையும் Exhaust செய்தோமா என்று சரிபார்
-        if self.exhausted:
-            raise StopAsyncIteration
-        
-        # அடுத்த பக்கத்தை பெறு
-        result = await self.session.list_tools(cursor=self.cursor)
-        self.buffer = list(result.tools)
-        self.cursor = result.nextCursor
-        
-        if self.cursor is None:
-            self.exhausted = True
-        
-        if not self.buffer:
-            raise StopAsyncIteration
-        
-        return self.buffer.pop(0)
-    
-    def __aiter__(self):
-        return self
-
-# பயன்பாடு - பெரும் தரவுத்தொகைகளுக்கு நினைவக சேமிப்பு முறை
-async for tool in PaginatedToolIterator(session):
-    process_tool(tool)
-```
-
----
-
-## வளங்களுக்கான பக்கமுறை
-
-அடைவு அல்லது பெரிய தரவு தொகுதிகளுக்காக வளங்களுக்கு பெரும்பாலும் பக்கமுறை தேவைப்படுகிறது:
-
-```python
-from mcp.server import Server
-from mcp.types import Resource, ListResourcesResult
-import os
-
-app = Server("file-server")
-
-@app.list_resources()
-async def list_resources(cursor: str | None = None) -> ListResourcesResult:
-    """List files in directory with pagination."""
-    
-    directory = "/data/files"
-    all_files = sorted(os.listdir(directory))
-    
-    # குறி (கோப்பு குறிப்பு) உடைக்கவும்
-    start_index = int(cursor) if cursor else 0
-    page_size = 20
-    end_index = min(start_index + page_size, len(all_files))
-    
-    # இந்த பக்கத்துக்கான வள பட்டியலை உருவாக்கவும்
-    resources = []
-    for filename in all_files[start_index:end_index]:
-        filepath = os.path.join(directory, filename)
-        resources.append(Resource(
-            uri=f"file://{filepath}",
-            name=filename,
-            mimeType="application/octet-stream"
-        ))
-    
-    # அடுத்த குறியை கணக்கிடு
-    next_cursor = str(end_index) if end_index < len(all_files) else None
-    
-    return ListResourcesResult(
-        resources=resources,
-        nextCursor=next_cursor
-    )
-```
-
----
-
-## கர்சர் வடிவமைப்பு நுட்பங்கள்
-
-### நுட்பம் 1: குறியீடு அடிப்படையில் (எளிது)
-
-```python
-# கர்சர் என்பது வெறும் குறியீட்டாகும்
-cursor = "50"  # பொருள் 50 இல் தொடங்கு
-```
-
-**நன்மைகள்:** எளிதானது, நிலைமையற்றது
-**தவறுகள்:** பொருட்கள் சேர்க்க அல்லது அகற்றப்படும்போது முடிவுகள் இடம் மாறக்கூடும்
-
-### நுட்பம் 2: ஐடி அடிப்படையிலானது (நிலையானது)
-
-```python
-# கர்சர் கடைசியாக பார்த்த ID ஆகும்
-cursor = "item_abc123"  # இந்த பொருளுக்கு பிறகு தொடங்கு
-```
-
-**நன்மைகள்:** பொருட்கள் மாறினாலும் நிலையானது
-**தவறுகள்:** வரிசைப்படுத்தப்பட்ட ஐடியை தேவைப்படுத்துகிறது
-
-### நுட்பம் 3: குறியாக்கப்பட்ட நிலை (சிக்கலானது)
-
-```python
-import base64
-import json
-
-def encode_cursor(state: dict) -> str:
-    return base64.b64encode(json.dumps(state).encode()).decode()
-
-def decode_cursor(cursor: str) -> dict:
-    return json.loads(base64.b64decode(cursor).decode())
-
-# குற்சர் பல நிலை புலங்களை கொண்டுள்ளது
-cursor = encode_cursor({
-    "offset": 50,
-    "filter": "active",
-    "sort": "name"
-})
-```
-
-**நன்மைகள்:** சிக்கலான நிலையையும் குறியாக்க முடியும்
-**தவறுகள்:** சிக்கலானது, பெரிய கர்சர் சரங்கள்
-
----
-
-## சிறந்த நடைமுறைகள்
-
-### 1. ஏற்றமான பக்கம் அளவுகளை தேர்ந்தெடுக்கவும்
-
-```python
-# தரவு அளவையை கருத்தில் கொள்ளவும்
-PAGE_SIZE_SMALL_ITEMS = 100   # எளிய நிலைத் தகவல்
-PAGE_SIZE_MEDIUM_ITEMS = 20   # மேலும் வளமான பொருட்கள்
-PAGE_SIZE_LARGE_ITEMS = 5     # சிக்கலான உள்ளடக்கம்
-```
-
-### 2. தவறான கர்சர்களை நன்கு கையாளவும்
-
-```python
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    try:
-        start_index = int(cursor) if cursor else 0
-        if start_index < 0 or start_index >= len(ALL_TOOLS):
-            start_index = 0  # துவக்கத்திற்கு மீட்டமைக்கவும்
-    except (ValueError, TypeError):
-        start_index = 0  # தவறான குறியீடு, புதியதாக துவங்கவும்
-    # ...
-```
-
-### 3. மொத்த எண்ணிக்கையை சேர்க்கவும் (விருப்பமானது)
-
-```python
-return ListToolsResult(
-    tools=page_tools,
-    nextCursor=next_cursor,
-    # சில அமல்படுத்தல்களில் UI முன்னேற்றத்திற்கு மொத்தம் உள்ளது
-    _meta={"total": len(ALL_TOOLS)}
-)
-```
-
-### 4. முன் வேலைகளைச் சோதிக்கவும்
-
-```python
-async def test_pagination():
-    # காலியான முடிவுகள் தொகுதி
-    result = await session.list_tools()
-    assert result.tools == []
-    assert result.nextCursor is None
-    
-    # ஒரே பக்கம்
-    result = await session.list_tools()
-    assert len(result.tools) <= PAGE_SIZE
-    
-    # தவறான கர்சர்
-    result = await session.list_tools(cursor="invalid")
-    assert result.tools  # முதல் பக்கத்தை 반환 செய்ய வேண்டும்
-```
-
----
-
-## பொதுவான சிக்கல்கள்
-
-### ❌ அனைத்து முடிவுகளையும் திருப்பி வைத்து பிறகு கிளையன்ட் பக்கமுறை செய்வது
-
-```python
-# மோசம்: அனைத்தையும் நினைவகத்தில் ஏற்றுகிறது
-@app.list_tools()
-async def list_tools() -> ListToolsResult:
-    all_tools = load_all_tools()  # 1 மில்லியன் கருவிகள்!
-    return ListToolsResult(tools=all_tools)
-```
-
-### ✅ தரவு மூலத்தில் பக்கமுறை செய்வது
-
-```python
-# சிறந்தது: தேவையானவை மட்டும் ஏற்றுகிறது
-@app.list_tools()
-async def list_tools(cursor: str | None = None) -> ListToolsResult:
-    offset = int(cursor) if cursor else 0
-    tools = await db.query_tools(offset=offset, limit=PAGE_SIZE)
-    return ListToolsResult(tools=tools, nextCursor=...)
-```
-
----
-
-## அடுத்தது என்ன
-
-- [Module 5.14 - Context Engineering](../../05-AdvancedTopics/mcp-contextengineering/README.md)
-- [Module 8 - Best Practices](../../08-BestPractices/README.md)
-- [3.8 - உங்கள் MCP சேவையகத்தை சோதனை செய்தல்](../../03-GettingStarted/08-testing/README.md)
-
----
-
-## கூடுதல் வளங்கள்
-
-- [MCP குறிப்புகள் - பக்கமுறை](https://modelcontextprotocol.io/specification/2026-07-28/)
-- [கர்சர் அடிப்படையிலான பக்கமுறை விளக்கம்](https://slack.engineering/evolving-api-pagination-at-slack/)
-- [Python SDK பக்கமுறை சோதனைகள்](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+நீங்கள் வரம்புள்ள மூன்று பக்கங்களைக் கடந்து, கர்சர் என்பது அங்கீகார அனுமதி அல்ல என்பதையும் கற்றுள்ளீர்கள். மீண்டும் செல்லுங்கள்
+இதற்குத் திரும்புங்கள் [நடைமுறைச் செயலாக்கம்](../README.md), அல்லது
+தொடரவும் [சிறந்த நடைமுறைகளுக்குச்](../../08-BestPractices/README.md) சென்று
+[வழக்குக் கற்றல்களைப்](../../09-CaseStudy/README.md)பார்க்கவும். சூழல் மேலாண்மை குறித்த ஆழமான தகவலுக்கு,
+விருப்பத் தேர்வான [சூழல் பொறியியல்](../../05-AdvancedTopics/mcp-contextengineering/README.md) பாடத்தைப் பார்க்கவும்.
 
 ---
 

@@ -1,153 +1,226 @@
-## Testimine ja silumine
+# Testimine ja silumine
 
-Enne kui alustate MCP serveri testimist, on oluline mõista saadaolevaid tööriistu ja parimaid praktikaid silumiseks. Tõhus testimine tagab, et teie server käitub ootuspäraselt ning aitab teil kiiresti tuvastada ja lahendada probleeme. Järgmine jaotis kirjeldab soovitatud lähenemisviise teie MCP rakenduse valideerimiseks.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tase:** Kesktase. **Eeldatav kestus:** 45–90 minutit, seadistamisele kuluvat aega arvestamata.
+**Eeldus:** [Inspector](../13-mcp-inspector/README.md) ja turbe
+etappi, mida kirjeldatakse [õpperajal](../README.md#your-learning-path).
+
+**Õpperada:**
+[Eelmine: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Järgmine: juurutamine](../09-deployment/README.md).
+
+Enne MCP-serveri testimist on oluline mõista silumiseks saadaolevaid tööriistu ja häid tavasid. Tõhus testimine tagab, et server käitub ootuspäraselt, ning aitab probleeme kiiresti tuvastada ja lahendada. Järgmises jaotises kirjeldatakse soovitatavaid viise MCP teostuse kontrollimiseks.
 
 ## Ülevaade
 
-See õppetükk käsitleb, kuidas valida õige testimislähenemine ja kõige tõhusam testimise tööriist.
+Selles õppetunnis käsitletakse sobiva testimisviisi ja kõige tõhusama testimistööriista valimist.
+
+Ülesvoolu [fikseeritud lähtekoodiga vastavuskontroll](../../.github/conformance/README.md) kontrollib nüüd
+mõlemat rolli: 37 kohustuslikku serveristsenaariumi ja 32 kohustuslikku Pythoni SDK kliendi
+stsenaariumi, kasutades negatiivseid kontrolle ja säilitades traaditaseme tõendid. Läbitud
+lähtebaasiga serveritöö annab endiselt teada teadaolevatest tõrgetest; see ei tähenda edukat
+vastavuskontrolli. Kliendi kontrollil puudub tõrgete lähtebaas ning selle dokumenteeritud
+pärand-mock’i erand ei ole juulikuu traaditaseme tõend.
 
 ## Õpieesmärgid
 
-Selle õppetüki lõpuks oskate:
+Selle õppetunni lõpuks oskad:
 
-- Kirjeldada erinevaid testimislähenemisviise.
-- Kasutada erinevaid tööriistu koodi tõhusaks testimiseks.
+- Kirjeldada erinevaid testimisviise.
+- Kasutada koodi tõhusaks testimiseks erinevaid tööriistu.
 
 
-## MCP serverite testimine
+## MCP-serverite testimine
 
-MCP pakub tööriistu, mis aitavad teil serverite testimisel ja silumisel:
+MCP pakub tööriistu serverite testimiseks ja silumiseks:
 
-- **MCP Inspector**: käsurea tööriist, mida saab käivitada nii CLI kui visuaalsel tööriistana.
-- **Käsitsi testimine**: võite kasutada tööriista nagu curl veebipäringute tegemiseks, kuid sobib iga tööriist, mis saab käitada HTTP päringuid.
-- **Ühiktestimine**: saate kasutada oma eelistatud testimismehhanismi nii serveri kui kliendi funktsioonide testimiseks.
+- **MCP Inspector**: Käsureatööriist, mida saab kasutada nii CLI-tööriista kui ka visuaalse tööriistana.
+- **Käsitsi testimine**: Veebipäringute tegemiseks võid kasutada näiteks tööriista curl, kuid sobib iga tööriist, mis suudab HTTP-päringuid teha.
+- **Ühiktestimine**: Serveri ja kliendi funktsioonide testimiseks saad kasutada endale sobivat testimisraamistikku.
 
 ### MCP Inspectori kasutamine
 
-Oleme selle tööriista kasutamist varasemates õppetükkides kirjeldanud, kuid räägime sellest üldjoontes natuke. See on Node.js-is loodud tööriist ja saate seda kasutada, kutsudes käivitust käsuga `npx`, mis laadib tööriista ajutiselt alla ja installib ning pärast päringu täitmist puhastab ennast.
+Inspector on loodud Node.js-iga. Käsk `npx` võib paketi alla laadida
+juhul, kui see pole veel kohalikult saadaval; npm võib allalaaditud paketi vahemällu salvestada.
 
-[MCP Inspector](https://github.com/modelcontextprotocol/inspector) aitab teil:
+MCP [Inspector](https://github.com/modelcontextprotocol/inspector) aitab sul:
 
-- **Avastada serveri võimeid**: automaatselt tuvastada saadaolevad ressursid, tööriistad ja päringud
-- **Testida tööriista täitmist**: proovida erinevaid parameetreid ja vaadata vastuseid reaalajas
-- **Vaadata serveri metaandmeid**: uurida serveri infot, skeeme ja konfiguratsioone
+- **Serveri võimaluste avastamine**: Saadaolevate ressursside, tööriistade ja viipade automaatne tuvastamine
+- **Tööriista käivitamise testimine**: Proovi erinevaid parameetreid ja vaata vastuseid reaalajas
+- **Serveri metaandmete vaatamine**: Uuri serveri teavet, skeeme ja konfiguratsioone
 
-Tavapärane tööriista käivitus näeb välja selline:
+Koosta [esimene TypeScripti server](../01-first-server/solution/typescript/README.md)
+ja käivita selle kataloogis järgmine käsk:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Ülaltoodud käsk käivitab MCP ja selle visuaalse liidese ning avab teie brauseris lokaalse veebiliidese. Võite eeldada, et näete armatuurlaua, mis kuvab teie registreeritud MCP serverid, nende saadaolevad tööriistad, ressursid ja päringud. Liides võimaldab teil interaktiivselt testida tööriista käivitamist, uurida serveri metaandmeid ja näha hetkelisi vastuseid, muutes MCP serveri rakenduste valideerimise ja silumise lihtsamaks.
+Käsk käivitab Inspectori ja valitud kohaliku serveri. Ava
+kuvatud link veebiliidesele, vali tänapäevane protokolliversioon ja
+ühendu serveriga, et uurida selle tööriistu, ressursse ja viipasid.
 
-Nii see võib välja näha: ![Inspector](../../../../translated_images/et/connect.141db0b2bd05f096.webp)
+Järgmisel pildil on Inspector 0.10.2 enne kohaliku serveriga ühenduse loomist;
+praegune liides võib olla teistsugune.
 
-Samuti saate käivitada selle tööriista CLI režiimis, lisades `--cli` atribuudi. Siin on näide tööriista käivitamisest "CLI" režiimis, mis loetleb kõik serveri tööriistad:
+![Varasem Inspectori versioon, milles on ühendamata Node’i stdio-server.](../../../../translated_images/et/connect.141db0b2bd05f096.webp)
+
+Seda tööriista saab käivitada ka CLI-režiimis; sel juhul lisad `--cli` atribuudi. Järgmises näites käivitatakse tööriist „CLI”-režiimis, et loetleda kõik serveri tööriistad:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+Kui sinu npm-i registrist ei leia Inspector 2.18.0 paketti, järgi
+[lähtekoodist koostamise juhiseid](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI-põhise alternatiivi kasutamiseks.
 
 ### Käsitsi testimine
 
-Peale inspectori tööriista käivitamist serveri võimete testimiseks on teine sarnane lähenemisviis käitada klienti, mis suudab kasutada HTTP-d, näiteks curl.
+Lisaks Inspectori käivitamisele serveri võimaluste testimiseks saab kasutada ka muud sarnast viisi: käivitada HTTP-d toetav klient, näiteks curl.
 
-Curliga saate MCP servereid otse HTTP päringute abil testida:
+Tänapäevased HTTP-päringud on üksteisest sõltumatud. Puudub lähtestuskäepigistus ja
+protokolliseansi ID. Käivita [lihtne autentimisega TypeScripti server](../11-simple-auth/code/basic/typescript/README.md)
+pordil `http://127.0.0.1:8000/mcp`, määrates `MCP_TOKEN` mõlemas shellis kohalikult loodud
+salaväärtuse. Järgmises Bashi näites kasutatakse curl-i; PowerShellis
+kasuta `curl.exe` ja vastavat keskkonnamuutuja süntaksit.
 
 ```bash
-# Näide: Testserveri metaandmed
-curl http://localhost:3000/v1/metadata
-
-# Näide: Teostada tööriist
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-Nagu näete curl'i kasutamisest ülal, kasutatakse tööriista käivitamiseks POST-päringut koos koormusega, mis sisaldab tööriista nime ja selle parameetreid. Kasutage endale kõige paremini sobivat lähenemist. Üldiselt on käsurea tööriistad kiired ja neid saab skriptida, mis võib olla kasulik CI/CD keskkonnas.
+Edukad traaditaseme vastused sisaldavad `resultType: "complete"`välja. Avastus- ja loendipäringud
+sisaldavad ka vahemälu metaandmeid, näiteks `ttlMs` ja `cacheScope`. Inspectori ja SDK
+mugavusmeetodid võivad need väljad eemaldada: traaditaseme lepingu
+kontrollimisel uuri töötlemata vastuseid. Toetamata versioonide korral tagastatakse viga
+`-32022`. Puuduvad mandaadid annavad HTTP 401; tagasilükatud Host- ja Origin-päised
+annavad vastuseks 403. Näidis ei paku eraldiseisvat GET-voogu.
+
+Kasuta [automatiseeritud JS-i/ja TS-i protokollikomplekti](../tests/javascript/README.md) nende lepingute
+korduvaks kontrollimiseks ilma pilvemandaate kasutamata.
 
 ### Ühiktestimine
 
-Looge oma tööriistade ja ressursside jaoks ühikutestid, et veenduda nende ootuspärases töös. Siin on mõned näidiskoodid testimiseks.
+Loo oma tööriistade ja ressursside jaoks ühiktestid, et veenduda nende ootuspärases toimimises. Järgnevalt on toodud näide testimiskoodist.
+Paigalda [ühised Pythoni testimisnõuded](../tests/python/README.md),
+salvesta see näide failina `test_example.py`ja käivita see samas keskkonnas:
+
+```sh
+python -m pytest -q test_example.py
+```
+
+Edukalt läbitud käivituse tulemus on üks test.
 
 ```python
+from mcp.types import DiscoverResult
 import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-# Märgi kogu moodul asünkroonsete testide jaoks
-pytestmark = pytest.mark.anyio
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
 
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Loo paar testimisvahendit
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Testi ilma kursoriparameetrita (jäetud välja)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Testi kursor=None väärtusega
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Testi kursoriga stringina
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Testi tühja stringi kursoriga
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
 ```
 
 Eelnev kood teeb järgmist:
 
-- Kasutab pytest raamistiku, mis võimaldab luua teste funktsioonidena ja kasutada assert-lauseid.
-- Loob MCP serveri kahe erineva tööriistaga.
-- Kasutab `assert` lauset tingimuste täitmise kontrollimiseks.
+- Kasutab pytesti raamistikku, mis võimaldab luua funktsioonidena teste ja kasutada assert-lauseid.
+- Loob MCP-serveri, millel on `add` tööriist.
+- Kasutab `assert` lauset, et kontrollida, kas teatud tingimused on täidetud.
 
-Vaadake [täisfaili siit](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+Rohkem näiteid leiad [Pythoni SDK loendimeetodite testidest](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
 
-Antud faili põhjal saate testida oma serverit, et veenduda võimete nõuetekohases loomises.
+Eeltoodud faili põhjal saad testida enda serverit, et veenduda võimaluste ootuspärases loomises.
 
-Kõik peamised SDKd sisaldavad sarnaseid testimise jaotisi, nii et saate oma valitud runtime'i jaoks kohandada.
+Kõigi suuremate SDK-de dokumentatsioonis on sarnased testimisjaotised, mida saad kohandada enda valitud käituskeskkonna jaoks.
+
+### Kolm tööriista, kolm küsimust
+
+Ühe tööriista edukas tulemus ei anna vastust teise tööriista küsimusele:
+
+| Tõend | Küsimus, millele see vastab | Mida see ei tõenda |
+| --- | --- | --- |
+| Edukas päring Inspector 2.18.0-ga | Kas see klient saab serveriga ühenduse ja saab ühe korra vastuse? | Milline protokolliversioon käivitati või kuidas server vigase sisendi korral toimib |
+| Paketi taastamine | Kas fikseeritud SDK versioon installiti? | Et kood kasutab tänapäevast API-t või lepib kokku `2026-07-28` |
+| Ülesvoolu vastavuskontrolli edukalt läbitud stsenaarium | Kas server vastab ühele nimetatud spetsifikatsiooninõudele? | Et sinu tööriistad on õiged või et käivitamata stsenaariumid läbivad kontrolli |
+
+See hoidla käivitab CI-s fikseeritud lähtekoodiga ülesvoolu vastavuskontrolli. Juhend
+[vastavuskontrolli kohta](../../.github/conformance/README.md) nimetab täpselt
+paketi versiooni, sissekande ja stsenaariumid ning sisaldab tahtlikult vigast
+serverit, mille tõttu töö peab nurjuma. Võta seda enda CI jaoks eeskujuks: fikseeri
+testikomplekt, salvesta käivitatud stsenaariumid ja lisa üks negatiivne testjuht.
+
+## Kontrolli arusaamist
+
+Miks testida vigast tööriista argumenti? Nii kontrollid, et vigane sisend annab
+vea, mitte ei paista eduka tulemusena.
+
+## Kokkuvõte
+
+Kasuta interaktiivseks uurimiseks Inspectorit, traaditaseme üksikasjade vaatamiseks toorest HTTP-d ja
+korduvateks kontrollideks automatiseeritud teste.
 
 ## Näited 
 
-- [Java Kalkulaator](../samples/java/calculator/README.md)
-- [.Net Kalkulaator](../../../../03-GettingStarted/samples/csharp)
-- [JavaScript Kalkulaator](../samples/javascript/README.md)
-- [TypeScript Kalkulaator](../samples/typescript/README.md)
-- [Python Kalkulaator](../../../../03-GettingStarted/samples/python) 
+- [Java kalkulaator](../samples/java/calculator/README.md)
+- [.NET-i kalkulaator](../samples/csharp/README.md)
+- [JavaScripti kalkulaator](../samples/javascript/README.md)
+- [TypeScripti kalkulaator](../samples/typescript/README.md)
+- [Pythoni kalkulaator](../samples/python/README.md)
 
-## Täiendavad ressursid
+## Lisaressursid
 
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+- [Pythoni SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## Mis järgmiseks
+## Mis järgmiseks?
 
-- Järgmine: [Juhtimine](../09-deployment/README.md)
+- Järgmine: [Juurutamine](../09-deployment/README.md)
 
 ---
 

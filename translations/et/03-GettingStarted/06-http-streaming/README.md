@@ -1,111 +1,173 @@
-# HTTPS voogedastus Model Context Protocoliga (MCP)
+# Voogedastatav HTTP koos Model Context Protocoliga (MCP)
 
-See peatükk annab põhjaliku juhendi turvalise, skaleeritava ja reaalajas voogedastuse rakendamiseks Model Context Protokolli (MCP) abil HTTPS-i kaudu. See käsitleb voogedastuse motivatsiooni, olemasolevaid transpordimehhanisme, voogedastatava HTTP rakendamist MCP-s, turvalisuse parimaid tavasid, migratsiooni SSE-st ning praktilisi juhiseid oma voogedastavate MCP rakenduste loomiseks.
+See õppetund põhineb [MCP spetsifikatsioonil 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-> **Vaatame ette:** see õppetund kirjeldab voogedastatavat HTTP-d **MCP spetsifikatsiooni 2025-11-25** all, kus sessioon luuakse `initialize` ajal ja kinnitatakse `Mcp-Session-Id` päisega. `2026-07-28` versiooni kandidaadis eemaldatakse käepigistus ja sessiooni ID täielikult, muutes iga päringu iseseisvaks ja suunatavaks mis tahes serveri instantsile ilma püsisessioonideta. Lisateavet leiate failist [Mis muutub MCP-s: 2026-07-28 versiooni kandidaat](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
+**Tase:** Algaja. **Planeeritud kestus:** 45–90 minutit, seadistamisele kuluvat aega arvestamata.
+**Eeldused:** [stdio-transport](../05-stdio-server/README.md) ja
+HTTP põhiteadmised.
+
+**Õppeteekond:** [Eelmine: stdio-transport](../05-stdio-server/README.md) |
+[Järgmine: MCP Inspector](../13-mcp-inspector/README.md).
+
+Selles õppetunnis tutvustatakse voogedastust Streamable HTTP abil. Kohalikes näidetes kasutatakse
+HTTP-d loopback-liidesel; kaugjuurutus nõuab HTTPS-i, sobivat autoriseerimist
+ja võrgukontrolle. Tutvud transpordiviiside, edenemisteavituste ja
+vanemalt HTTP+SSE-transpordilt üleminekuga.
+
+## Mida õpid
+
+- Valima juurutuseks stdio ja Streamable HTTP vahel.
+- Selgitama päringupõhiseid edenemisteavitusi.
+- Käivitama kohaliku HTTP-näite ja tuvastama kaugjuurutuseks vajalikud kontrollid.
+
+> [!NOTE]
+> Hoidlas olevad lahendused kasutavad sihtversioonina **MCP spetsifikatsiooni `2026-07-28`**.
+> Praegused Streamable HTTP päringud on iseseisvad
+> POST-päringud koos `MCP-Protocol-Version` ja `Mcp-Method` päistega ning
+> `Mcp-Name` vajaduse korral. Vaata
+> [Mis on MCP-s muutunud: 2026-07-28 spetsifikatsioon](../../01-CoreConcepts/mcp-2026-07-28.md)
+> enne nende näidete kasutamist uues teostuses.
 
 ## Transpordimehhanismid ja voogedastus MCP-s
 
-Selles jaotises uuritakse erinevaid MCP-s saadaval olevaid transpordimehhanisme ja nende rolli voogedastuse võimaldamisel reaalajas suhtluses klientide ja serverite vahel.
+Selles jaotises uuritakse MCP-s saadaolevaid eri transpordimehhanisme ja nende rolli klientide ja serverite vahelise reaalajas suhtluse voogedastusvõimaluste toetamisel.
 
 ### Mis on transpordimehhanism?
 
-Transpordimehhanism määrab, kuidas andmeid klientide ja serverite vahel vahetatakse. MCP toetab mitut transpordi tüüpi, et sobituda erinevate keskkondade ja nõuetega:
+Transpordimehhanism määrab, kuidas andmeid kliendi ja serveri vahel vahetatakse. MCP toetab eri keskkondade ja vajaduste jaoks mitut transporditüüpi:
 
-- **stdio**: Standardne sisend/väljund, sobilik kohalikuks kasutamiseks ja käsureatööriistadele. Lihtne, kuid mitte sobiv veebis või pilves.
-- **SSE (Server-Sent Events)**: Võimaldab serveritel saata klientidele reaalajas värskendusi HTTP üle. Sobib hästi veebiliidestele, kuid on piiratud skaleeritavuse ja paindlikkusega. Alates MCP spetsifikatsioonist 2025-06-18 on eraldiseisev SSE transpordimehhanism aegunud ja asendatud "voogedastatava HTTP-ga".
-- **Voogedastatav HTTP**: Kaasaegne HTTP-põhine voogedastuse transpordimehhanism, mis toetab teavitusi ja paremat skaleeritavust. Soovitatav enamiku tootmis- ja pilvesituatsioonide jaoks.
+- **stdio**: Standardne sisend/ja väljund, sobib kohalikele ja CLI-põhistele tööriistadele. Lihtne, kuid ei sobi veebi ega pilve jaoks.
+- **HTTP+SSE**: Pärandina kasutatav kaugtransport, mis on MCP-s aegunuks tunnistatud `2025-03-26`
+    ja asendatud Streamable HTTP-ga. Ära kasuta seda uutes teostustes.
+- **Streamable HTTP**: Kaasaegne HTTP-põhine voogedastustransport, mis toetab teavitusi ja on paremini skaleeritav. Soovitatav enamiku tootmis- ja pilvekeskkondade jaoks.
 
 ### Võrdlustabel
 
 Vaata allolevat võrdlustabelit, et mõista nende transpordimehhanismide erinevusi:
 
-| Transport         | Reaalajas värskendused | Voogedastus | Skaleeritavus | Kasutusjuhtum           |
-|-------------------|------------------------|-------------|---------------|-------------------------|
-| stdio             | Ei                     | Ei          | Madal         | Kohalikud käsureatööriistad |
-| SSE               | Jah                    | Jah         | Keskmine      | Veeb, reaalajas värskendused |
-| Voogedastatav HTTP| Jah                    | Jah         | Kõrge         | Pilv, mitme kliendi toetus   |
+| Transport | Olek | Teavitused | Tüüpiline kasutus |
+|---|---|---|---|
+| stdio | Praegune | Jah | Kohalikud alamprotsessid |
+| HTTP+SSE | Aegunud | Jah | Pärandina kasutatavad kaugteostused |
+| Streamable HTTP | Praegune | Jah | Kaug- ja pilveserverid |
 
-> **Vihje:** Õige transpordi valik mõjutab jõudlust, skaleeritavust ja kasutajakogemust. **Voogedastatav HTTP** on soovitatav kaasaegsete, skaleeritavate ja pilvevalmis rakenduste jaoks.
+> **Näpunäide:** Õige transpordi valik mõjutab jõudlust, skaleeritavust ja kasutajakogemust. **Streamable HTTP** on soovitatav tänapäevaste, skaleeritavate ja pilvevalmis rakenduste jaoks.
 
-Pange tähele transportide stdio ja SSE-st, mida näidati eelmistel peatükkidel, ning seda, kuidas voogedastatav HTTP on selle peatüki käsitletav transpordimehhanism.
+Standardsed transpordid on stdio ja Streamable HTTP. HTTP+SSE esineb
+ainult vanemates näidetes.
 
 ## Voogedastus: mõisted ja motivatsioon
 
-Mõistmine voogedastuse põhikontseptsioonidest ja motivatsioonist on oluline tõhusate reaalajas suhtlussüsteemide rakendamiseks.
+Voogedastuse põhikontseptsioonide ja kasutamise põhjuste mõistmine on tõhusate reaalajas suhtlussüsteemide rakendamiseks hädavajalik.
 
-**Voogedastus** on võrguprogrammeerimise tehnika, mis võimaldab andmeid saata ja vastu võtta väikeste, hallatavate osadena või sündmuste jada kaupa, selle asemel et oodata kogu vastuse valmimist. See on eriti kasulik:
+**Voogedastus** on võrguprogrammeerimise tehnika, mis võimaldab saata ja vastu võtta andmeid väikeste, hallatavate tükkidena või sündmuste jadana, selle asemel et oodata kogu vastuse valmimist. See on eriti kasulik järgmistel juhtudel:
 
-- Suurte failide või andmekogumite puhul.
-- Reaalajas värskenduste (nt vestlusrakendused, edenemisriba) korral.
-- Pikaajaliste arvutuste puhul, kus soovite hoida kasutajat kursis.
+- Suured failid või andmekogumid.
+- Reaalajas uuendused (nt vestlus, edenemisribad).
+- Pikad arvutused, mille ajal soovid kasutajat toimuvaga kursis hoida.
 
-Siin on ülevaatlik teave voogedastuse kohta:
+Siin on peamised asjad, mida voogedastuse kohta teada:
 
 - Andmed edastatakse järk-järgult, mitte korraga.
-- Klient saab andmeid töödelda kohe, kui need saabuvad.
-- Vähendab tajutavat latentsust ja parandab kasutajakogemust.
+- Klient saab andmeid nende saabumisel töödelda.
+- Vähendab tajutavat viivitust ja parandab kasutajakogemust.
 
-### Miks kasutada voogedastust?
+### Miks voogedastust kasutada?
 
-Voogedastuse kasutamise põhjused on järgmised:
+Voogedastuse kasutamiseks on järgmised põhjused:
 
-- Kasutajad saavad kohe tagasisidet, mitte alles lõpus.
-- Võimaldab reaalajas rakendusi ja reageerivaid kasutajaliideseid.
-- Võrgus ja arvutusressursside tõhusam kasutamine.
+- Kasutajad saavad tagasisidet kohe, mitte alles lõpus
+- Võimaldab luua reaalajas rakendusi ja reageerivaid kasutajaliideseid
+- Võrgu- ja arvutusressursse kasutatakse tõhusamalt
 
-### Lihtne näide: HTTP voogedastuse server ja klient
+### Näide: praegune MCP ja üldine HTTP voogedastus
 
-Siin on lihtne näide, kuidas voogedastust saab rakendada:
+Pythoni näide kasutab praegust MCP-d. Lühike Java WebFluxi võrdlusnäide
+allpool kujutab üldist HTTP-d, **mitte MCP teostust**: selle GET-lõpp-punkt
+ei teosta avastamist, tööriistu ega päringu metaandmeid. Täielike praeguste
+Java MCP teostuste jaoks kasuta [serveri ja kliendi juhendit](solution/java/README.md),
+mis annab tööriistakutse ajal edenemise kohta teavet. `calculate` tööriistakutse ajal.
 
 #### Python
 
-**Server (Python, kasutades FastAPI-d ja StreamingResponse'i):**
+**Server (Python, kasutades ametlikku MCP HTTP-rakendust):**
 
 ```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import time
+"""Stateless MCP Streamable HTTP with request-scoped progress."""
 
-app = FastAPI()
+import asyncio
 
-async def event_stream():
-    for i in range(1, 6):
-        yield f"data: Message {i}\n\n"
-        time.sleep(1)
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
+from mcp.server.transport_security import TransportSecuritySettings
 
-@app.get("/stream")
-def stream():
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+mcp = MCPServer("File processing")
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
+
+
+app = mcp.streamable_http_app(
+    stateless_http=True, transport_security=security, host="127.0.0.1",
+)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-**Klient (Python, kasutades requests'i):**
+**Klient (Python, kasutades ametlikku MCP klienti):**
 
 ```python
-import requests
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
 
-with requests.get("http://localhost:8000/stream", stream=True) as r:
-    for line in r.iter_lines():
-        if line:
-            print(line.decode())
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-See näide demonstreerib serverit, mis saadab klientidele sõnumite jada kohe, kui need on saadaval, selle asemel et oodata kõigi sõnumite valmimist.
-
-**Kuidas see töötab:**
-
-- Server edastab iga sõnumi kohe, kui see on valmis.
-- Klient võtab vastu ja prindib iga osa kohe, kui see saabub.
-
-**Nõuded:**
-
-- Server peab kasutama voogedastusvastust (nt `StreamingResponse` FastAPI-s).
-- Klient peab töötlema vastust voona (`stream=True` requests'is).
-- Sisu tüüp on tavaliselt `text/event-stream` või `application/octet-stream`.
+Server saadab enne ühe täieliku tööriistatulemuse tagastamist kolm edenemisteavitust.
+SDK haldab POST-vastuse voogu ja seostab edenemise
+kutsungi tagasihelistusfunktsiooniga. Sõltuvust `requests` ega FastAPI-st pole vaja.
 
 #### Java
 
-**Server (Java, kasutades Spring Booti ja Server-Sent Events):**
+**Server (Java, kasutades Spring Booti ja Server-Sent Eventsi):**
 
 ```java
 @RestController
@@ -140,7 +202,7 @@ public class CalculatorController {
 }
 ```
 
-**Klient (Java, kasutades Spring WebFlux WebClienti):**
+**Klient (Java, kasutades Spring WebFluxi WebClienti):**
 
 ```java
 @SpringBootApplication
@@ -168,234 +230,274 @@ public class CalculatorClientApplication implements CommandLineRunner {
 }
 ```
 
-**Java rakendamise märkused:**
+**Java teostuse märkused:**
 
-- Kasutab Spring Boot reactive stack'i `Flux`-iga voogedastuseks
-- `ServerSentEvent` pakub struktureeritud sündmuste voogedastust sündmuste tüüpidega
-- `WebClient` koos `bodyToFlux()` võimaldab reaktiivset voogedastuse tarbimist
-- `delayElements()` simuleerib töötlemisaega sündmuste vahel
-- Sündmustel võivad olla tüübid (`info`, `result`), mis parandavad kliendi käsitlemist
+- Kasutab Spring Booti reaktiivset pinu koos `Flux` voogedastuseks
+- `ServerSentEvent` pakub struktureeritud sündmuste voogedastust sündmusetüüpidega
+- `WebClient` abil `bodyToFlux()` võimaldab reaktiivset voogedastuse tarbimist
+- `delayElements()` jätab sündmuste vahele töötlemisaja
+- Sündmustel võivad olla tüübid (`info`, `result`) kliendi paremaks töötlemiseks
 
-### Võrdlus: Klasikaline voogedastus vs MCP voogedastus
+### Võrdlus: klassikaline voogedastus ja MCP voogedastus
 
-Voogedastuse erinevusi traditsioonilisel viisil ja MCP-s saab näidata järgmiselt:
+Erinevusi klassikalise voogedastuse ja MCP voogedastuse toimimise vahel saab kujutada järgmiselt:
 
-| Omadus                | Klasikaline HTTP voogedastus  | MCP voogedastus (teavitused)     |
-|------------------------|-----------------------------|---------------------------------|
-| Peamine vastus         | Jagatud tükid                | Üksik vastus lõpus              |
-| Edenemise värskendused | Saadetakse andmetükkidena    | Saadetakse teavitustena         |
-| Kliendi nõuded         | Peaks töötlema voogu          | Peab rakendama sõnumite töötleja |
-| Kasutusjuhtum          | Suured failid, AI tokeni vood| Edenemine, logid, reaalajas tagasiside |
-
-### Täheldatud peamised erinevused
-
-Lisaks on mõned peamised erinevused:
-
-- **Kommunikatsioonimuster:**
-  - Klasikaline HTTP voogedastus: kasutab lihtsat tükeldatud edastust, et saata andmeid osadena
-  - MCP voogedastus: kasutab struktureeritud teavitussüsteemi JSON-RPC protokolliga
-
-- **Sõnumi formaat:**
-  - Klassikaline HTTP: lihttekst tükid reavahetustega
-  - MCP: struktureeritud LoggingMessageNotification objektid metaga
-
-- **Kliendi rakendamine:**
-  - Klasikaline HTTP: lihtne klient, mis töötleb voogedastusvastuseid
-  - MCP: keerukam klient sõnumite töötlejaga, mis töötleb erinevaid sõnumitüüpe
-
-- **Edenemise värskendused:**
-  - Klasikaline HTTP: edenemine on osa peamisest vastuse voost
-  - MCP: edenemine saadetakse eraldiseisvate teavitustena, peamine vastus tuleb lõpus
+| Funktsioon                | Klassikaline HTTP voogedastus         | MCP voogedastus (Teavitused)      |
+|------------------------|-------------------------------|-------------------------------------|
+| Põhivastus          | Tükeldatud                       | Üks, lõpus                      |
+| Edenemise uuendused       | Saadetakse andmetükkidena           | Saadetakse teavitustena               |
+| Kliendi nõuded    | Peab voogu töötlema           | Päringupõhine SDK edenemise tagasihelistusfunktsioon      |
+| Kasutusjuht               | Suured failid, tehisintellekti tokenite vood | Päringupõhine edenemine             |
 
 ### Soovitused
 
-Mõned soovitused klassikalise voogedastuse (nagu eespool näidatud lõpp-punkt `/stream`) ja MCP voogedastuse vahel valimisel:
-
-- **Lihtsate voogedastusvajaduste puhul:** Klassikaline HTTP voogedastus on lihtsam rakendada ja piisab põhiliste vajaduste jaoks.
-
-- **Keerukate, interaktiivsete rakenduste puhul:** MCP voogedastus pakub struktureeritumat lähenemist, rikkalikuma metainfoga ja teavituste ning lõplike tulemuste eristamisega.
-
-- **AI rakenduste jaoks:** MCP teavitussüsteem on eriti kasulik pikkade AI ülesannete puhul, kus soovite kasutajat hoida kursis edenemisega.
+Vali üldine HTTP lõpp-punkt, näiteks Java `/calculate`
+võrdlusnäide, või MCP vastavalt kliendilepingule. Üldine lõpp-punkt võib sobida
+lihtsate andmevoogude jaoks; MCP edenemisteavitused aitavad anda teada
+kauakestvate tööriistakutsete olekust, hoides lõpptulemuse eraldi.
 
 ## Voogedastus MCP-s
 
-Nüüd, kui oled näinud mõned soovitused ja võrdlused klassikalise voogedastuse ja MCP voogedastuse vahe kohta, vaatame detailselt, kuidas saad MCP voogedastust kasutada.
-
-Mõistmine, kuidas voogedastus MCP raamistiku sees toimib, on oluline reageerivate rakenduste loomiseks, mis pakuvad reaalajas tagasisidet kasutajatele pikkade toimingute ajal.
-
-MCP-s ei ole voogedastus seotud peamise vastuse tükeldamisega, vaid **teavituste** saatmisega kliendile, kui tööriist töötleb päringut. Need teavitused võivad sisaldada edenemise värskendusi, logisid või muid sündmusi.
+MCP-s jääb lõplik tööriistavastus täielikuks JSON-RPC tulemuseks.
+Päringu töötamise ajal võib selle vastusevoog kanda
+`notifications/progress` selle päringu edenemismärgiga seotud sõnumeid.
 
 ### Kuidas see töötab
 
-Peamine tulemus saadetakse ikkagi ühe vastusena. Kuid teavitusi võib töötlemise ajal saata eraldiseisvate sõnumitena ja sellega värskendada klienti reaalajas. Klient peab olema võimeline neid teavitusi vastu võtma ja kuvama.
+Põhitulemus saadetakse endiselt ühe vastusena. Töötlemise ajal saab aga saata eraldi sõnumeid sisaldavaid teavitusi, mis annavad kliendile reaalajas uuendusi. Klient peab suutma neid teavitusi käsitleda ja kuvada.
+
+### Harjutus: päringupõhise edenemise tarbimine
+
+Käivita [kohalik Pythoni server](./solution/python/README.md). See klient
+kasutab hoidlas olevat `process_files` tööriista, selle asemel et eeldada, et mõni väline
+majutatud teenus toetab praegust spetsifikatsiooni. Andmed ei lahku loopback-liideselt.
+
+Kui CPython 3.13.17 ja virtuaalkeskkond on aktiveeritud, installi SDK:
+
+```sh
+python -m pip install "mcp==2.3.0"
+```
+
+Salvesta see failina `progress_client.py` ja käivita `python progress_client.py`:
+
+```python
+"""Consume MCP progress on the POST response, without a legacy GET stream."""
+
+import asyncio
+
+from mcp import Client
+from mcp.types import DiscoverResult
+
+
+async def show_progress(progress: float, total: float | None, message: str | None) -> None:
+    print(f"{progress}/{total}: {message}")
+
+
+async def main() -> None:
+    async with Client("http://127.0.0.1:8000/mcp", mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        result = await client.call_tool(
+            "process_files", {"message": "hello"}, progress_callback=show_progress,
+        )
+        if result.is_error:
+            raise RuntimeError(str(result.content))
+        print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Oodata on kolme järjest suureneva edenemisteavituse saabumist, millele järgneb täielik failitulemus.
+Skript kontrollib `is_error` seda, sest tööriist võib ebaõnnestuda ka siis, kui HTTP päring õnnestub.
+Edenemine kuulub selle POST-vastuse juurde; püsivat protokolliseanssi,
+eraldi GET-voogu ega seansi identifikaatorit pole vaja.
 
 ## Mis on teavitus?
 
-Me ütlesime „Teavitus“, mida see MCP kontekstis tähendab?
+Ütlesime „teavitus“ — mida see MCP kontekstis tähendab?
 
-Teavitus on serveri poolt kliendile saadetud sõnum, mis informeerib edenemise, oleku või muude sündmuste kohta pikaajalise toimingu jooksul. Teavitused parandavad läbipaistvust ja kasutajakogemust.
+Teavitus on JSON-RPC sõnum, millel puudub `id` ja millele ei
+saada vastust. MCP kasutab teavitusi edenemise, tühistamise ja
+muude ühesuunaliste sündmuste jaoks.
 
-Näiteks peaks klient saatma teavituse, kui algne käepigistus serveriga on tehtud.
+MCP `2026-07-28` ei kasuta lähtestamise käepigistust ega
+`notifications/initialized`. SDK saadab päringu metaandmed iga toimingu juures eraldi
+.
 
-Teavitus näeb JSON sõnumina välja selline:
-
-```json
-{
-  jsonrpc: "2.0";
-  method: string;
-  params?: {
-    [key: string]: unknown;
-  };
-}
-```
-
-Teavitused kuuluvad MCP teemasse nimega ["Logging"](https://modelcontextprotocol.io/specification/draft/server/utilities/logging).
-
-> **Aegumise teade:** MCP spetsifikatsiooni 2026-07-28 versiooni kandidaat märgib Logging algfunktsiooni aegunuks ning soovitab kasutada `stderr` stdio transpordile ja OpenTelemetry-d struktureeritud jälgimiseks. Logging töötab edasi 2025-11-25 versioonis ja vähemalt aasta pärast igasugust ametlikku aegumist. Vaata lähemalt [Mis muutub MCP-s: 2026-07-28 versiooni kandidaat](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
-
-Logimise tööle saamiseks peab server selle lubama kui funktsiooni/omadust järgmiselt:
+Teavitus näeb JSON-sõnumina välja järgmiselt:
 
 ```json
 {
-  "capabilities": {
-    "logging": {}
+  "jsonrpc": "2.0",
+  "method": "notifications/progress",
+  "params": {
+    "progressToken": "request-42",
+    "progress": 1,
+    "total": 3,
+    "message": "Processed file 1"
   }
 }
 ```
 
-> [!NOTE]
-> Sõltuvalt kasutatavast SDK-st võib logimine olla vaikimisi lubatud või vajada serveri konfiguratsioonis eksplicitset lubamist.
-
-Erinevat tüüpi teavitused:
-
-| Tase       | Kirjeldus                      | Näide kasutusjuhtumist       |
-|-----------|-------------------------------|------------------------------|
-| debug     | Üksikasjalik silumisinfo       | Funktsiooni sisenemis-/väljapääsupunktid |
-| info      | Üldised informatiivsed sõnumid | Toimingu edenemise värskendused |
-| notice    | Tavalised, kuid olulised sündmused | Konfiguratsiooni muudatused  |
-| warning   | Hoiatused                    | Aegunud funktsionaalsuse kasutamine |
-| error     | Veatingimused                 | Toimingu ebaõnnestumised     |
-| critical  | Kriitilised tingimused        | Süsteemi komponentide tõrked |
-| alert     | Toiming tuleb viivitamatult võtta | Andmete rikkumise tuvastamine |
-| emergency | Süsteem ei ole kasutatav       | Täielik süsteemi rike       |
+Klient lisab edenemismärgi algatava päringu metaandmetesse.
+Kasuta märkide käsitsi loomise asemel SDK edenemise tagasihelistusfunktsioone.
+Edenemine ei ole ribaväline kanal: see kuulub aktiivse päringu juurde.
+Diagnostikaks kasuta stdio puhul stderr-i või struktureeritud jälgitavust, näiteks
+OpenTelemetryt, mitte aegunud protokolli Logging-funktsiooni.
 
 ## Teavituste rakendamine MCP-s
 
-Teavituste rakendamiseks MCP-s pead seadistama nii serveri kui ka kliendi pool, et töödelda reaalajas värskendusi. See võimaldab sinu rakendusel pakkuda kasutajatele viivitamatut tagasisidet pikkade toimingute ajal.
+Teavituste rakendamiseks MCP-s tuleb seadistada nii serveri- kui ka kliendipoolne osa, et need reaalajas uuendusi käsitleksid. See võimaldab rakendusel anda kasutajatele kauakestvate toimingute ajal kohe tagasisidet.
 
-### Serveripool: teavituste saatmine
+### Serveripoolne osa: teavituste saatmine
 
-Alustame serveripoolest. MCP-s määratled tööriistad, mis saadavad teavitusi päringute töötlemise ajal. Server kasutab konteksti objekti (tavaliselt `ctx`), et saata kliendile sõnumeid.
+Alustame serveri poolelt. MCP-s määratled tööriistad, mis saavad päringute töötlemise ajal teavitusi saata. Server kasutab kontekstiobjekti (tavaliselt `ctx`) kliendile sõnumite saatmiseks.
 
 #### Python
 
 ```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    await ctx.info("Processing file 1/3...")
-    await ctx.info("Processing file 2/3...")
-    await ctx.info("Processing file 3/3...")
-    return TextContent(type="text", text=f"Done: {message}")
+from mcp.server.mcpserver import Context
+
+@mcp.tool()
+async def process_files(message: str, ctx: Context) -> dict[str, object]:
+    """Simulate processing three files and stream increasing progress."""
+    files = [f"file_{index}.txt" for index in range(1, 4)]
+    for completed, name in enumerate(files, 1):
+        await asyncio.sleep(0.05)
+        await ctx.report_progress(completed, total=len(files), message=f"Processed {name}")
+    return {"files": files, "message": message}
 ```
 
-Eelmises näites saadab tööriist `process_files` kliendile kolm teavitust, kui ta töötleb iga faili. `ctx.info()` meetodit kasutatakse informatiivsete sõnumite saatmiseks.
+See `process_files` tööriist annab failide töötlemise ajal edenemisest teada.
+`ctx.report_progress(...)` saadab `notifications/progress`; see ei kasuta
+aegunud logimise tagasihelistusfunktsiooni.
 
-Lisaks, et lubada teavitusi, veendu, et server kasutab voogedastustransporti (nt `streamable-http`) ja klient rakendab sõnumite töötleja teavituste töötlemiseks. Siin on, kuidas seadistada server `streamable-http` transpordi kasutamiseks:
+Jäta edenemise jaoks HTTP-vastuse voogedastus lubatuks ja anna
+`progress_callback` tööriista kutsumisel edasi. Hoidlas olev server käivitatakse järgmiselt:
 
 ```python
-mcp.run(transport="streamable-http")
+# app was built with stateless_http=True and Host/Origin checks.
+import uvicorn
+uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 #### .NET
 
 ```csharp
-[Tool("A tool that sends progress notifications")]
-public async Task<TextContent> ProcessFiles(string message, ToolContext ctx)
+using System.ComponentModel;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+
+[McpServerToolType]
+public sealed class FileTools
 {
-    await ctx.Info("Processing file 1/3...");
-    await ctx.Info("Processing file 2/3...");
-    await ctx.Info("Processing file 3/3...");
-    return new TextContent
+    [McpServerTool, Description("A tool that sends progress notifications")]
+    public static async Task<string> ProcessFiles(
+        string message,
+        IProgress<ProgressNotificationValue> progress,
+        CancellationToken cancellationToken)
     {
-        Type = "text",
-        Text = $"Done: {message}"
-    };
+        for (int i = 1; i <= 3; i++)
+        {
+            progress.Report(new ProgressNotificationValue
+            {
+                Progress = i,
+                Total = 3,
+                Message = $"Processing file {i}/3..."
+            });
+            await Task.Delay(500, cancellationToken);
+        }
+
+        return $"Done: {message}";
+    }
 }
 ```
 
-Selles .NET näites on `ProcessFiles` tööriist märgistatud `Tool` atribuudiga ja saadab kolm teavitust kliendile iga faili töötlemisel. `ctx.Info()` meetodit kasutatakse informatiivsete sõnumite saatmiseks.
+Selles .NET-i näites on `ProcessFiles` tööriist tähistatud atribuudiga `[McpServerTool]` ja saadab failide töötlemise ajal kliendile kolm edenemisteavitust. SDK lisab `IProgress<ProgressNotificationValue>` parameetri automaatselt (seda tööriista sisendskeemis ei kuvata)ning iga `progress.Report(...)` kutse saadab kliendile `notifications/progress` sõnumi.
 
-Teavituste lubamiseks oma .NET MCP serveris veendu, et kasutad voogedastustransporti:
+Teavituste lubamiseks .NET-i MCP serveris veendu, et kasutad paketist `ModelContextProtocol.AspNetCore` pärinevat Streamable HTTP transporti:
 
 ```csharp
-var builder = McpBuilder.Create();
-await builder
-    .UseStreamableHttp() // Enable streamable HTTP transport
-    .Build()
-    .RunAsync();
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
+builder.WebHost.UseUrls("http://127.0.0.1:5000");
+
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<FileTools>();
+
+var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 &&
+        (origin.Count != 1 || !string.Equals(origin[0],
+            $"{context.Request.Scheme}://{context.Request.Host}", StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next(context);
+});
+app.MapMcp("/mcp");
+app.Run();
 ```
 
-### Kliendipool: teavituste vastuvõtt
+### Kliendipoolne osa: teavituste vastuvõtmine
 
-Klient peab rakendama sõnumite töötleja, et töödelda ja kuvada saabuvate teavituste sisu.
+Klient peab rakendama sõnumikäsitleja, et saabuvad teavitused töödelda ja kuvada.
 
 #### Python
 
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-
-async with ClientSession(
-   read_stream, 
-   write_stream,
-   logging_callback=logging_collector,
-   message_handler=message_handler,
-) as session:
-```
-
-Eelnevas koodis kontrollib `message_handler` funktsioon, kas saabuvat sõnumit on teavitus. Kui on, siis prindib teavituse, muidu töötleb seda tavalise serveri sõnumina. Märka, kuidas `ClientSession` on algatatud `message_handler`-iga saabuvate teavituste käsitlemiseks.
+Harjutuses olev [klient](#exercise-consume-request-scoped-progress),
+`show_progress` käsitleb kutse edenemist. Selgesõnaline protokolli kaudu avastamine paigaldab
+serveri võimekused enne `call_tool`; SDK seostab uuendused
+algatanud päringuga.
 
 #### .NET
 
 ```csharp
-// Define a message handler
-void MessageHandler(IJsonRpcMessage message)
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+var transport = new HttpClientTransport(new()
 {
-    if (message is ServerNotification notification)
-    {
-        Console.WriteLine($"NOTIFICATION: {notification}");
-    }
-    else
-    {
-        Console.WriteLine($"SERVER MESSAGE: {message}");
-    }
-}
+    Endpoint = new Uri("http://127.0.0.1:5000/mcp")
+});
 
-// Create and use a client session with the message handler
-var clientOptions = new ClientSessionOptions
-{
-    MessageHandler = MessageHandler,
-    LoggingCallback = (level, message) => Console.WriteLine($"[{level}] {message}")
-};
+await using var client = await McpClient.CreateAsync(transport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 
-using var client = new ClientSession(readStream, writeStream, clientOptions);
-await client.InitializeAsync();
+// Handle progress notifications as they arrive
+var progress = new Progress<ProgressNotificationValue>(p =>
+    Console.WriteLine($"NOTIFICATION: {p.Progress}/{p.Total} {p.Message}"));
 
-// Now the client will process notifications through the MessageHandler
+var result = await client.CallToolAsync(
+    "process_files",
+    new Dictionary<string, object?> { ["message"] = "hello" },
+    progress);
+
+Console.WriteLine(result.Content.OfType<TextContentBlock>().First().Text);
 ```
 
-Selles .NET näites kontrollib `MessageHandler` funktsioon, kas saabuvat sõnumit on teavitus. Kui on, siis prindib teavituse, muidu töötleb seda tavalise serveri sõnumina. `ClientSession` on algatatud sõnumite töötlejaga `ClientSessionOptions` kaudu.
+Selles .NET-i näites edastab klient `IProgress<ProgressNotificationValue>`
+käsitleja funktsioonile `CallToolAsync`. SDK lisab päringule edenemismärgi
+ja suunab sobivad `notifications/progress` sõnumid sellele käsitlejale.
+Tagasihelistusfunktsioonide ajastamine võib mõjutada väljundi ilmumise aega. Muude teavituse
+tüüpide jaoks saad registreerida käsitleja funktsiooniga `client.RegisterNotificationHandler(...)`.
 
-Teavituste lubamiseks veendu, et server kasutab voogedastustransporti (nt `streamable-http`) ja klient võtab kasutusele sõnumite töötleja teavituste töötlemiseks.
+Streamable HTTP puhul jäta vastuse voogedastus lubatuks ja lisa päringule edenemise
+tagasihelistusfunktsioon. Teavitusi toetab ka stdio.
 
-## Edenemise teavitused ja stsenaariumid
+## Edenemisteavitused ja kasutusstsenaariumid
 
-See jaotis selgitab edenemise teavituste mõistet MCP-s, miks need on olulised ja kuidas neid rakendada streamable HTTP abil. Leiad ka praktilise ülesande oma mõistmise süvendamiseks.
+Selles jaotises selgitatakse MCP edenemisteavituste mõistet, nende olulisust ja nende rakendamist Streamable HTTP abil. Lisaks leiad praktilise ülesande, mis aitab õpitut kinnistada.
 
-Edenemise teavitused on reaalajas sõnumid, mida server saadab kliendile pikkade toimingute kestel. Selle asemel, et oodata protsessi lõpuni, hoiab server klienti kursis praeguse olekuga. See parandab läbipaistvust, kasutajakogemust ja lihtsustab silumist.
+Edenemisteavitused on reaalajas sõnumid, mida server saadab kliendile kauakestvate toimingute ajal. Kogu protsessi lõppemise ootamise asemel hoiab server klienti jooksva olekuga kursis. See suurendab läbipaistvust ja parandab kasutajakogemust ning muudab silumise lihtsamaks.
 
 **Näide:**
 
@@ -408,144 +510,129 @@ Edenemise teavitused on reaalajas sõnumid, mida server saadab kliendile pikkade
 
 ```
 
-### Miks kasutada edenemise teavitusi?
+### Edenemisteavituste rakendamine
 
-Edenemise teavitused on olulised mitmel põhjusel:
+Edenemisteavitusi saab MCP-s rakendada järgmiselt:
 
-- **Parem kasutajakogemus:** Kasutajad näevad värskendusi töö edenemisel, mitte ainult lõpus.
-- **Reaalajas tagasiside:** Kliendid saavad kuvada edenemisribasid või logisid, muutes rakenduse tundelt reageerivaks.
-- **Lihtsam silumine ja monitooring:** Arendajad ja kasutajad näevad, kus protsess võib olla aeglane või kinni jäänud.
+- **Serveris:** Kasuta `ctx.report_progress(progress, total, message)` iga elemendi töötlemisel enne lõpptulemuse tagastamist
+  seda.
+- **Kliendis:** Rakenda sõnumikäsitleja, mis kuulab teavitusi ja kuvab need saabumisel. See käsitleja eristab teavitusi lõpptulemusest.
 
-### Kuidas rakendada edenemise teavitusi
+Harjutus [sisaldab](#exercise-consume-request-scoped-progress) täielikku
+Pythoni klienti ja linki selle serverile.
 
-Siin on, kuidas saad edenemise teavitusi MCP-s rakendada:
+## Turvalisusega seotud kaalutlused
 
-- **Serveris:** Kasuta `ctx.info()` või `ctx.log()` teavituste saatmiseks iga üksuse töötlemisel. See saadab sõnumi kliendile enne peamise tulemuse valmimist.
-- **Klientides:** Rakenda sõnumite töötleja, mis kuulab saabuvad teavitused ja kuvab need. Töötleja eristab teavitusi ja lõplikku tulemust.
+Turvalisus peaks olema iga serveri rakendamisel esmatähtis, eriti kui kasutatakse HTTP-põhiseid transpordiviise, näiteks MCP Streamable HTTP-d.
 
-**Serveri näide:**
-
-
-#### Python
-
-```python
-@mcp.tool(description="A tool that sends progress notifications")
-async def process_files(message: str, ctx: Context) -> TextContent:
-    for i in range(1, 11):
-        await ctx.info(f"Processing document {i}/10")
-    await ctx.info("Processing complete!")
-    return TextContent(type="text", text=f"Done: {message}")
-```
-
-**Kliendi näide:**
-
-#### Python
-
-```python
-async def message_handler(message):
-    if isinstance(message, types.ServerNotification):
-        print("NOTIFICATION:", message)
-    else:
-        print("SERVER MESSAGE:", message)
-```
-
-## Turvalisuse kaalutlused
-
-Turvalisus peaks olema kõrgeim prioriteet mis tahes serveri rakendamisel, eriti HTTP-põhiste transpordimehhanismide nagu MCP Streamable HTTP kasutamisel.
-
-MCP serverite rakendamisel HTTP-põhiste transpordimehhanismidega muutub turvalisus ülioluliseks küsimuseks, mis nõuab hoolikat tähelepanu mitmetele ründepindadele ja kaitsemehhanismidele.
+HTTP-põhiste transpordiviisidega MCP serverite rakendamisel on turvalisus ülioluline ning nõuab mitme ründevektori ja kaitsemehhanismi hoolikat arvestamist.
 
 ### Ülevaade
 
-Turvalisus on kriitiline MCP serverite HTTP kaudu avalikustamisel. Streamable HTTP toob kaasa uusi ründepindasid ja vajab hoolikat seadistamist.
+Turvalisus on kriitilise tähtsusega, kui MCP serverid tehakse HTTP kaudu kättesaadavaks. Streamable HTTP toob kaasa uusi ründepindu ja nõuab hoolikat seadistamist.
 
-Siin on mõned peamised turvalisuse kaalutlused:
+Siin on mõned olulised turvalisusega seotud kaalutlused:
 
-- **Origin päise valideerimine**: Kontrolli alati `Origin` päist, et vältida DNS-i ümberseadistamise rünnakuid.
-- **Localhosti sidumine**: Kohalikuks arenduseks seo serverid `localhost`-iga, et vältida nende avalikku internetti avalikustamist.
-- **Autentimine**: Rakenda tootmiskeskkonnas autentimine (nt API võtmed, OAuth).
-- **CORS**: Sea sisse Cross-Origin Resource Sharing (CORS) poliitikad juurdepääsu piiramiseks.
-- **HTTPS**: Kasuta tootmiskeskkonnas HTTPS-i, et krüpteerida liiklust.
+- **Hosti ja Origini valideerimine**: Valideeri HTTP host ja vajaduse korral transpordis nõutud `Origin`
+  päis, et aidata kaitsta DNS-i ümbersuunamise ründe eest.
+  Origini kontrollimine ei ole autentimine; brauserivälised kliendid võivad päise välja jätta.
+- **Loopback-aadressiga sidumine**: Kohalikuks arenduseks seo server loopback-aadressiga,
+  näiteks `127.0.0.1` avaliku võrguliidese asemel.
+- **Autentimine**: Rakenda autentimine (nt API võtmed, OAuth) tootmiskeskkondades.
+- **CORS**: Seadista päritoluüleste päringute jagamine ((CORS)) reeglid juurdepääsu piiramiseks.
+- **HTTPS**: Kasuta liikluse krüptimiseks tootmiskeskkonnas HTTPS-i.
 
 ### Parimad tavad
 
-Lisaks on siin mõned parimad tavad, mida järgida turvalisuse rakendamisel MCP voogedastusteenuses:
+Lisaks tasub MCP voogedastusserveri turvalisuse rakendamisel järgida järgmisi parimaid tavasid:
 
-- Ära kunagi usalda sissetulevaid päringuid ilma valideerimiseta.
-- Logi ja jälgi kogu juurdepääsu ja vead.
-- Uuenda regulaarselt sõltuvusi, et parandada turvaauke.
+- Ära kunagi usalda sissetulevaid päringuid neid valideerimata.
+- Jälgi juurdepääsu ja vigu, logimata mandaate ega tundlikke sisendeid.
+- Uuenda sõltuvusi regulaarselt, et kõrvaldada turvaauke.
 
 ### Väljakutsed
 
-MCP voogedastusteenuste turvalisuse rakendamisel seisad silmitsi mõningate väljakutsetega:
+MCP voogedastusserverite turvalisuse rakendamisel tuleb ette järgmisi väljakutseid:
 
 - Turvalisuse ja arendamise lihtsuse tasakaalustamine
-- Mitmesuguste kliendi keskkondadega ühilduvuse tagamine
+- Ühilduvuse tagamine erinevate kliendikeskkondadega
 
+## SSE-lt Streamable HTTP-le üleminek
 
-## Üleminek SSE-st Streamable HTTP-le
-
-Rakendustele, mis kasutavad praegu Server-Sent Events (SSE), pakub Streamable HTTP suuremaid võimalusi ja paremat pikaajalist jätkusuutlikkust MCP lahendustele.
+Pärand-HTTP+SSE-edastust kasutavate rakenduste puhul viige need üle Streamable
+HTTP-le. Server-Sent Events (SSE) jääb Streamable HTTP-s vastusevorminguks.
 
 ### Miks uuendada?
 
-Olemas on kaks veenvat põhjust SSE-st Streamable HTTP-le üleminekuks:
+Kasutage kaug-MCP-serverite jaoks nüüdisaegset Streamable HTTP-d. SSE saab endiselt kodeerida
+POST-päringu vastuse edenemist; see pole põhjus säilitada aegunud
+eraldi HTTP+SSE-edastust ega protokolliseanssi.
 
-- Streamable HTTP pakub paremat skaleeritavust, ühilduvust ja rikkalikumat teavitustuge kui SSE.
-- See on soovitatav transpordimeetod uutele MCP rakendustele.
+### Üleviimise juhised
 
-### Ülemineku sammud
+HTTP+SSE-lt Streamable HTTP-le üleviimiseks toimige järgmiselt:
 
-Siin on, kuidas saate oma MCP rakendustes SSE-st üle minna Streamable HTTP-le:
-
-- **Uuenda serveri koodi**, kasutades `transport="streamable-http"` funktsioonis `mcp.run()`.
-- **Uuenda kliendi koodi**, kasutades `streamablehttp_client` asemel SSE klienti.
-- **Rakenda sõnumi käitleja** kliendis teavituste töötlemiseks.
-- **Testi ühilduvust** olemasolevate tööriistade ja töövoogudega.
+- **Uuendage server** olekuta HTTP-rakenduseks, mida näidatakse hoidlasse lisatud lahenduses.
+- **Kinnitage kliendiversioon** versioonile `2026-07-28` ja tuvastage selgesõnaliselt tegelikud võimekused.
+- **Lisage edenemise tagasikutse** igale pika kestusega tööriistakutsele.
+- **Testige võrguprotokolli lepingut**: päringu metaandmed, marsruutimise päised, täielikud tulemused,
+  toetamata versiooni vead ning Host- ja/Origin-kontrollid.
 
 ### Ühilduvuse säilitamine
 
-Soovitatav on säilitada olemasolevate SSE klientidega ühilduvus ülemineku ajal. Siin on mõned strateegiad:
-
-- Saate toetada nii SSE kui ka Streamable HTTP-d, kasutades mõlemaid transpordimeetodeid erinevatel lõpp-punktidel.
-- Migreeri kliente järk-järgult uuele transpordile.
+Need näited lükkavad tagasi pärandläbirääkimised, selle asemel et vaikselt vanemale versioonile üle minna.
+Viige kliendid ja serverid üle koos. Kui tootmises on vaja eraldi ühilduvuse
+lõpp-punkti, eraldage see ja dokumenteerige selle kasutuselt kõrvaldamine; see ei kuulu
+nende praeguse spetsifikatsiooni näidete hulka.
 
 ### Väljakutsed
 
-Tagage järgmiste väljakutsetega tegelemine migratsiooni ajal:
+Veenduge, et lahendate üleviimise käigus järgmised väljakutsed:
 
-- Kõikide klientide uuendamine
-- Erinevuste haldamine teavituste edastamises
+- Kõigi klientide uuendamine
+- Teavituste edastamise erinevuste käsitlemine
 
-### Ülesanne: Ehita oma voogedastuse MCP rakendus
+### Ülesanne: loo oma voogedastusega MCP-rakendus
 
 **Stsenaarium:**
-Koosta MCP server ja klient, kus server töötleb üksuste (nt failide või dokumentide) loendit ja saadab teavituse iga töödeldud üksuse kohta. Klient kuvab iga saabunud teavituse reaalajas.
+Looge MCP-server ja klient, kus server töötleb üksuste loendit (nt faile või dokumente) ning saadab iga töödeldud üksuse kohta teavituse. Klient peaks kuvama iga teavituse selle saabumisel.
 
-**Sammud:**
+**Etapid:**
 
-1. Rakenda serveri tööriist, mis töötleb loendit ja saadab teavitusi iga üksuse kohta.
-2. Rakenda klient koos sõnumi käitlejaga teavituste reaalajas kuvamiseks.
-3. Testi oma rakendust, käivitades nii serveri kui ka kliendi ning jälgi teavitusi.
+1. Rakendage serveri tööriist, mis töötleb loendit ja saadab iga üksuse kohta teavituse.
+2. Rakendage klient, mis kuvab uuendusi kutsepõhise edenemise tagasikutse abil.
+3. Testige rakendust, käivitades nii serveri kui ka kliendi, ja jälgige teavitusi.
 
 [Lahendus](./solution/README.md)
 
-## Edasine lugemine ja järgmised sammud
+## Kokkuvõte
 
-MCP voogedastuse teekonnal edasi liikudes ja teadmisi laiendades pakub see jaotis lisavahendeid ja soovitusi keerukamate rakenduste loomiseks.
+Streamable HTTP saadab iseseisvaid päringuid ja võib tagastada edenemise
+teavitusi päringu töötlemise ajal. Kohaliku loopbacki näited vajavad
+enne kaugkeskkonda juurutamist täiendavaid turvameetmeid.
 
-### Edasine lugemine
+## Kontrolli oma teadmisi
 
-- [Microsoft: Sissejuhatus HTTP voogedastusse](https://learn.microsoft.com/aspnet/core/fundamentals/http-requests?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430#streaming)
+Kuhu saabuvad päringuga seotud edenemisteavitused? Neid edastatakse päringu
+vastusevoos, mis need tekitas, enne lõplikku vastust.
+
+## Lisalugemist ja edasised sammud
+
+MCP voogedastusega tutvumise jätkamiseks ja teadmiste täiendamiseks leiate siit lisaressursse ja soovitusi edasisteks sammudeks keerukamate rakenduste loomiseks.
+
+### Lisalugemist
+
+- [Microsoft: HTTP-vastusevoogude lugemine .NET-is](https://learn.microsoft.com/dotnet/fundamentals/networking/http/httpclient#handle-an-http-response)
 - [Microsoft: Server-Sent Events (SSE)](https://learn.microsoft.com/azure/application-gateway/for-containers/server-sent-events?tabs=server-sent-events-gateway-api&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Microsoft: CORS ASP.NET Core-s](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
-- [Python requests: Voogedastusega päringud](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
+- [Microsoft: CORS ASP.NET Core'is](https://learn.microsoft.com/aspnet/core/security/cors?view=aspnetcore-8.0&WT.mc_id=%3Fwt.mc_id%3DMVP_452430)
+- [Python requests: voogedastusega päringud](https://requests.readthedocs.io/en/latest/user/advanced/#streaming-requests)
 
-### Järgmised sammud
+### Mis edasi?
 
-- Proovi ehitada keerukamaid MCP tööriistu, mis kasutavad voogedastust reaalajas analüütika, vestluse või koostöötoimetamise jaoks.
-- Uuri MCP voogedastuse integreerimist frontend raamistikudega (React, Vue jne) elavate kasutajaliidese uuenduste jaoks.
-- Järgmine: [AI tööriistakomplekti kasutamine VSCode’is](../07-aitk/README.md)
+- Proovige luua keerukamaid MCP-tööriistu, mis kasutavad voogedastust reaalajas analüütika, vestluse või koostööpõhise redigeerimise jaoks.
+- Uurige MCP voogedastuse integreerimist kasutajaliidese raamistikega (React, Vue jne) kasutajaliidese reaalajas uuendamiseks.
+- Järgmisena: [Silumine MCP Inspectoriga](../13-mcp-inspector/README.md).
+- Valikuline: [Kasutage Microsoft Foundry Toolkitit](../07-aitk/README.md).
 
 ---
 

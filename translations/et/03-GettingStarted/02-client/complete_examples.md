@@ -1,164 +1,175 @@
-# Täielikud MCP kliendi näited
+# Eraldiseisvad MCP-kliendi näited
 
-See kataloog sisaldab täielikult töötavaid MCP klientide näiteid erinevates programmeerimiskeeltes. Iga klient demonstreerib kogu funktsionaalsust, mida on kirjeldatud peamises README.md juhendis.
+See õppetund põhineb [MCP spetsifikatsioonil 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Saadaval olevad kliendid
+Need eraldiseisvad näited täiendavad [kliendiõpetust](./README.md).
+Vali keel, et näha, kuidas klient serveri avastab ja selle tööriistu kutsub.
+Kõik näited ei paku samu toiminguid.
 
-### 1. Java klient (`client_example_java.java`)
+## Mida õpid
 
-- **Transport**: SSE (Server-Sent Events) üle HTTP
-- **Sihtserver**: `http://localhost:8080`
-- **Funktsioonid**:
-  - Ühenduse loomine ja pingimine
-  - Tööriistade loetelu
-  - Kalkulaatori operatsioonid (liitmine, lahutamine, korrutamine, jagamine, abi)
-  - Vigade käsitlemine ja tulemuste eraldamine
-
-**Käivitamiseks:**
-
-```bash
-# Ensure your MCP server is running on localhost:8080
-javac client_example_java.java
-java client_example_java
-```
-
-### 2. C# klient (`client_example_csharp.cs`)
-
-- **Transport**: Stdio (Standard Input/Output)
-- **Sihtserver**: Kohalik .NET MCP server läbi dotnet run
-- **Funktsioonid**:
-  - Automaatne serveri käivitamine stdio transpordi kaudu
-  - Tööriistade ja ressursside loetelu
-  - Kalkulaatori operatsioonid
-  - JSON tulemuste parsimine
-  - Põhjalik vigade käsitlemine
-
-**Käivitamiseks:**
-
-```bash
-dotnet run
-```
-
-### 3. TypeScript klient (`client_example_typescript.ts`)
-
-- **Transport**: Stdio (Standard Input/Output)
-- **Sihtserver**: Kohalik Node.js MCP server
-- **Funktsioonid**:
-  - Täielik MCP protokolli tugi
-  - Tööriistade, ressursside ja käskude operatsioonid
-  - Kalkulaatori operatsioonid
-  - Ressursside lugemine ja käskude täitmine
-  - Tugev vigade käsitlemine
-
-**Käivitamiseks:**
-
-```bash
-# First compile TypeScript (if needed)
-npm run build
-
-# Then run the client
-npm run client
-# or
-node client_example_typescript.js
-```
-
-### 4. Python klient (`client_example_python.py`)
-
-- **Transport**: Stdio (Standard Input/Output)  
-- **Sihtserver**: Kohalik Python MCP server
-- **Funktsioonid**:
-  - Async/await mustri kasutamine operatsioonide jaoks
-  - Tööriistade ja ressursside avastamine
-  - Kalkulaatori operatsioonide testimine
-  - Ressursside sisu lugemine
-  - Klassipõhine organiseerimine
-
-**Käivitamiseks:**
-
-```bash
-python client_example_python.py
-```
-
-## Ühised funktsioonid kõigis klientides
-
-Iga kliendi implementatsioon demonstreerib:
-
-1. **Ühenduse haldamine**
-   - Ühenduse loomine MCP serveriga
-   - Ühenduse vigade käsitlemine
-   - Korralik ressursihaldus ja puhastamine
-
-2. **Serveri avastamine**
-   - Saadaval olevate tööriistade loetelu
-   - Saadaval olevate ressursside loetelu (kui toetatud)
-   - Saadaval olevate käskude loetelu (kui toetatud)
-
-3. **Tööriistade kasutamine**
-   - Põhilised kalkulaatori operatsioonid (liitmine, lahutamine, korrutamine, jagamine)
-   - Abi käsk serveri info jaoks
-   - Korralik argumentide edastamine ja tulemuste käsitlemine
-
-4. **Vigade käsitlemine**
-   - Ühenduse vead
-   - Tööriistade täitmise vead
-   - Sujuv ebaõnnestumine ja kasutajale tagasiside andmine
-
-5. **Tulemuste töötlemine**
-   - Teksti sisu eraldamine vastustest
-   - Väljundi vormindamine loetavuse jaoks
-   - Erinevate vastusevormingute käsitlemine
+Tuvasta transport, käivita klient ja vaata selle tööriistade tulemusi.
 
 ## Eeltingimused
 
-Enne nende klientide käivitamist veenduge, et teil on:
+Läbi [esimese serveri](../01-first-server/README.md) ja
+[esimese kliendi](./README.md) õppetunnid. Paigalda valitud näite jaoks vajalik keele käituskeskkond ja
+sõltuvused. Java loob ühenduse juba
+töötava serveriga; teised näited käivitavad oma serveri standardse sisendi ja
+väljundi kaudu (stdio).
 
-1. **Vastav MCP server käimas** (kataloogist `../01-first-server/`)
-2. **Nõutavad sõltuvused paigaldatud** valitud keele jaoks
-3. **Õige võrguühendus** (HTTP-põhiste transportide jaoks)
+## Saadaolevad kliendid
 
-## Peamised erinevused implementatsioonide vahel
+### 1. Java klient (`client_example_java.java`)
 
-| Keel       | Transport | Serveri käivitamine | Async mudel | Põhilised teegid       |
-|------------|-----------|---------------------|-------------|------------------------|
-| Java       | SSE/HTTP  | Väline              | Sünkroonne  | WebFlux, MCP SDK       |
-| C#         | Stdio     | Automaatne          | Async/Await | .NET MCP SDK           |
-| TypeScript | Stdio     | Automaatne          | Async/Await | Node MCP SDK           |
-| Python     | Stdio     | Automaatne          | AsyncIO     | Python MCP SDK         |
-| Rust       | Stdio     | Automaatne          | Async/Await | Rust MCP SDK, Tokio    |
+- **Transport**: Voogedastatav HTTP
+- **Sihtserver**: `http://127.0.0.1:8080/mcp`
+- **Funktsioonid**:
+  - Kaasaegne avastamine ja serveri võimalused
+  - Tööriistade loetlemine
+  - Kalkulaatori toimingud (liida, lahuta, korruta, jaga, abi)
+  - Prindib tööriistade tulemused
 
-## Järgmised sammud
+**Käivitamine:**
 
-Pärast nende kliendinäidete uurimist:
+Failis deklareeritakse `SDKClient` ja kasutatakse ametlikku kaasaegset Java SDK-d 2.2.0.
+Käivita Java esimene server ja kompileeri seejärel selles kataloogis see eraldiseisev koopia Java 25
+ja Maven 3.9.16 abil. Selles PowerShelli näites kasutatakse ajutist
+väljundikataloogi, asendamata lahenduse lähtekoodi:
 
-1. **Muuda kliente**, et lisada uusi funktsioone või operatsioone
-2. **Loo oma server** ja testi seda nende klientidega
-3. **Katseta erinevaid transporte** (SSE vs. Stdio)
-4. **Ehita keerukam rakendus**, mis integreerib MCP funktsionaalsust
+```powershell
+mvn -B -ntp -f solution/java/pom.xml dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$classpath = Get-Content solution/java/target/classpath.txt -Raw
+$output = Join-Path ([System.IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+New-Item $output -ItemType Directory | Out-Null
+Copy-Item client_example_java.java "$output/SDKClient.java"
+javac -cp $classpath -d $output "$output/SDKClient.java"
+java -cp "$output$([System.IO.Path]::PathSeparator)$classpath" com.microsoft.mcp.sample.client.SDKClient
+```
+
+Kui oled lõpetanud, eemalda see konkreetne ajutine kataloog.
+Väljund sisaldab saadaolevaid tööriistu ning kalkulaatori toimingute ja
+abitööriista tulemusi.
+
+### 2. C# klient (`client_example_csharp.cs`)
+
+- **Transport**: Stdio (Standardne sisend/Väljund)
+- **Sihtserver**: Kompileeritud .NET-i esimene server, mis käivitatakse käsuga `dotnet`
+- **Funktsioonid**:
+  - Serveri automaatne käivitamine stdio transpordi kaudu
+  - Tööriistade loetlemine
+  - Tööriist `add` tööriist (C# SDK avaldab meetodi `Add` kujul `add`)
+  - Tekstitulemuse eraldamine `CallToolResult`
+
+**Käivitamine:** kasuta .NET SDK-d 10.0.404. Ehita selles kataloogis server
+ja loo seejärel näite kõrvale konsooliprojekt:
+
+```bash
+dotnet build ../01-first-server/solution/dotnet/dotnet.csproj --configuration Debug
+dotnet new console -f net10.0 -o csharp-example
+cd csharp-example
+dotnet add package ModelContextProtocol --version 2.4.1
+cp ../client_example_csharp.cs Program.cs
+dotnet run
+```
+
+Tööriistade loend ja `Add 5 + 3 = Sum 8` kuvatakse väljundis.
+Vali uus `csharp-example` kataloog, et mitte olemasolevaid faile üle kirjutada.
+
+### 3. TypeScripti klient (`client_example_typescript.ts`)
+
+- **Transport**: Stdio (Standardne sisend/Väljund)
+- **Sihtserver**: TypeScripti server asukohast `01-first-server/solution/typescript`
+- **Funktsioonid**:
+  - Tööriistade loetlemine ja `add` tööriist
+  - Ressursimallide loetlemine ja lugemine `greeting://World`
+  - Viipade loetlemine ja `review-code` viip
+  - Sulgeb ühenduse, et protsess lõpetataks
+
+**Käivitamine:** kasuta Node.js-i 26.14.0; klient käivitab serveri käsuga
+`node build/index.js`, seega käivita see esimese serveri TypeScripti projektist.
+Enne kopeerimist kontrolli, et `src/client_example_typescript.ts` pole olemas:
+
+```bash
+cd ../01-first-server/solution/typescript
+npm ci
+cp ../../../02-client/client_example_typescript.ts src/
+npm run build
+node build/client_example_typescript.js
+```
+
+Väljund sisaldab `Add 5 + 3 = 8`, tervitusressurssi ja ülevaatuse viipa.
+Koopia jääb esimese serveri projekti `src` kataloogi.
+
+### 4. Pythoni klient (`client_example_python.py`)
+
+- **Transport**: Stdio (Standardne sisend/Väljund)  
+- **Sihtserver**: Pythoni server asukohast `01-first-server/solution/python`
+- **Funktsioonid**:
+  - Asünkroonne/toimingute await-muster
+  - Tööriistade avastamine ning `add` ja `subtract` tööriistad
+  - Ressursimallide loetlemine ja lugemine `greeting://World`
+
+**Käivitamine:** kasuta selles kataloogis CPythonit 3.13.17 ja virtuaalkeskkonda
+kuhu on paigaldatud MCP Pythoni SDK. Vaata
+[Pythoni esimese serveri juhendit](../01-first-server/solution/python/README.md).
+
+```bash
+python -m pip install "mcp==2.3.0"
+python client_example_python.py
+```
+
+Väljundis on tööriistade loend, liitmise ja lahutamise tulemused ning tervitus.
+Struktureeritud tulemuste täpne esitus sõltub SDK-st.
+
+## Rakenduste peamised erinevused
+
+| Keel | Transport | Serveri käivitamine | Täitmine | SDK |
+| --- | --- | --- | --- | --- |
+| Java | Voogedastatav HTTP | Väline | Sünkroonne | Java MCP SDK |
+| C# | Stdio | Automaatne | Asünkroonne/await | .NET MCP SDK |
+| TypeScript | Stdio | Automaatne | Asünkroonne/await | Node MCP SDK |
+| Python | Stdio | Automaatne | AsyncIO | Python MCP SDK |
+
+## Kontrolli arusaamist
+
+Millise näite puhul tuleb server eraldi käivitada? Java kliendi puhul; stdio
+kliendid käivitavad oma serverid ise.
+
+## Kokkuvõte
+
+Need kliendid demonstreerivad avastamist ja tööriistade kutsumist HTTP või stdio kaudu.
+
+## Mis järgmiseks
+
+Jätka [LLM-kliendi õppetunniga](../03-llm-client/README.md).
 
 ## Tõrkeotsing
 
 ### Levinud probleemid
 
-1. **Ühendus keelatud**: Veenduge, et MCP server töötab oodatud pordi/tee peal
-2. **Moodulit ei leitud**: Paigaldage nõutav MCP SDK oma keele jaoks
-3. **Luba keelatud**: Kontrollige stdio transpordi faililubasid
-4. **Tööriista ei leitud**: Veenduge, et server rakendab oodatud tööriistu
+1. **Ühendusest keelduti**: Java puhul kontrolli serverit ja lõpp-punkti.
+2. **Moodulit ei leitud**: Paigalda oma keele jaoks vajalik MCP SDK
+3. **Juurdepääs keelatud**: Kontrolli stdio transpordi failide õigusi
+4. **Tööriista ei leitud**: Veendu, et server rakendab oodatud tööriistu
 
-### Veaotsingu näpunäited
+### Silumisnõuanded
 
 1. **Luba üksikasjalik logimine** oma MCP SDK-s
-2. **Kontrollige serveri logisid** veateadete jaoks
-3. **Veenduge, et tööriistade nimed ja signatuurid** ühtivad kliendi ja serveri vahel
-4. **Testige MCP Inspectoriga**, et kinnitada serveri funktsionaalsust
+2. **Kontrolli serveri logisid** veateadete leidmiseks
+3. **Veendu, et tööriistade nimed ja signatuurid** ühtivad kliendi ja serveri vahel
+4. **Testi esmalt MCP Inspectoriga** serveri toimimise valideerimiseks
 
 ## Seotud dokumentatsioon
 
-- [Peamine kliendi juhend](./README.md)
-- [MCP serveri näited](../../../../03-GettingStarted/01-first-server)
-- [MCP koos LLM integratsiooniga](../../../../03-GettingStarted/03-llm-client)
+- [Kliendi põhiõpetus](./README.md)
+- [MCP serveri näited](../01-first-server/README.md)
+- [MCP integreerimine LLM-iga](../03-llm-client/README.md)
 - [Ametlik MCP dokumentatsioon](https://modelcontextprotocol.io/)
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

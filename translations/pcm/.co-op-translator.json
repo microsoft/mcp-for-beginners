@@ -1,931 +1,1370 @@
 {
   "00-Introduction/README.md": {
-    "original_hash": "cbed5b929db314e9eaca6b49551a9ec5",
-    "translation_date": "2026-09-11T16:31:57+00:00",
+    "original_hash": "3100dfc753e9104dde0c2a9a98965852eef9474be99595a0c3180a2c1bc55ef3",
+    "translation_date": "2026-12-21T01:10:48+00:00",
     "source_file": "00-Introduction/README.md",
     "language_code": "pcm"
   },
+  "00-Introduction/glossary.md": {
+    "original_hash": "bb27207825989a9e425179868dc150709187f1fe8d3f1413705a6e2f76818045",
+    "translation_date": "2026-12-21T02:17:03+00:00",
+    "source_file": "00-Introduction/glossary.md",
+    "language_code": "pcm"
+  },
   "01-CoreConcepts/README.md": {
-    "original_hash": "a4bfc2f4d5a879b99141e2948de64a12",
-    "translation_date": "2026-07-07T09:08:43+00:00",
+    "original_hash": "25942b1557da71e3fe53100f204336105d3c5fb080a8c85774c643211ccc79bf",
+    "translation_date": "2026-12-21T01:06:40+00:00",
     "source_file": "01-CoreConcepts/README.md",
     "language_code": "pcm"
   },
   "01-CoreConcepts/mcp-2026-07-28.md": {
-    "original_hash": "120ccf1374c3db72f7092e70041070d0",
-    "translation_date": "2026-09-11T17:22:34+00:00",
+    "original_hash": "f3e52ba46b11cf51539629c1d25dac78071bd00adf4d389f24308274d2e05908",
+    "translation_date": "2026-12-21T01:07:36+00:00",
     "source_file": "01-CoreConcepts/mcp-2026-07-28.md",
     "language_code": "pcm"
   },
   "02-Security/README.md": {
-    "original_hash": "3969842d2cfca6c8613e5fda755617fe",
-    "translation_date": "2026-09-11T16:39:44+00:00",
+    "original_hash": "52bc445e68239ce31ce04fe1f11d4bb41478e5401dbe67106ad9e0f253a4148e",
+    "translation_date": "2026-12-21T01:13:32+00:00",
     "source_file": "02-Security/README.md",
     "language_code": "pcm"
   },
+  "02-Security/VALIDATION.md": {
+    "original_hash": "ab6d15799e004839e476b79902f9006bd0b23d24bc9ee705a67d5682a1fc3c71",
+    "translation_date": "2026-12-21T02:18:46+00:00",
+    "source_file": "02-Security/VALIDATION.md",
+    "language_code": "pcm"
+  },
   "02-Security/azure-content-safety-implementation.md": {
-    "original_hash": "8a0d109865c20bf60fa2608afd809db8",
-    "translation_date": "2026-06-08T13:29:07+00:00",
+    "original_hash": "a0aa2498ca367f3a88278fee046de654a60ffb0857d14adfde4e5de0983bc2bd",
+    "translation_date": "2026-12-21T01:13:45+00:00",
     "source_file": "02-Security/azure-content-safety-implementation.md",
     "language_code": "pcm"
   },
   "02-Security/azure-content-safety.md": {
-    "original_hash": "a7000604c41e662be7718c08a351581c",
-    "translation_date": "2026-06-08T13:29:21+00:00",
+    "original_hash": "257c546862aab59ac81a9cb0796d339a501ddcd6f91a5aced4d7beefc9aba118",
+    "translation_date": "2026-12-21T01:14:26+00:00",
     "source_file": "02-Security/azure-content-safety.md",
     "language_code": "pcm"
   },
   "02-Security/mcp-best-practices.md": {
-    "original_hash": "fceba452246c8310e50202fbecea4b45",
-    "translation_date": "2026-09-11T16:40:47+00:00",
+    "original_hash": "eac4c49d4390a0c5ee1a0343074fba4253e645c2b4c553402e38ae55bab46ccc",
+    "translation_date": "2026-12-21T01:12:08+00:00",
     "source_file": "02-Security/mcp-best-practices.md",
     "language_code": "pcm"
   },
+  "02-Security/mcp-security-best-practices.md": {
+    "original_hash": "a88465d3dcdde63821ece983005626b833a2d0b03324b2a19053d3889d3d797c",
+    "translation_date": "2026-12-21T02:21:26+00:00",
+    "source_file": "02-Security/mcp-security-best-practices.md",
+    "language_code": "pcm"
+  },
   "02-Security/mcp-security-controls.md": {
-    "original_hash": "0f651084b78e5ee2f8c506d60d7d513a",
-    "translation_date": "2026-09-11T17:36:02+00:00",
+    "original_hash": "9dfe81f29200792220f6fc52c4d22014cf5cc9db849fac47425b70d9c94a0201",
+    "translation_date": "2026-12-21T01:14:16+00:00",
     "source_file": "02-Security/mcp-security-controls.md",
     "language_code": "pcm"
   },
   "02-Security/samples/cimd-dcr-auth/README.md": {
-    "original_hash": "9219eb0de7ba7816ff13d4abeeae2318",
-    "translation_date": "2026-09-11T17:55:13+00:00",
+    "original_hash": "f55198b11a1ca71b6664e1b96bd2e18f7a22014d39a7365d629c55689f2b6339",
+    "translation_date": "2026-12-21T01:36:55+00:00",
     "source_file": "02-Security/samples/cimd-dcr-auth/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/README.md": {
-    "original_hash": "f34cacc5a973ab0f665f7cf26f90c240",
-    "translation_date": "2026-09-11T16:53:47+00:00",
+    "original_hash": "71441d15a219e260aa15210d1f82179bbb562e2b51f128a1e9891a6b83b24c1b",
+    "translation_date": "2026-12-21T01:21:46+00:00",
     "source_file": "03-GettingStarted/01-first-server/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/solution/README.md": {
-    "original_hash": "4117a42f3e7baae859515f7b8b911e56",
-    "translation_date": "2025-11-18T19:12:39+00:00",
+    "original_hash": "2efc2f19d5f90d12026fc725c645c85915754171af351e599156254b3f6a7747",
+    "translation_date": "2026-12-21T01:27:04+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/solution/dotnet/README.md": {
-    "original_hash": "92af35e8c34923031f3d228dffad9ebb",
-    "translation_date": "2025-11-18T19:13:31+00:00",
+    "original_hash": "738b984230a43dbcfa7264ee417d3552327a073a945cecd39b8dde884018fcbe",
+    "translation_date": "2026-12-21T01:27:34+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/dotnet/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/solution/java/README.md": {
-    "original_hash": "3c2540cfd4baca908e1260b43b2ffc11",
-    "translation_date": "2026-09-11T17:00:41+00:00",
+    "original_hash": "a45c4276cafea445e5c5f5ea66b879390d1f73b27ec57349338bbaeaa24e4043",
+    "translation_date": "2026-12-21T01:27:48+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/java/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/solution/python/README.md": {
-    "original_hash": "d4c162484df410632550a4a357d40341",
-    "translation_date": "2025-11-18T19:12:48+00:00",
+    "original_hash": "9d7f6fa9faf8440fddca908de90aac249a8b245540ea8c7678647f78183588d1",
+    "translation_date": "2026-12-21T01:28:13+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/solution/rust/README.md": {
-    "original_hash": "154876082e29d53dc2a2615a65627464",
-    "translation_date": "2025-11-18T19:13:05+00:00",
+    "original_hash": "9aee2875c397331fcceb869561415edd2d6abfc6afbd75b83f9e246782417267",
+    "translation_date": "2026-12-21T01:27:20+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/rust/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/01-first-server/solution/typescript/README.md": {
-    "original_hash": "6ebbb78b04c9b1f6c2367c713524fc95",
-    "translation_date": "2025-11-18T19:13:22+00:00",
+    "original_hash": "83417cbe0afb2e2874d074d7db34abb949a5e4f746067abd55969a27a677127a",
+    "translation_date": "2026-12-21T01:27:59+00:00",
     "source_file": "03-GettingStarted/01-first-server/solution/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/02-client/README.md": {
-    "original_hash": "a705367cdda9083e6e64f0c0fb912744",
-    "translation_date": "2026-09-11T16:57:40+00:00",
+    "original_hash": "9fc4f4ff0849df647b06d70dae3b63be675909c7e60c0e2af40e1f2a5e327944",
+    "translation_date": "2026-12-21T01:19:19+00:00",
     "source_file": "03-GettingStarted/02-client/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/02-client/complete_examples.md": {
-    "original_hash": "8358c13b5b6877e475674697cdc1a904",
-    "translation_date": "2025-11-18T18:55:41+00:00",
+    "original_hash": "81166d83d55e3840f569a5373a9b633ee86da9df8cffa0f5f369712b82c0e3ee",
+    "translation_date": "2026-12-21T01:19:31+00:00",
     "source_file": "03-GettingStarted/02-client/complete_examples.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/02-client/solution/README.md": {
-    "original_hash": "4d5e8e6f105e4f6e6953c0c14c99b394",
-    "translation_date": "2025-11-18T18:57:53+00:00",
+    "original_hash": "22c2265eb0a26b2f4767c5d895b2257328d1db849d978922456a9c0af5a23f42",
+    "translation_date": "2026-12-21T01:25:01+00:00",
     "source_file": "03-GettingStarted/02-client/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/02-client/solution/dotnet/README.md": {
-    "original_hash": "84857cd27c06e9e5cb8bded78ab9c05c",
-    "translation_date": "2025-11-18T18:59:24+00:00",
+    "original_hash": "f6d0977a172af6b8440a7ba989776f8fed7f71c8918482c253fbaf474613f34c",
+    "translation_date": "2026-12-21T01:25:21+00:00",
     "source_file": "03-GettingStarted/02-client/solution/dotnet/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/02-client/solution/java/README.md": {
-    "original_hash": "7074b9f4c8cd147c1c10f569d8508c82",
-    "translation_date": "2025-11-18T18:58:49+00:00",
+    "original_hash": "3cefd66f4f7792909e35d859daa936fcbaf62a9265bb62ead4e81106a5022722",
+    "translation_date": "2026-12-21T01:25:29+00:00",
     "source_file": "03-GettingStarted/02-client/solution/java/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/02-client/solution/python/README.md": {
-    "original_hash": "5e45caeed7c5a7840531842a384f1f70",
-    "translation_date": "2026-09-11T17:00:46+00:00",
+    "original_hash": "b24f894fb9c9f48143ef539c8705e4e4e500e13183b6937df247fe3c7566b83d",
+    "translation_date": "2026-12-21T01:25:57+00:00",
     "source_file": "03-GettingStarted/02-client/solution/python/README.md",
     "language_code": "pcm"
   },
+  "03-GettingStarted/02-client/solution/python/code-lookup/README.md": {
+    "original_hash": "61d35da323c13b6bb7a431fa0e866b1c14e601bc16142697d00ab1a5a742cb8c",
+    "translation_date": "2026-12-21T02:51:30+00:00",
+    "source_file": "03-GettingStarted/02-client/solution/python/code-lookup/README.md",
+    "language_code": "pcm"
+  },
   "03-GettingStarted/02-client/solution/rust/README.md": {
-    "original_hash": "e3813a6ea19657d0cff0c2d1a1ffd324",
-    "translation_date": "2025-11-18T18:58:21+00:00",
+    "original_hash": "342c4e0df3f4a8cfd4f68fd56198552270f55e20011a25117dce483cd55dd418",
+    "translation_date": "2026-12-21T01:25:10+00:00",
     "source_file": "03-GettingStarted/02-client/solution/rust/README.md",
     "language_code": "pcm"
   },
+  "03-GettingStarted/02-client/solution/server/README.md": {
+    "original_hash": "d57e183d749ab2923509f9562903dab090177aace30aa33f9ef236aa29978eef",
+    "translation_date": "2026-12-21T02:50:52+00:00",
+    "source_file": "03-GettingStarted/02-client/solution/server/README.md",
+    "language_code": "pcm"
+  },
   "03-GettingStarted/02-client/solution/typescript/README.md": {
-    "original_hash": "fae57a69c2b62cb7d92ff12da65f36c3",
-    "translation_date": "2025-11-18T18:59:11+00:00",
+    "original_hash": "54d0b36a026c14130de4a0afc25af881b52714911e0e9d955673c3bb7d11441b",
+    "translation_date": "2026-12-21T01:25:41+00:00",
     "source_file": "03-GettingStarted/02-client/solution/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/README.md": {
-    "original_hash": "d7c0cfc052004377bf0a4055263822a9",
-    "translation_date": "2026-09-11T16:50:41+00:00",
+    "original_hash": "e470de2e322bb51e084212ebcd86fd0384b5be67964a4ebb069585479a93e6a5",
+    "translation_date": "2026-12-21T01:20:10+00:00",
     "source_file": "03-GettingStarted/03-llm-client/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/solution/README.md": {
-    "original_hash": "4117a42f3e7baae859515f7b8b911e56",
-    "translation_date": "2025-11-18T19:01:47+00:00",
+    "original_hash": "b2b249a12d6a122bf61365e2a9843bfad5cd0604cd5de2cd43cfe7b9da80b63f",
+    "translation_date": "2026-12-21T01:26:02+00:00",
     "source_file": "03-GettingStarted/03-llm-client/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/solution/dotnet/README.md": {
-    "original_hash": "c40c54fa74ded9c223bc0ebfc8a2de7c",
-    "translation_date": "2025-11-18T19:02:57+00:00",
+    "original_hash": "9e45d6ecbaf6903a2911f8b12b1264b8fb1966c59c0e25abcec43d596b1945b0",
+    "translation_date": "2026-12-21T01:26:21+00:00",
     "source_file": "03-GettingStarted/03-llm-client/solution/dotnet/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/solution/java/README.md": {
-    "original_hash": "6f27ab0791c36ade62f037d04da33586",
-    "translation_date": "2026-09-11T17:00:29+00:00",
+    "original_hash": "41e85b2c1c0cc51c88a8f2047d908e22efb57a15ce542c5d6084a787e5c61065",
+    "translation_date": "2026-12-21T01:26:35+00:00",
     "source_file": "03-GettingStarted/03-llm-client/solution/java/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/solution/python/README.md": {
-    "original_hash": "24531f2b6b0f7fa3839accf4dc10088a",
-    "translation_date": "2025-11-18T19:01:53+00:00",
+    "original_hash": "7b5f2c17db68c8c8ba1dfbbef5c71e5d0ceae2c67d3e4d28d10364206ae8fba6",
+    "translation_date": "2026-12-21T01:26:56+00:00",
     "source_file": "03-GettingStarted/03-llm-client/solution/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/solution/rust/README.md": {
-    "original_hash": "e710b793477c8a486b5ada2bd8cb12b9",
-    "translation_date": "2026-07-13T15:06:13+00:00",
+    "original_hash": "e13b521b2e6fd71c3ac85f652673d42411f46083b463898905230677eb996e18",
+    "translation_date": "2026-12-21T01:26:11+00:00",
     "source_file": "03-GettingStarted/03-llm-client/solution/rust/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/03-llm-client/solution/typescript/README.md": {
-    "original_hash": "6d6315e03f591fb5a39be91da88585dc",
-    "translation_date": "2025-11-18T19:02:42+00:00",
+    "original_hash": "a8fa40f77fbcae621c139148cc7af4a74373c56354c566e2121ef07b2c489222",
+    "translation_date": "2026-12-21T01:26:45+00:00",
     "source_file": "03-GettingStarted/03-llm-client/solution/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/04-vscode/README.md": {
-    "original_hash": "ec1a82b705e6aa33eca703b42a169a70",
-    "translation_date": "2026-08-18T14:15:05+00:00",
+    "original_hash": "f517cc3ef787a66276c9e4f682f7d9d79f7272a79d9d97c8ce82c9a4ab1143b0",
+    "translation_date": "2026-12-21T01:23:35+00:00",
     "source_file": "03-GettingStarted/04-vscode/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/04-vscode/solution/README.md": {
-    "original_hash": "5ef8f5821c1a04f7b1fc4f15098ecab8",
-    "translation_date": "2025-11-18T19:00:32+00:00",
+    "original_hash": "92cca60536657018b008404b89ee6018b6f72cfd304b9be52060530a714ea01b",
+    "translation_date": "2026-12-21T01:31:37+00:00",
     "source_file": "03-GettingStarted/04-vscode/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/05-stdio-server/README.md": {
-    "original_hash": "f67633861ae86eac3d7431e9d53a64eb",
-    "translation_date": "2026-09-11T16:51:48+00:00",
+    "original_hash": "ae03398d95577c8cdecaa3a08c5601e3072c62b68a3f4a6c9c847388ab4d6a58",
+    "translation_date": "2026-12-21T01:23:57+00:00",
     "source_file": "03-GettingStarted/05-stdio-server/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/05-stdio-server/solution/README.md": {
-    "original_hash": "e378b47e0361b7a9b0dab7a0306878c8",
-    "translation_date": "2025-11-18T19:06:54+00:00",
+    "original_hash": "e756368fff272e063ea5356bdbee0042d70e4514074f21320b1df8c5831bf176",
+    "translation_date": "2026-12-21T01:31:45+00:00",
     "source_file": "03-GettingStarted/05-stdio-server/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/05-stdio-server/solution/dotnet/README.md": {
-    "original_hash": "69372338676e01a2c97f42f70fdfbf42",
-    "translation_date": "2025-11-18T19:08:18+00:00",
+    "original_hash": "7ca572628e1b870df5952db0ac8cc8d6a4e7ad723a7510f65b3c2c2f692602f7",
+    "translation_date": "2026-12-21T01:32:03+00:00",
     "source_file": "03-GettingStarted/05-stdio-server/solution/dotnet/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/05-stdio-server/solution/python/README.md": {
-    "original_hash": "68cd055621b3370948a5a1dff7bedc9a",
-    "translation_date": "2025-11-18T19:07:19+00:00",
+    "original_hash": "3979ee3ed85b1d50f32d2aeed6edd689f04748c1f0f8e4d084961682331ef2cc",
+    "translation_date": "2026-12-21T01:32:33+00:00",
     "source_file": "03-GettingStarted/05-stdio-server/solution/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/05-stdio-server/solution/typescript/README.md": {
-    "original_hash": "9d799c4a30a8383e0a74af9153262972",
-    "translation_date": "2025-11-18T19:07:46+00:00",
+    "original_hash": "a1db1922aced47f8f1c88572bcd8eaf50818287c79985874b2330f4c1881d495",
+    "translation_date": "2026-12-21T01:32:17+00:00",
     "source_file": "03-GettingStarted/05-stdio-server/solution/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/README.md": {
-    "original_hash": "2798d47440fa8ef6e21beffe629a0407",
-    "translation_date": "2026-08-18T14:13:12+00:00",
+    "original_hash": "1b7f687f9bd8e53f1d92eca9d9a01ad699315177f1d1b0196be5bccfc5cc0da0",
+    "translation_date": "2026-12-21T01:23:01+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/solution/README.md": {
-    "original_hash": "96dbf17071ab774595ab8777468f0c83",
-    "translation_date": "2025-11-18T19:15:02+00:00",
+    "original_hash": "901f7194878d1427a6adae1b8fd679ae65683dff7d9355fa6fb61eb09bbb6de8",
+    "translation_date": "2026-12-21T01:29:33+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/solution/dotnet/README.md": {
-    "original_hash": "dde4e32e4b55ef4962c411b39d2340a7",
-    "translation_date": "2025-11-18T19:16:55+00:00",
+    "original_hash": "24cee2a80bf6c2be07a17ddca0aee959d2dc96bff603e3f3d68ca56293a4cfa1",
+    "translation_date": "2026-12-21T01:29:43+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/solution/dotnet/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/solution/java/README.md": {
-    "original_hash": "acd4010e430da00946a154f62847a169",
-    "translation_date": "2025-11-18T19:16:26+00:00",
+    "original_hash": "6db92542a4224668b4ff9800d22c257af5c7ea72b98088889ee23a32dc8f2a2c",
+    "translation_date": "2026-12-21T01:29:59+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/solution/java/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/solution/python/README.md": {
-    "original_hash": "67ecbca6a060477ded3e13ddbeba64f7",
-    "translation_date": "2025-11-18T19:15:25+00:00",
+    "original_hash": "f5fdaf14758c7ef471948da6bcc38d5b1e648811cd79779df2fe29072a47b7a9",
+    "translation_date": "2026-12-21T01:30:11+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/solution/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/solution/rust/calculator-httpclient/README.md": {
-    "original_hash": "aa5122c6d9868b4b566586f27577ca47",
-    "translation_date": "2025-11-18T19:16:01+00:00",
+    "original_hash": "6eb53772a58155268a434a7676ba53c786cc7641d701246f2581b447fadf0ea1",
+    "translation_date": "2026-12-21T01:30:18+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/solution/rust/calculator-httpclient/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/06-http-streaming/solution/rust/calculator-httpserver/README.md": {
-    "original_hash": "6240e78bb87f91bece16f8742472aeef",
-    "translation_date": "2025-11-18T19:15:48+00:00",
+    "original_hash": "41c3516caa3d3462882055d1a64ddcf6ffa811599611f203cef1a589e5e37bb7",
+    "translation_date": "2026-12-21T01:30:26+00:00",
     "source_file": "03-GettingStarted/06-http-streaming/solution/rust/calculator-httpserver/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/07-aitk/README.md": {
-    "original_hash": "7f6ec4f48cc1e1cedf645f6cdaa0afeb",
-    "translation_date": "2026-08-18T14:14:22+00:00",
+    "original_hash": "7caa7315af9fb8757630ed627dc2a9112a458ef17a57d0ca2e29716c39cb812b",
+    "translation_date": "2026-12-21T01:24:27+00:00",
     "source_file": "03-GettingStarted/07-aitk/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/07-aitk/solution/README.md": {
-    "original_hash": "e9490aedc71f99bc774af57b207a7adb",
-    "translation_date": "2025-11-18T19:10:30+00:00",
+    "original_hash": "cd10c05e73922aa29f16a1a90fe587c9447b18f7abb428deb6074cb82e969dd7",
+    "translation_date": "2026-12-21T01:34:30+00:00",
     "source_file": "03-GettingStarted/07-aitk/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/08-testing/README.md": {
-    "original_hash": "bfea0acdd9846028c4c3dc0b4be32d0f",
-    "translation_date": "2026-08-18T14:14:44+00:00",
+    "original_hash": "832ae68ba085d31c66e4d34a11c499d3574691c7ce103401828b2eee6b9a21a9",
+    "translation_date": "2026-12-21T01:20:35+00:00",
     "source_file": "03-GettingStarted/08-testing/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/09-deployment/README.md": {
-    "original_hash": "c53647f1b0205f56cd60d8877e6e4be2",
-    "translation_date": "2026-09-11T16:54:55+00:00",
+    "original_hash": "a597125fe971fa7bdff37b37150a0f45e2e0f402a19f1b74219ae74c2db96a02",
+    "translation_date": "2026-12-21T01:20:45+00:00",
     "source_file": "03-GettingStarted/09-deployment/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/10-advanced/README.md": {
-    "original_hash": "33fae53c9bfcf973819c5b266f6440aa",
-    "translation_date": "2026-09-11T16:55:58+00:00",
+    "original_hash": "2a764125980d913f915f8af6fa1c9598d35f634b076299648df217b4d9f8552f",
+    "translation_date": "2026-12-21T01:18:49+00:00",
     "source_file": "03-GettingStarted/10-advanced/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/10-advanced/code/README.md": {
-    "original_hash": "7b2e74021ff41e9ad5892ed5e07cd72f",
-    "translation_date": "2025-11-18T19:18:17+00:00",
+    "original_hash": "e39538777bf5a2975aa9afca4c6b60e927672454968fa0364f9bf56bb329d211",
+    "translation_date": "2026-12-21T01:24:34+00:00",
     "source_file": "03-GettingStarted/10-advanced/code/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/10-advanced/code/python/README.md": {
-    "original_hash": "c3c28b090a54f59374677200e23a809e",
-    "translation_date": "2025-11-18T19:18:28+00:00",
+    "original_hash": "69612457ca568c610c3becfcf72005d832f6fd53f422f9c419c3d935cb54081b",
+    "translation_date": "2026-12-21T01:24:56+00:00",
     "source_file": "03-GettingStarted/10-advanced/code/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/10-advanced/code/typescript/README.md": {
-    "original_hash": "b4662e0a75e645f3eeb4e69e5ba905f4",
-    "translation_date": "2025-11-18T19:18:41+00:00",
+    "original_hash": "08649c3a88d6cf6f916e069c2f92cbc0ad4704a84a35f5690dc3de3a2416166c",
+    "translation_date": "2026-12-21T01:24:44+00:00",
     "source_file": "03-GettingStarted/10-advanced/code/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/README.md": {
-    "original_hash": "c825ff27bdc809f37e7ba3b9535ecc09",
-    "translation_date": "2026-09-11T16:59:32+00:00",
+    "original_hash": "76791fafcb648c5edbca10cbe8a947565ca07372e6e65254b2b06702c007ff27",
+    "translation_date": "2026-12-21T01:22:25+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/code/README.md": {
-    "original_hash": "c2cdd08d4e120558270e3f534841fab8",
-    "translation_date": "2025-11-18T19:20:39+00:00",
+    "original_hash": "02064ac5ddfd337cf68f1509fbac204364aecf6f61a2b04ec08d819454936111",
+    "translation_date": "2026-12-21T01:28:21+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/code/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/code/basic/python/README.md": {
-    "original_hash": "3f68294760a11dd3fdd175bd7f904a92",
-    "translation_date": "2025-11-18T19:20:55+00:00",
+    "original_hash": "ec13df41bb8bf911bd08a5e0fccd62a57559b692478d7b631d985be6f8a76e9b",
+    "translation_date": "2026-12-21T01:29:29+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/code/basic/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/code/basic/typescript/README.md": {
-    "original_hash": "67cc24a3a2d1cdd7d395ed5e67be8557",
-    "translation_date": "2025-11-18T19:21:08+00:00",
+    "original_hash": "ff45ac41486b606123ab29e36d04c21b9f08a8d44e54e08f9c03bd26730bff32",
+    "translation_date": "2026-12-21T01:29:10+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/code/basic/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/code/jwt-lab/python/README.md": {
-    "original_hash": "cc12267d65091b22e39026fccfcaa22b",
-    "translation_date": "2025-11-18T19:21:21+00:00",
+    "original_hash": "a19c2df31551e08084f725b313f315194aadf6f9c010c666e13111e4adecc450",
+    "translation_date": "2026-12-21T01:28:59+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/code/jwt-lab/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/code/jwt-lab/typescript/README.md": {
-    "original_hash": "0f756f0d5b712847bd7d21b5e45c4166",
-    "translation_date": "2025-11-18T19:21:33+00:00",
+    "original_hash": "b28431dbfce4b6733dec307ff80a5ce4cd8e818603919d9a7923d1f77da8a7ed",
+    "translation_date": "2026-12-21T01:28:51+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/code/jwt-lab/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/solution/README.md": {
-    "original_hash": "d6d1fa9e4295d1dff64bed2da94039a0",
-    "translation_date": "2025-11-18T19:19:52+00:00",
+    "original_hash": "3f4e27d504675653acc8df8ea3e35aaaef29a67133875e3ecd3ff6231c855611",
+    "translation_date": "2026-12-21T01:28:17+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/solution/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/solution/python/README.md": {
-    "original_hash": "fd28e690667b8ad84bb153cb025cfd73",
-    "translation_date": "2025-11-18T19:20:06+00:00",
+    "original_hash": "c15c3943180ad9948efcd7354eb5a24bb8f8ffb9eca58dd72492c1407e54f57a",
+    "translation_date": "2026-12-21T01:28:44+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/solution/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/11-simple-auth/solution/typescript/README.md": {
-    "original_hash": "3880d89fa60abc699e1a17a82ae514ef",
-    "translation_date": "2025-11-18T19:20:23+00:00",
+    "original_hash": "60326d8cb1515534b9dfe7760c7eab1070f4d123b81a5fe9e4b64ffb82c19724",
+    "translation_date": "2026-12-21T01:28:32+00:00",
     "source_file": "03-GettingStarted/11-simple-auth/solution/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/12-mcp-hosts/README.md": {
-    "original_hash": "7014c7f128a1666a93e0f2898f06b740",
-    "translation_date": "2026-09-11T16:54:39+00:00",
+    "original_hash": "80db154413423237a51a330a4b54de16a3f544c965ff694d7c116f93e9ca378c",
+    "translation_date": "2026-12-21T02:43:35+00:00",
     "source_file": "03-GettingStarted/12-mcp-hosts/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/13-mcp-inspector/README.md": {
-    "original_hash": "f6a0838c5909e61c48c286a2c7e7681c",
-    "translation_date": "2026-09-11T16:43:23+00:00",
+    "original_hash": "d4628d9a0e1fd224757d5510eb5a7c03f6599a176262d0533fe851caecffa92d",
+    "translation_date": "2026-12-21T01:21:07+00:00",
     "source_file": "03-GettingStarted/13-mcp-inspector/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/14-sampling/README.md": {
-    "original_hash": "8f003be683ff0caa7d5b079e2906801f",
-    "translation_date": "2026-09-11T17:00:08+00:00",
+    "original_hash": "8275aab12527c30a7b495d6b0ccda3b771a26db051dcd859aebae0c0c5e10339",
+    "translation_date": "2026-12-21T01:20:19+00:00",
     "source_file": "03-GettingStarted/14-sampling/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/15-mcp-apps/README.md": {
-    "original_hash": "1cffea8068711496c655e78a8ef6be27",
-    "translation_date": "2026-04-11T19:52:53+00:00",
+    "original_hash": "f9be29f5061846e5c787c99c24e1aa8e94104f6877878459b4a9c4fd01b313c4",
+    "translation_date": "2026-12-21T01:23:20+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/15-mcp-apps/assignment/README.md": {
-    "original_hash": "a43163957900ba6256f2d8239397506e",
-    "translation_date": "2026-03-03T21:31:01+00:00",
+    "original_hash": "b2faf0a899404f108af757233be39cce94060ce27b77f43e6346fdd63ac1cc31",
+    "translation_date": "2026-12-21T01:30:36+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assignment/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/15-mcp-apps/assignment/typescript/README.md": {
-    "original_hash": "9822fdcfb5f29d8ab39f73c9b6706eef",
-    "translation_date": "2026-03-03T21:32:43+00:00",
+    "original_hash": "80a3f16e2540858f8e9ce6115f5f9cc20a077b34b163dd4bb1fcf224ea493f0e",
+    "translation_date": "2026-12-21T01:31:04+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/assignment/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/15-mcp-apps/code/README.md": {
-    "original_hash": "dc5a940dc7cc9b977a72d53f5ca0d7d1",
-    "translation_date": "2026-03-03T21:30:44+00:00",
+    "original_hash": "11478004c473733f06b7ec6a0d22d3983a67ed96cb02720150aafed9b33d87e9",
+    "translation_date": "2026-12-21T01:30:30+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/code/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/15-mcp-apps/code/typescript/README.md": {
-    "original_hash": "b1ceeae9c52e0455f1b8751d966ed36f",
-    "translation_date": "2026-03-03T21:32:24+00:00",
+    "original_hash": "23a08424eff49bb9256cf1640ca5d9820115919093e77c88ed22763063cb9558",
+    "translation_date": "2026-12-21T01:30:52+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/code/typescript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/README.md": {
-    "original_hash": "421d499abf7928d97873e3f27956cb46",
-    "translation_date": "2026-03-03T21:31:36+00:00",
+    "original_hash": "177aa3382f60c88e6c2dd8daddcc8a8d74b989bc72b698e01cf2f7df20e74825",
+    "translation_date": "2026-12-21T01:31:19+00:00",
     "source_file": "03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host/README.md",
     "language_code": "pcm"
   },
+  "03-GettingStarted/16-foundry-toolbox/README.md": {
+    "original_hash": "5585eee25405f0e5dadfb7a404c2af161acf52e75bd62bd398b0c96727db33d0",
+    "translation_date": "2026-12-21T02:36:28+00:00",
+    "source_file": "03-GettingStarted/16-foundry-toolbox/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/17-stateless-core/README.md": {
+    "original_hash": "f46a9d11ef2a6be34d3e1e2202e5b2195e07a8a678a608443518820cadbb1bad",
+    "translation_date": "2026-12-21T02:50:15+00:00",
+    "source_file": "03-GettingStarted/17-stateless-core/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/17-stateless-core/solution/dotnet/README.md": {
+    "original_hash": "4455bb7dd2c74f04f03070a253ace35cbd51a10ab4c4424142a0ca9c142af098",
+    "translation_date": "2026-12-21T03:15:49+00:00",
+    "source_file": "03-GettingStarted/17-stateless-core/solution/dotnet/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/17-stateless-core/solution/java/README.md": {
+    "original_hash": "c5f7dcdca416276e301c83a167db9a1c0e8627d2fa6004b155fcf21cdc313df3",
+    "translation_date": "2026-12-21T03:16:49+00:00",
+    "source_file": "03-GettingStarted/17-stateless-core/solution/java/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/17-stateless-core/solution/python/README.md": {
+    "original_hash": "6930c6dccdade7d1a1656b8b7749d3851943ced6a5183702b892e1617324bd40",
+    "translation_date": "2026-12-21T03:18:24+00:00",
+    "source_file": "03-GettingStarted/17-stateless-core/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/17-stateless-core/solution/rust/README.md": {
+    "original_hash": "82204a7f0fa6d37646006632e01c4089dfcbc8ca19fefd38aa8a3b6d4e03aca4",
+    "translation_date": "2026-12-21T03:15:19+00:00",
+    "source_file": "03-GettingStarted/17-stateless-core/solution/rust/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/17-stateless-core/solution/typescript/README.md": {
+    "original_hash": "2e1585c55222cb21dcd2f81656c4a421628287be1e8beff7d0f9def425da65ba",
+    "translation_date": "2026-12-21T03:17:39+00:00",
+    "source_file": "03-GettingStarted/17-stateless-core/solution/typescript/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/18-multi-round-trip/README.md": {
+    "original_hash": "dd40f8a179ae6d49488c17ecb45fd6e96c73649d7b9ddd2dcc45eb0a6e7689db",
+    "translation_date": "2026-12-21T02:39:55+00:00",
+    "source_file": "03-GettingStarted/18-multi-round-trip/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/18-multi-round-trip/solution/dotnet/README.md": {
+    "original_hash": "78fc3350eff98c903e58a897b75b00deb6d82906d6d3d0d868a4354e3b27af68",
+    "translation_date": "2026-12-21T02:52:07+00:00",
+    "source_file": "03-GettingStarted/18-multi-round-trip/solution/dotnet/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/18-multi-round-trip/solution/java/README.md": {
+    "original_hash": "54523162dfe9a6705b3ba3d226a5bcae4b215942ef326ea31c8efbe44e92a49c",
+    "translation_date": "2026-12-21T02:53:17+00:00",
+    "source_file": "03-GettingStarted/18-multi-round-trip/solution/java/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/18-multi-round-trip/solution/python/README.md": {
+    "original_hash": "73f9f5f4e9320de4af5182f380e71eb8ad623363b00f65936bdca7276ddff378",
+    "translation_date": "2026-12-21T02:54:44+00:00",
+    "source_file": "03-GettingStarted/18-multi-round-trip/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/18-multi-round-trip/solution/typescript/README.md": {
+    "original_hash": "e27701342fa6e8a30e4ebe55fa71beb1221f1deb148f90c4e6662ca4ddaea54f",
+    "translation_date": "2026-12-21T02:54:08+00:00",
+    "source_file": "03-GettingStarted/18-multi-round-trip/solution/typescript/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/19-subscriptions/README.md": {
+    "original_hash": "272682603908c5366ae7be579da0298faa27d1d3ecd448a3b8bcf47fed015c16",
+    "translation_date": "2026-12-21T02:42:21+00:00",
+    "source_file": "03-GettingStarted/19-subscriptions/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/19-subscriptions/solution/python/README.md": {
+    "original_hash": "9290f28eb2885e740478635b37bde3ed66e9978121f0a0ea02a147a1583a92dc",
+    "translation_date": "2026-12-21T02:55:30+00:00",
+    "source_file": "03-GettingStarted/19-subscriptions/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/README.md": {
+    "original_hash": "7ec9620cc559f6f11d276c6cf599d16a74a5cb3f844826d22b09a2886d49494c",
+    "translation_date": "2026-12-21T02:47:36+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md": {
+    "original_hash": "9826f4a0f01f309bad1cce5baab0d12c0805ec65002f94ef550e2f5bbfca4637",
+    "translation_date": "2026-12-21T02:49:17+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/capability-matrix.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/cards/csharp.md": {
+    "original_hash": "bc12cd8154fefd32444a0f1d0efba4418f59b84d26bf0eebb2daa46c1c2475a7",
+    "translation_date": "2026-12-21T03:00:24+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/cards/csharp.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/cards/java.md": {
+    "original_hash": "75bf03f4db29c173b762726da094c8dd21aa9a41b5dbf9bd2561414740301819",
+    "translation_date": "2026-12-21T02:59:13+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/cards/java.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/cards/python.md": {
+    "original_hash": "5929458bd3ff89320030085bf7c4d640cb354d17cb986d2984f4e6077025a83c",
+    "translation_date": "2026-12-21T03:01:56+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/cards/python.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/cards/reference-go-ruby.md": {
+    "original_hash": "cf91c86408f8eae8ac8aa43b8367e32e8c44d8fff27f36feb6ca4200a4402312",
+    "translation_date": "2026-12-21T02:56:24+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/cards/reference-go-ruby.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/cards/rust.md": {
+    "original_hash": "426a9569e7ae05c9e526b8ccee78f3327b73f37d07348974c6e20bbc50de424d",
+    "translation_date": "2026-12-21T03:04:00+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/cards/rust.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/cards/typescript.md": {
+    "original_hash": "35bfc4d68153b81aa78203f890485babe2614ee5e1c002f5596b3b98d05bd5d1",
+    "translation_date": "2026-12-21T02:58:25+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/cards/typescript.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md": {
+    "original_hash": "c8723e6a6401645b5283b7a04a0bbf7bad2cfdbb3ccea2806a2cc0d81b205819",
+    "translation_date": "2026-12-21T03:05:01+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/remote-observations/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/solution/csharp/README.md": {
+    "original_hash": "db718af27fb9f1a606f8b8e1c3212b700cf7bd0e8d014136ce94abcac14cada4",
+    "translation_date": "2026-12-21T03:08:46+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/solution/csharp/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/solution/java/README.md": {
+    "original_hash": "caf13ecef3d53c696f3af73032e328c4f4bcce45060b4493f665707d7c10bcca",
+    "translation_date": "2026-12-21T03:10:52+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/solution/java/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/solution/python/README.md": {
+    "original_hash": "3a60e53c35eba84840c65778d51bf82f13dfdff51c5ec9d80b0b19a42b4f1c9e",
+    "translation_date": "2026-12-21T03:14:06+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/solution/rust/README.md": {
+    "original_hash": "051faaa2aeb40be6ffb7db281c39c077d22787b669be1f7f159adabffdefeb01",
+    "translation_date": "2026-12-21T03:06:37+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/solution/rust/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/20-migrate-legacy-peer/solution/typescript/README.md": {
+    "original_hash": "0d96aabce3cf90c60d93cfe9391132120152289e54b74827ce13fafe34014f6c",
+    "translation_date": "2026-12-21T03:13:11+00:00",
+    "source_file": "03-GettingStarted/20-migrate-legacy-peer/solution/typescript/README.md",
+    "language_code": "pcm"
+  },
   "03-GettingStarted/README.md": {
-    "original_hash": "9851d76164f8a268b18edf6e59834522",
-    "translation_date": "2026-09-11T16:24:04+00:00",
+    "original_hash": "9cca55acc7c7b938c7b6833803348f5c97c41140d70a4ca684fef407e7ed94ea",
+    "translation_date": "2026-12-21T01:08:51+00:00",
     "source_file": "03-GettingStarted/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/samples/csharp/README.md": {
-    "original_hash": "882aae00f1d3f007e20d03b883f44afa",
-    "translation_date": "2025-11-18T19:05:05+00:00",
+    "original_hash": "638c993f8424f1f6d062fd3119c801594998aef511ae032cb1b1b627bce35921",
+    "translation_date": "2026-12-21T01:33:21+00:00",
     "source_file": "03-GettingStarted/samples/csharp/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/samples/java/calculator/README.md": {
-    "original_hash": "614f16e7ab9d4a7656248150369715ca",
-    "translation_date": "2026-09-11T17:01:19+00:00",
+    "original_hash": "6906abf7692029f72302a1fbde12d0494236225d928aaf5f77bd9e43858be087",
+    "translation_date": "2026-12-21T01:34:11+00:00",
     "source_file": "03-GettingStarted/samples/java/calculator/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/samples/javascript/README.md": {
-    "original_hash": "0f27f8c14853621d982185e6bbdd1dc6",
-    "translation_date": "2025-11-18T19:03:31+00:00",
+    "original_hash": "3ae5542e827ff84fdbb69a2658249b5d9b2df80103b95e79da48c1f5fe16d1f3",
+    "translation_date": "2026-12-21T01:33:02+00:00",
     "source_file": "03-GettingStarted/samples/javascript/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/samples/python/README.md": {
-    "original_hash": "3a5754207a68ad8272820d1a1a353fde",
-    "translation_date": "2026-09-09T23:27:34+00:00",
+    "original_hash": "0ab492f333f5092ddb2c5df8f8c9f931bf212c288a1c3f943b44ba6b67e381bd",
+    "translation_date": "2026-12-21T01:33:53+00:00",
     "source_file": "03-GettingStarted/samples/python/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/samples/rust/README.md": {
-    "original_hash": "5ffc7f32ed12664b640175f27f0a997a",
-    "translation_date": "2025-11-18T19:03:46+00:00",
+    "original_hash": "5f2e8b4efad7033d49641b109555bcbc99cd4f7f1e9dd213316f29a704c8f769",
+    "translation_date": "2026-12-21T01:32:53+00:00",
     "source_file": "03-GettingStarted/samples/rust/README.md",
     "language_code": "pcm"
   },
   "03-GettingStarted/samples/typescript/README.md": {
-    "original_hash": "d1fd6d5079bee9fe4f6ed9cfd8031d98",
-    "translation_date": "2025-11-18T19:04:43+00:00",
+    "original_hash": "86ecf5a06c4c4533cac80512c42f9fdb5b7d13cea618d55d5de52c26ee0215d2",
+    "translation_date": "2026-12-21T01:33:36+00:00",
     "source_file": "03-GettingStarted/samples/typescript/README.md",
     "language_code": "pcm"
   },
+  "03-GettingStarted/tests/dotnet/README.md": {
+    "original_hash": "5e7fd4e7985a06443a6d2eb3aacd021fa76405716e1d729776db0b291e71f467",
+    "translation_date": "2026-12-21T03:20:46+00:00",
+    "source_file": "03-GettingStarted/tests/dotnet/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/tests/javascript/README.md": {
+    "original_hash": "8bcb83e8a68b194369fdfd4c3e0093ed2beac2cf35eddd42e5ceb86ea6e92a98",
+    "translation_date": "2026-12-21T03:19:16+00:00",
+    "source_file": "03-GettingStarted/tests/javascript/README.md",
+    "language_code": "pcm"
+  },
+  "03-GettingStarted/tests/python/README.md": {
+    "original_hash": "c48e3bd2fbf7774eed84faadfa9652adc374c937841399eda5dfafce07d46877",
+    "translation_date": "2026-12-21T03:22:01+00:00",
+    "source_file": "03-GettingStarted/tests/python/README.md",
+    "language_code": "pcm"
+  },
   "04-PracticalImplementation/README.md": {
-    "original_hash": "00e1cf10f46ac12298ef6191cb2e43f2",
-    "translation_date": "2026-09-11T16:25:54+00:00",
+    "original_hash": "5ba200aae55d542682d955633b1a9400155fdc390b6d9607194df666c2941975",
+    "translation_date": "2026-12-21T01:08:37+00:00",
     "source_file": "04-PracticalImplementation/README.md",
     "language_code": "pcm"
   },
+  "04-PracticalImplementation/caching/README.md": {
+    "original_hash": "874b1503622cd0d3179d8fd4388a7d4fe6b88ab9cfd8814a2609a33b7396de9d",
+    "translation_date": "2026-12-21T02:33:26+00:00",
+    "source_file": "04-PracticalImplementation/caching/README.md",
+    "language_code": "pcm"
+  },
+  "04-PracticalImplementation/caching/typescript/README.md": {
+    "original_hash": "1c8334883df6ad38e22cdf437105db106963fe8309273b62002d0428b9950199",
+    "translation_date": "2026-12-21T02:34:24+00:00",
+    "source_file": "04-PracticalImplementation/caching/typescript/README.md",
+    "language_code": "pcm"
+  },
   "04-PracticalImplementation/pagination/README.md": {
-    "original_hash": "c0b7759069d12937573467b5ec6d0511",
-    "translation_date": "2026-09-11T17:02:33+00:00",
+    "original_hash": "9c900ad2756109ed3c822af9aa6598849000e8ffcdc73c57e3499df6f043a8b5",
+    "translation_date": "2026-12-21T01:17:02+00:00",
     "source_file": "04-PracticalImplementation/pagination/README.md",
     "language_code": "pcm"
   },
   "04-PracticalImplementation/samples/csharp/README.md": {
-    "original_hash": "6cddd296fe965d6b941fc77950679238",
-    "translation_date": "2026-09-09T23:27:48+00:00",
+    "original_hash": "4696333eabf45afe0262ae41ce8cd067b04ee656e2b67908e201326c6e5f2892",
+    "translation_date": "2026-12-21T01:17:33+00:00",
     "source_file": "04-PracticalImplementation/samples/csharp/README.md",
     "language_code": "pcm"
   },
   "04-PracticalImplementation/samples/java/containerapp/README.md": {
-    "original_hash": "e5ea5e7582f70008ea9bec3b3820f20a",
-    "translation_date": "2025-11-18T20:03:24+00:00",
+    "original_hash": "293d9f36ffa7f0d6b157915fb02c152843a7ad736145df5d1e2927f2bc7dd070",
+    "translation_date": "2026-12-21T01:18:27+00:00",
     "source_file": "04-PracticalImplementation/samples/java/containerapp/README.md",
     "language_code": "pcm"
   },
   "04-PracticalImplementation/samples/java/containerapp/src/main/resources/static/images/sequence-diagram.md": {
-    "original_hash": "0eaf9f1f29c86311674013505e9202f3",
-    "translation_date": "2025-11-18T20:03:50+00:00",
+    "original_hash": "765e533a4ede8638d0b3c49935af62aa4eee2d8739bba1ddb39c1297b72cc685",
+    "translation_date": "2026-12-21T01:18:27+00:00",
     "source_file": "04-PracticalImplementation/samples/java/containerapp/src/main/resources/static/images/sequence-diagram.md",
     "language_code": "pcm"
   },
   "04-PracticalImplementation/samples/javascript/README.md": {
-    "original_hash": "8f12fc94cee9ed16a5eddf9f51fba755",
-    "translation_date": "2025-11-18T20:02:55+00:00",
+    "original_hash": "fcf04112f5f6715d2fa1b3caf767e1f4aaac5e19b46b77527d86939c673796e7",
+    "translation_date": "2026-12-21T01:17:14+00:00",
     "source_file": "04-PracticalImplementation/samples/javascript/README.md",
     "language_code": "pcm"
   },
   "04-PracticalImplementation/samples/python/README.md": {
-    "original_hash": "706b9b075dc484b73a053e6e9c709b4b",
-    "translation_date": "2025-11-18T20:02:35+00:00",
+    "original_hash": "e415d33900da2e99c5c8befc4ca0c2a8f572b52fe446661d2eb0e972e164790c",
+    "translation_date": "2026-12-21T01:18:06+00:00",
     "source_file": "04-PracticalImplementation/samples/python/README.md",
     "language_code": "pcm"
   },
   "04-PracticalImplementation/samples/typescript/README.md": {
-    "original_hash": "f7a8ffd07682d554929968dfc6ae2ecb",
-    "translation_date": "2025-11-18T20:04:03+00:00",
+    "original_hash": "81f71f74c91099e4a7ae502910b084b7061b820372839c554d5ac71fb3056f98",
+    "translation_date": "2026-12-21T01:17:47+00:00",
     "source_file": "04-PracticalImplementation/samples/typescript/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/README.md": {
-    "original_hash": "cc3231d2489c7ad5266e26ad9ad90eec",
-    "translation_date": "2026-09-11T16:33:57+00:00",
+    "original_hash": "1f3ef22a894da08e63c0a4732032cb60a5cc2d44d11195b36a55c24d22b1bcd9",
+    "translation_date": "2026-12-21T01:16:13+00:00",
     "source_file": "05-AdvancedTopics/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-adversarial-agents/README.md": {
-    "original_hash": "99f63ae76f32e5943c8f00fdfb157940",
-    "translation_date": "2026-04-12T12:23:08+00:00",
+    "original_hash": "3b944315c91e8ee002fc272b9b010dd7bbef1de023e9a50acff13cb9751c6c92",
+    "translation_date": "2026-12-21T01:46:50+00:00",
     "source_file": "05-AdvancedTopics/mcp-adversarial-agents/README.md",
     "language_code": "pcm"
   },
+  "05-AdvancedTopics/mcp-beta-extensions/README.md": {
+    "original_hash": "3debae443b9abaf8f0a5a84012613af1adaf1039452518dcbf135dfb0df032ca",
+    "translation_date": "2026-12-21T03:49:51+00:00",
+    "source_file": "05-AdvancedTopics/mcp-beta-extensions/README.md",
+    "language_code": "pcm"
+  },
   "05-AdvancedTopics/mcp-contextengineering/README.md": {
-    "original_hash": "fd169ca3071b81b5ee282e194bc823df",
-    "translation_date": "2025-11-18T19:35:21+00:00",
+    "original_hash": "1fdf76083e2bc7f954d58f5992174ade962005ff9fec88ee56252bfcb3f02251",
+    "translation_date": "2026-12-21T01:42:28+00:00",
     "source_file": "05-AdvancedTopics/mcp-contextengineering/README.md",
     "language_code": "pcm"
   },
+  "05-AdvancedTopics/mcp-enterprise-auth/README.md": {
+    "original_hash": "2eed64cd91fec47dd30c49e886b2d1c0d68ac7a2e91865226fb17a1c053b462e",
+    "translation_date": "2026-12-21T03:41:35+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/solution/python/README.md": {
+    "original_hash": "73d601d3d49bd70676662b30ab2daf000e1b648f682adf0cb685d3395d9b7d30",
+    "translation_date": "2026-12-21T04:01:53+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/solution/typescript/README.md": {
+    "original_hash": "e2e73a4ec91334512e360830a6b8c211df920b96e56d36c8ce0527f4b3d9bd80",
+    "translation_date": "2026-12-21T04:01:03+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/solution/typescript/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/01-user-delegation.md": {
+    "original_hash": "e03ca36fb2a044d6cc6e86ccb6db4c2cf1274390d130effba2f8aa528e1fc0ae",
+    "translation_date": "2026-12-21T03:59:21+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/01-user-delegation.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/02-client-credentials.md": {
+    "original_hash": "8c8c15e726ca358db292027575b57dec639a7a711b0eba35ac1c565550f27877",
+    "translation_date": "2026-12-21T03:57:00+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/02-client-credentials.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/03-enterprise-managed-authorization.md": {
+    "original_hash": "9cefb1738e106d2fa204076b9f12fde1a025ee6e3f9413b8c085a0b4727f8836",
+    "translation_date": "2026-12-21T03:57:27+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/03-enterprise-managed-authorization.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/04-extension-not-advertised.md": {
+    "original_hash": "d757eac9354f76b31c0f524248416de234f6ec989407869520a051198863c697",
+    "translation_date": "2026-12-21T03:58:44+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/04-extension-not-advertised.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/05-pathful-issuer-discovery.md": {
+    "original_hash": "91fc6753daff8d5b6b233c022490ad4d810cccd9dea4c1b9264f75f8f0ae4ee1",
+    "translation_date": "2026-12-21T03:59:55+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/05-pathful-issuer-discovery.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/06-refresh-token-declined.md": {
+    "original_hash": "5091162ee7c85aed11bf1b7b64bcdec15e5e054cd691e743bac7914106938eb4",
+    "translation_date": "2026-12-21T04:00:26+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/06-refresh-token-declined.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-enterprise-auth/transcripts/07-client-registration.md": {
+    "original_hash": "ffa42f3e26aca46d3316915485fbfd220e0584d4abee8c2e3d0aedcf0ce9bf3d",
+    "translation_date": "2026-12-21T03:58:11+00:00",
+    "source_file": "05-AdvancedTopics/mcp-enterprise-auth/transcripts/07-client-registration.md",
+    "language_code": "pcm"
+  },
   "05-AdvancedTopics/mcp-foundry-agent-integration/README.md": {
-    "original_hash": "92806c5aaacfaac42c6d3486c92019f3",
-    "translation_date": "2026-09-11T17:13:09+00:00",
+    "original_hash": "f269db40d0427d9eda4a88e1c84719c4ab006cb36c66d735c3ea362a5c17bc02",
+    "translation_date": "2026-12-21T01:47:05+00:00",
     "source_file": "05-AdvancedTopics/mcp-foundry-agent-integration/README.md",
     "language_code": "pcm"
   },
+  "05-AdvancedTopics/mcp-foundry-agent-integration/mcp_support_local.ipynb": {
+    "original_hash": "b77aea862e4f5eff7ea2e0f1301fd8bea0ec913f298f92fe684dea9b46e619f7",
+    "translation_date": "2026-12-21T04:07:16+00:00",
+    "source_file": "05-AdvancedTopics/mcp-foundry-agent-integration/mcp_support_local.ipynb",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-foundry-agent-integration/mcp_support_python.ipynb": {
+    "original_hash": "7cdba1367c786f80aac89f4b8cac7a3b43827441666095a0f7798a9b9af3b9ad",
+    "translation_date": "2026-12-21T04:07:39+00:00",
+    "source_file": "05-AdvancedTopics/mcp-foundry-agent-integration/mcp_support_python.ipynb",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-foundry-toolbox/README.md": {
+    "original_hash": "e40e03aafc985626e8f8783f3761e4469286ee9f97fd45ebd4fd3a7d77303dbd",
+    "translation_date": "2026-12-21T03:44:03+00:00",
+    "source_file": "05-AdvancedTopics/mcp-foundry-toolbox/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/README.md": {
+    "original_hash": "7eb22984e8de48d8883190d887b38fb0bb6d9a89cb69f528fd5485ddb3e3f2d9",
+    "translation_date": "2026-12-21T04:02:48+00:00",
+    "source_file": "05-AdvancedTopics/mcp-foundry-toolbox/dotnet/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-foundry-toolbox/python/README.md": {
+    "original_hash": "64b40bb089f93811a87a2a2456661b6eee49ac95b81528dacf1ac172e50ba401",
+    "translation_date": "2026-12-21T04:03:45+00:00",
+    "source_file": "05-AdvancedTopics/mcp-foundry-toolbox/python/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-gateway-policy/README.md": {
+    "original_hash": "836e3ee306b85e071d2cf292fd5274fa0b564c6f2b11eb39484000484803fc04",
+    "translation_date": "2026-12-21T03:56:17+00:00",
+    "source_file": "05-AdvancedTopics/mcp-gateway-policy/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-gateway-policy/solution/python/README.md": {
+    "original_hash": "95e6f370938a98f5c2e2da1354b5235c0c8c3d49fd7f6842b757ebc0e2a5359a",
+    "translation_date": "2026-12-21T04:06:57+00:00",
+    "source_file": "05-AdvancedTopics/mcp-gateway-policy/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-gateway-policy/solution/typescript/README.md": {
+    "original_hash": "6a5ead2e18d683bb2d53572ffaf6a46a56d267ab52775a03cbf246fca2ebd8fe",
+    "translation_date": "2026-12-21T04:05:57+00:00",
+    "source_file": "05-AdvancedTopics/mcp-gateway-policy/solution/typescript/README.md",
+    "language_code": "pcm"
+  },
   "05-AdvancedTopics/mcp-integration/README.md": {
-    "original_hash": "b07c66d8f50819183c7db4443b333d2a",
-    "translation_date": "2026-06-16T22:38:24+00:00",
+    "original_hash": "198a0063103ce9f35d9171b0b55b1110d3d13d882baad33c469722fe42bcfabd",
+    "translation_date": "2026-12-21T01:42:58+00:00",
     "source_file": "05-AdvancedTopics/mcp-integration/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-multi-modality/README.md": {
-    "original_hash": "e1d142978227a4bfc468bb0accab62e2",
-    "translation_date": "2025-11-18T19:32:15+00:00",
+    "original_hash": "4b92a94d089cef18811af60ff5e842dbfc7d810400529c6d19582fec5d0c7bd5",
+    "translation_date": "2026-12-21T01:45:12+00:00",
     "source_file": "05-AdvancedTopics/mcp-multi-modality/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-oauth2-demo/README.md": {
-    "original_hash": "8bb289d7c97713a790a32b4dd2755c54",
-    "translation_date": "2026-09-11T17:11:00+00:00",
+    "original_hash": "1807432ee30592049f01b1eeffa3d674ecfde5770ff1965683f3a377bba29bc0",
+    "translation_date": "2026-12-21T01:44:23+00:00",
     "source_file": "05-AdvancedTopics/mcp-oauth2-demo/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md": {
-    "original_hash": "1b77250af96bbe9bef01048385129b0a",
-    "translation_date": "2026-09-11T17:11:54+00:00",
+    "original_hash": "f6f9b2dd37d407f10a2614d9ab5b6050164422dca1b9d180cd6ac4aa61c0dc7c",
+    "translation_date": "2026-12-21T01:44:45+00:00",
     "source_file": "05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-protocol-features/README.md": {
-    "original_hash": "fa33aa6ffff3c541dba19a694cfcce1b",
-    "translation_date": "2026-09-11T17:07:15+00:00",
+    "original_hash": "8221a0f711457eb1aeebfa9566340050bafdaa1f91a81dc4abf90639a304b3da",
+    "translation_date": "2026-12-21T01:46:33+00:00",
     "source_file": "05-AdvancedTopics/mcp-protocol-features/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-realtimesearch/README.md": {
-    "original_hash": "289add6d06cc3efb19ea2bc28d52932b",
-    "translation_date": "2026-09-11T17:09:03+00:00",
+    "original_hash": "0d52bbeee74e1af714c74ee5c2d3002bcaa7397da609bab074455cf4cdefd185",
+    "translation_date": "2026-12-21T01:44:04+00:00",
     "source_file": "05-AdvancedTopics/mcp-realtimesearch/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-realtimestreaming/README.md": {
-    "original_hash": "69cd9b8f7299c487d2b5fe11dee13574",
-    "translation_date": "2026-05-10T11:42:44+00:00",
+    "original_hash": "d37c1246cbc9cce720f5d0e18d4b8d494e82d2dbe60ef4da4b00359798ae1c42",
+    "translation_date": "2026-12-21T01:47:48+00:00",
     "source_file": "05-AdvancedTopics/mcp-realtimestreaming/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-root-contexts/README.md": {
-    "original_hash": "11c4d37d3f872ce3089ddc15ff750531",
-    "translation_date": "2026-09-11T17:12:34+00:00",
+    "original_hash": "ac153d3085d9ae7b4a79112befbd4b7dbf88863684f72dcf0d038d732cfab119",
+    "translation_date": "2026-12-21T01:43:34+00:00",
     "source_file": "05-AdvancedTopics/mcp-root-contexts/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-routing/README.md": {
-    "original_hash": "2f1b473818b5a6cc9a9bbf777fffa6d4",
-    "translation_date": "2025-11-18T19:37:04+00:00",
+    "original_hash": "0ab7570d6db305336a45d501211a38cef9eae463ff5cf8326eb141144d730259",
+    "translation_date": "2026-12-21T01:42:44+00:00",
     "source_file": "05-AdvancedTopics/mcp-routing/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-sampling/README.md": {
-    "original_hash": "5c9c29ae8b7445966662ce1df62c4fdf",
-    "translation_date": "2026-09-11T17:04:17+00:00",
+    "original_hash": "a790143bf26f9da220a4944913caf436092eb18233cdb8fbce3620fd4ba935e0",
+    "translation_date": "2026-12-21T01:43:52+00:00",
     "source_file": "05-AdvancedTopics/mcp-sampling/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-scaling/README.md": {
-    "original_hash": "7b4d8d17fc1f501468cce40c3651aed1",
-    "translation_date": "2025-11-18T19:29:06+00:00",
+    "original_hash": "be10af668634e53e15d61a2fe14b6437d9cf693672531cfb98cd06adea6b981f",
+    "translation_date": "2026-12-21T01:45:49+00:00",
     "source_file": "05-AdvancedTopics/mcp-scaling/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-security-entra/README.md": {
-    "original_hash": "9023e718dc186663709fa9bb0d1d9326",
-    "translation_date": "2026-09-11T17:05:27+00:00",
+    "original_hash": "da7339901b899776de603e857c4e226d52e6985c7fca089ba2e539c4c6a0d40a",
+    "translation_date": "2026-12-21T01:45:30+00:00",
     "source_file": "05-AdvancedTopics/mcp-security-entra/README.md",
     "language_code": "pcm"
   },
   "05-AdvancedTopics/mcp-security/README.md": {
-    "original_hash": "ec155356c76f2e8da4446ea16cf67a3f",
-    "translation_date": "2026-09-11T17:10:10+00:00",
+    "original_hash": "3b8238ebf60847ebc9eb1e31614512cb7e86c6adc6bcd5d1c80be404d9499fb0",
+    "translation_date": "2026-12-21T01:46:12+00:00",
     "source_file": "05-AdvancedTopics/mcp-security/README.md",
     "language_code": "pcm"
   },
+  "05-AdvancedTopics/mcp-tasks/README.md": {
+    "original_hash": "415ac380489fcc8bc8bc8aa23543d1c1c268d0f6fc4edc8682bc81dc058e0f60",
+    "translation_date": "2026-12-21T03:48:50+00:00",
+    "source_file": "05-AdvancedTopics/mcp-tasks/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-tasks/solution/csharp/README.md": {
+    "original_hash": "23719a72cc51c263dcc121bdfb0fbd1ad27662d83cc8e3e3dc13c5d6602ed4a2",
+    "translation_date": "2026-12-21T04:04:34+00:00",
+    "source_file": "05-AdvancedTopics/mcp-tasks/solution/csharp/README.md",
+    "language_code": "pcm"
+  },
+  "05-AdvancedTopics/mcp-tasks/solution/python/README.md": {
+    "original_hash": "f2edc8decc588b4d24a8f1b22684c113b3f93e8605925e295022bad43c62466f",
+    "translation_date": "2026-12-21T04:05:11+00:00",
+    "source_file": "05-AdvancedTopics/mcp-tasks/solution/python/README.md",
+    "language_code": "pcm"
+  },
   "05-AdvancedTopics/mcp-transport/README.md": {
-    "original_hash": "89789a3c1c4ed2011859b46e3ec0c5f2",
-    "translation_date": "2026-09-11T17:06:13+00:00",
+    "original_hash": "2114018d1d44a0c7430d1d498cad66b23197d0120c2b0d297b2d3456107c1976",
+    "translation_date": "2026-12-21T01:43:15+00:00",
     "source_file": "05-AdvancedTopics/mcp-transport/README.md",
     "language_code": "pcm"
   },
+  "05-AdvancedTopics/samples/README.md": {
+    "original_hash": "3b339aa495974005f815ac90e98b0119d4c2c64640b4e0d58866c257e681696c",
+    "translation_date": "2026-12-21T03:50:28+00:00",
+    "source_file": "05-AdvancedTopics/samples/README.md",
+    "language_code": "pcm"
+  },
   "05-AdvancedTopics/web-search-mcp/README.md": {
-    "original_hash": "151265c9a2124d7c53e04d16ee3fb73b",
-    "translation_date": "2025-11-18T19:29:59+00:00",
+    "original_hash": "e36de7ae1dc236238637cdbcdcead87b8efbb0b3c1a162d0198582fd36b70557",
+    "translation_date": "2026-12-21T01:45:01+00:00",
     "source_file": "05-AdvancedTopics/web-search-mcp/README.md",
     "language_code": "pcm"
   },
   "06-CommunityContributions/README.md": {
-    "original_hash": "7ceb83f3f9ef216c67962a02a093a0d2",
-    "translation_date": "2026-09-11T16:27:03+00:00",
+    "original_hash": "d92ee58a26b7283c019b229327df39d4cc5e4efc667d5c5e8f577857c830b37f",
+    "translation_date": "2026-12-21T01:08:07+00:00",
     "source_file": "06-CommunityContributions/README.md",
     "language_code": "pcm"
   },
+  "06-CommunityContributions/discover-vs-trust/README.md": {
+    "original_hash": "33b793209478a24517eb1e7a445e97a97445495f526e84b04c86d3ac64bad501",
+    "translation_date": "2026-12-21T02:27:14+00:00",
+    "source_file": "06-CommunityContributions/discover-vs-trust/README.md",
+    "language_code": "pcm"
+  },
+  "06-CommunityContributions/discover-vs-trust/extensions-comparison.md": {
+    "original_hash": "47fe009a9f0ae889985350b6a98aa7f9fe2ed36bdb737eb07f61cf52d2eac087",
+    "translation_date": "2026-12-21T02:28:34+00:00",
+    "source_file": "06-CommunityContributions/discover-vs-trust/extensions-comparison.md",
+    "language_code": "pcm"
+  },
+  "06-CommunityContributions/discover-vs-trust/solution/python/README.md": {
+    "original_hash": "a3151663659c4b1398e3babea5a251acae02c2a7c26d0a0dc88a8b64317b57bd",
+    "translation_date": "2026-12-21T02:30:52+00:00",
+    "source_file": "06-CommunityContributions/discover-vs-trust/solution/python/README.md",
+    "language_code": "pcm"
+  },
+  "06-CommunityContributions/samples/python/README.md": {
+    "original_hash": "9122bb8f512d5d0e3be6a94121d17af215f0c372bff004f0363498e1976c826e",
+    "translation_date": "2026-12-21T02:29:58+00:00",
+    "source_file": "06-CommunityContributions/samples/python/README.md",
+    "language_code": "pcm"
+  },
   "07-LessonsfromEarlyAdoption/README.md": {
-    "original_hash": "f5723a99e454123fc658c72f568e2d12",
-    "translation_date": "2026-09-11T16:33:26+00:00",
+    "original_hash": "d659b0d1db061da16ec75851b2885d7c254b3459eec8d02bccd631e2821bf3cf",
+    "translation_date": "2026-12-21T01:15:03+00:00",
     "source_file": "07-LessonsfromEarlyAdoption/README.md",
     "language_code": "pcm"
   },
+  "07-LessonsfromEarlyAdoption/VALIDATION.md": {
+    "original_hash": "4647eb9ff62976efee25bb9843de8a8c37e3342f93e145335eb5c9137de5b2a2",
+    "translation_date": "2026-12-21T02:24:36+00:00",
+    "source_file": "07-LessonsfromEarlyAdoption/VALIDATION.md",
+    "language_code": "pcm"
+  },
   "07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md": {
-    "original_hash": "6a98b49b0cde0040ab13aec5709f3a76",
-    "translation_date": "2026-09-09T23:25:31+00:00",
+    "original_hash": "829580417310571ca7ea99be81018a3371551b87a115e02e2c13c31fb07e6f6b",
+    "translation_date": "2026-12-21T01:15:26+00:00",
     "source_file": "07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md",
     "language_code": "pcm"
   },
+  "07-LessonsfromEarlyAdoption/samples/python/README.md": {
+    "original_hash": "d7570da2327a695575fd33b8ae724c8f60b55eaf8f5ed93300950c4e3394bd75",
+    "translation_date": "2026-12-21T03:30:54+00:00",
+    "source_file": "07-LessonsfromEarlyAdoption/samples/python/README.md",
+    "language_code": "pcm"
+  },
   "08-BestPractices/README.md": {
-    "original_hash": "8ba1781e6978308063cb698d13bcde43",
-    "translation_date": "2026-08-18T14:12:11+00:00",
+    "original_hash": "faad0e77fdb0db467b7d96706cd8c0c0cae0af15c6f02b7e20021614fc8fd46b",
+    "translation_date": "2026-12-21T01:11:34+00:00",
     "source_file": "08-BestPractices/README.md",
     "language_code": "pcm"
   },
   "08-BestPractices/reliability-sidecars/README.md": {
-    "original_hash": "6b8f1c4b9857b9e76d105f4bc6636b86",
-    "translation_date": "2026-08-18T14:27:55+00:00",
+    "original_hash": "d4ca3e6900d18b4f49d4582786c62f2be4688425f50b46f04b08a3fd3772aace",
+    "translation_date": "2026-12-21T01:36:13+00:00",
     "source_file": "08-BestPractices/reliability-sidecars/README.md",
     "language_code": "pcm"
   },
+  "08-BestPractices/tool-design/README.md": {
+    "original_hash": "31592566c91b04bce28298c5d004637a330d6915d4f15aebb3514c6353d9ac4d",
+    "translation_date": "2026-12-21T03:26:55+00:00",
+    "source_file": "08-BestPractices/tool-design/README.md",
+    "language_code": "pcm"
+  },
+  "08-BestPractices/tool-design/solution/python/README.md": {
+    "original_hash": "3d9fa589f94a5b536e15d95c72dadc7061b825e712e974a382b563cbe63ebf99",
+    "translation_date": "2026-12-21T03:27:48+00:00",
+    "source_file": "08-BestPractices/tool-design/solution/python/README.md",
+    "language_code": "pcm"
+  },
   "09-CaseStudy/README.md": {
-    "original_hash": "701e053b411650c0afcde985a2ef939d",
-    "translation_date": "2026-08-26T13:33:53+00:00",
+    "original_hash": "3481da0ea3dcb1e7eba1920cb686f6186412c67a0c0d4139ed71373b390935fe",
+    "translation_date": "2026-12-21T01:09:25+00:00",
     "source_file": "09-CaseStudy/README.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/UpdateADOItemsFromYT.md": {
-    "original_hash": "9f75ae7898161d39308fb1744a537ead",
-    "translation_date": "2026-02-09T00:52:26+00:00",
+    "original_hash": "64796352d68575230e6d59b5bccb758bb48ed8bb218441af2a3bedcf6f2fd08c",
+    "translation_date": "2026-12-21T01:10:13+00:00",
     "source_file": "09-CaseStudy/UpdateADOItemsFromYT.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/apimsample.md": {
-    "original_hash": "5d23989fd868710fb6826b22079568b4",
-    "translation_date": "2026-09-11T16:34:41+00:00",
+    "original_hash": "b0b1628789d085ee529ad911d091814270c276c54f68c74b969c6c211938e1ab",
+    "translation_date": "2026-12-21T01:09:43+00:00",
     "source_file": "09-CaseStudy/apimsample.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/docs-mcp/README.md": {
-    "original_hash": "398caee74c8ce870afc054426aa862ca",
-    "translation_date": "2026-02-09T01:01:00+00:00",
+    "original_hash": "c8141ab6fb0594706e3ffe93abfc589f328032059419dd984c656105971b6b0a",
+    "translation_date": "2026-12-21T01:34:48+00:00",
     "source_file": "09-CaseStudy/docs-mcp/README.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/docs-mcp/solution/README.md": {
-    "original_hash": "c8c1a74c74f6c2d42d511daf12d0b6c5",
-    "translation_date": "2025-11-18T19:44:58+00:00",
+    "original_hash": "84e9e205e96dcd8ea369828adcbadb4fe12f83705758a414f377b95d8f86760b",
+    "translation_date": "2026-12-21T01:34:55+00:00",
     "source_file": "09-CaseStudy/docs-mcp/solution/README.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/docs-mcp/solution/python/README.md": {
-    "original_hash": "ba82876dcedf7a2fdcf0e89a3907a4bd",
-    "translation_date": "2026-06-16T22:45:02+00:00",
+    "original_hash": "96e667391883aa4159465de07566916ece289bfcacd464259c8c73464a5e1520",
+    "translation_date": "2026-12-21T01:35:30+00:00",
     "source_file": "09-CaseStudy/docs-mcp/solution/python/README.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/docs-mcp/solution/scenario3/README.md": {
-    "original_hash": "d44c9447c434354a77dfcb421bbdc260",
-    "translation_date": "2026-06-16T22:45:15+00:00",
+    "original_hash": "f6750df41aaa221ca19948f6c5d49ceae4cabd77abe8a265c2581492029d8ede",
+    "translation_date": "2026-12-21T01:35:10+00:00",
     "source_file": "09-CaseStudy/docs-mcp/solution/scenario3/README.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/publora-social-publishing.md": {
-    "original_hash": "aa39df4b09f82e82d7f4f357057628c6",
-    "translation_date": "2026-09-11T16:36:38+00:00",
+    "original_hash": "719d29e5546fb1871f9a37d8b816c92c48706dd381f83a90b55933fb4e8951bf",
+    "translation_date": "2026-12-21T01:09:11+00:00",
     "source_file": "09-CaseStudy/publora-social-publishing.md",
     "language_code": "pcm"
   },
   "09-CaseStudy/travelagentsample.md": {
-    "original_hash": "931353e1f351e3cc760ae28eed7bee01",
-    "translation_date": "2026-02-09T00:52:13+00:00",
+    "original_hash": "5e4d86fa623359afaa7e39c1248a2cbf0a85f1b2f9bcc9101bb9befec658ce52",
+    "translation_date": "2026-12-21T01:10:00+00:00",
     "source_file": "09-CaseStudy/travelagentsample.md",
     "language_code": "pcm"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md": {
-    "original_hash": "296cc1b7da03a60f5269a277f9b5b826",
-    "translation_date": "2026-09-11T16:27:50+00:00",
+    "original_hash": "cff96c5ed680095fe57d1a4ec6357231ddea47eb266cddd269305fde677d6cf6",
+    "translation_date": "2026-12-21T01:15:42+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md",
     "language_code": "pcm"
   },
+  "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md": {
+    "original_hash": "3e3e8688c2b0b085266390fcc36ade6f555a25c7f1c2411206a4d92e570ba1b9",
+    "translation_date": "2026-12-21T03:31:47+00:00",
+    "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md",
+    "language_code": "pcm"
+  },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md": {
-    "original_hash": "75f0ae04edade024133a149363efda32",
-    "translation_date": "2026-06-16T22:47:20+00:00",
+    "original_hash": "aa3b053a50c169f14d6808173c9fe502190a7e80011e0fc8650e7141343c2a5a",
+    "translation_date": "2026-12-21T01:37:33+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md",
     "language_code": "pcm"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md": {
-    "original_hash": "f69527ffa970c25ade32a6e113f14203",
-    "translation_date": "2026-06-16T22:45:56+00:00",
+    "original_hash": "a5ee79acf7091d2a111ca9d34811e84eef6f44fbbfbf0fa7cb79875ba77e9079",
+    "translation_date": "2026-12-21T01:37:45+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md",
     "language_code": "pcm"
   },
+  "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/README.md": {
+    "original_hash": "c159534bcb481bee9fb2a335a7609ad5ff9d3fab64305bbdafa2b06a9475a3dd",
+    "translation_date": "2026-12-21T03:33:04+00:00",
+    "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/code/README.md",
+    "language_code": "pcm"
+  },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md": {
-    "original_hash": "8b635ed31e92b9248cd7b1ef219247e4",
-    "translation_date": "2026-09-11T17:03:11+00:00",
+    "original_hash": "0de484f33fa5847a35cc46c7302cfd727afcf0cbb8dcf1168a87b517ba6fc0d8",
+    "translation_date": "2026-12-21T01:37:08+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md",
     "language_code": "pcm"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/README.md": {
-    "original_hash": "5c975bc898bb0c2ddf950c489822b0b8",
-    "translation_date": "2026-06-16T22:47:43+00:00",
+    "original_hash": "368479012d7de62318c3bf23db97e5e3a01f71a9dcb14eeba48f6e17a4202bd1",
+    "translation_date": "2026-12-21T01:37:58+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/README.md",
     "language_code": "pcm"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md": {
-    "original_hash": "5a73d5bbfb1397f410c0e05a7c1ac075",
-    "translation_date": "2026-06-16T22:46:48+00:00",
+    "original_hash": "a43c7c11fabb6e109310738089c89be697a06460797623a190b7cb6a53f52ab0",
+    "translation_date": "2026-12-21T01:37:20+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md",
     "language_code": "pcm"
   },
   "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/README.md": {
-    "original_hash": "f2db2c0d33c96cd9139c3e5fab86ecf0",
-    "translation_date": "2026-02-09T00:56:50+00:00",
+    "original_hash": "ae38682eff02a147705632fd22eb2e59a0bd1396536fe20892595e3e0bd049e3",
+    "translation_date": "2026-12-21T01:38:15+00:00",
     "source_file": "10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/00-Introduction/README.md": {
-    "original_hash": "a3b3d18134cb19085a7398da98a18c07",
-    "translation_date": "2026-09-11T16:41:54+00:00",
+    "original_hash": "90626227c81272d900b250b16ef3eb9a2797f3e93ae998371a527af6c8f4d774",
+    "translation_date": "2026-12-21T01:39:30+00:00",
     "source_file": "11-MCPServerHandsOnLabs/00-Introduction/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/01-Architecture/README.md": {
-    "original_hash": "d72a1d9e9ad1a7cc8d40d05d546b5ca0",
-    "translation_date": "2025-11-18T19:54:30+00:00",
+    "original_hash": "4a781685de5b376a34531f80a1204256a3b36ce0490d4a872c84edbfd721c889",
+    "translation_date": "2026-12-21T01:38:40+00:00",
     "source_file": "11-MCPServerHandsOnLabs/01-Architecture/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/02-Security/README.md": {
-    "original_hash": "3b3c9c3f033e59a30c92b5895e0dc9fd",
-    "translation_date": "2025-11-18T19:55:17+00:00",
+    "original_hash": "81a299a15eee50c1a658c890624a83b32527762445d50884880d964f6f7aee27",
+    "translation_date": "2026-12-21T01:40:21+00:00",
     "source_file": "11-MCPServerHandsOnLabs/02-Security/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/03-Setup/README.md": {
-    "original_hash": "6bf34b6f5c654afc0c2fff80906c7332",
-    "translation_date": "2026-06-16T22:43:09+00:00",
+    "original_hash": "6b6c637c549fd145c39cca039f4976da6fee54a5f109efcff87c6906ac44c780",
+    "translation_date": "2026-12-21T01:40:59+00:00",
     "source_file": "11-MCPServerHandsOnLabs/03-Setup/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/04-Database/README.md": {
-    "original_hash": "9525f06ed164e10f29e0f6b055d4f3d3",
-    "translation_date": "2025-11-18T19:59:24+00:00",
+    "original_hash": "8b02e3a1ea336f994da4c6dab991471b5317b86b5daf3f60bdc057419cbf8a79",
+    "translation_date": "2026-12-21T01:41:18+00:00",
     "source_file": "11-MCPServerHandsOnLabs/04-Database/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/05-MCP-Server/README.md": {
-    "original_hash": "240e365cc324d23a0033e5615b5feb5e",
-    "translation_date": "2025-11-18T19:51:41+00:00",
+    "original_hash": "b3750345970286c75a4344d0e7bde17ea3aa5d9ab51a26b00d54b6b58bcce399",
+    "translation_date": "2026-12-21T01:40:39+00:00",
     "source_file": "11-MCPServerHandsOnLabs/05-MCP-Server/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/06-Tools/README.md": {
-    "original_hash": "5854af7b7c1cf4a5193eabdca60a4c19",
-    "translation_date": "2025-11-18T20:00:37+00:00",
+    "original_hash": "55733d920ff078a29e8497861f39070f353b546bafc2f4548f7784571c72e275",
+    "translation_date": "2026-12-21T01:38:27+00:00",
     "source_file": "11-MCPServerHandsOnLabs/06-Tools/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/07-Semantic-Search/README.md": {
-    "original_hash": "772b18b1ca4fb34af68e12eb2f2defda",
-    "translation_date": "2025-11-18T19:59:57+00:00",
+    "original_hash": "b8160de1760ca59f306a077b223f68fed1c48bbe5d5eb2270ee7dc2162391a73",
+    "translation_date": "2026-12-21T01:40:03+00:00",
     "source_file": "11-MCPServerHandsOnLabs/07-Semantic-Search/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/08-Testing/README.md": {
-    "original_hash": "ad02c1223d7861292651ffce2f52bb28",
-    "translation_date": "2025-11-18T19:52:26+00:00",
+    "original_hash": "37d73373069d4acb518f60ae6dd9c2c9cf87aec8609663856ae3235a0b741508",
+    "translation_date": "2026-12-21T01:38:55+00:00",
     "source_file": "11-MCPServerHandsOnLabs/08-Testing/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/09-VS-Code/README.md": {
-    "original_hash": "047c39b1d5e9e87f96a20a014e435a8b",
-    "translation_date": "2026-09-11T16:42:31+00:00",
+    "original_hash": "2867f9fc3ef60aeb2145e01f732b2327d9459c5bcfd9843564bfbf72d83e383d",
+    "translation_date": "2026-12-21T01:39:45+00:00",
     "source_file": "11-MCPServerHandsOnLabs/09-VS-Code/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/10-Deployment/README.md": {
-    "original_hash": "42c4bda55924cd1d6964c1a01fe65f28",
-    "translation_date": "2025-11-18T19:58:52+00:00",
+    "original_hash": "6d86cb6e9da08cbad291b257272d6c584aed40dbb1596c180caff24b300c3286",
+    "translation_date": "2026-12-21T01:41:32+00:00",
     "source_file": "11-MCPServerHandsOnLabs/10-Deployment/README.md",
     "language_code": "pcm"
   },
+  "11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md": {
+    "original_hash": "fb5746c7ef9cee5f5fbd95b45f0674babd07119f3665802cac05969d78dfe2e2",
+    "translation_date": "2026-12-21T03:37:57+00:00",
+    "source_file": "11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md",
+    "language_code": "pcm"
+  },
   "11-MCPServerHandsOnLabs/11-Monitoring/README.md": {
-    "original_hash": "a603abf726c7d946f0b0f05a3a42d8ac",
-    "translation_date": "2025-11-18T19:56:17+00:00",
+    "original_hash": "1c440da549335c8b6fbd87bd0dd68886f959899e0a43c3c3a8200297dd4991e8",
+    "translation_date": "2026-12-21T01:39:13+00:00",
     "source_file": "11-MCPServerHandsOnLabs/11-Monitoring/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/12-Best-Practices/README.md": {
-    "original_hash": "a07570c61ac6c76c0ebf06f638856158",
-    "translation_date": "2026-06-25T00:05:34+00:00",
+    "original_hash": "f08faa06d8d0dcbba8e463ffd09b17bf5ca98553278335d23a2f0952ab78db9e",
+    "translation_date": "2026-12-21T01:41:47+00:00",
     "source_file": "11-MCPServerHandsOnLabs/12-Best-Practices/README.md",
     "language_code": "pcm"
   },
   "11-MCPServerHandsOnLabs/README.md": {
-    "original_hash": "4b5a200f5edd1a34f589ad5b52ee69e2",
-    "translation_date": "2026-09-11T16:23:31+00:00",
+    "original_hash": "b6f41141345468cf745ce39717c2e2abfd79ba113fb2211f38e9dc5877506644",
+    "translation_date": "2026-12-21T01:15:55+00:00",
     "source_file": "11-MCPServerHandsOnLabs/README.md",
     "language_code": "pcm"
   },
+  "11-MCPServerHandsOnLabs/solution/README.md": {
+    "original_hash": "6ab67c0d8ccb6ba33d0820239e728b4d96989161780e0a3ffac4444b99a0fbba",
+    "translation_date": "2026-12-21T03:35:04+00:00",
+    "source_file": "11-MCPServerHandsOnLabs/solution/README.md",
+    "language_code": "pcm"
+  },
+  "11-MCPServerHandsOnLabs/solution/VALIDATION.md": {
+    "original_hash": "4c7c893dd547090af433e66c5c866e2a3398f86126dc901ba9ef4d33018d1bec",
+    "translation_date": "2026-12-21T03:34:05+00:00",
+    "source_file": "11-MCPServerHandsOnLabs/solution/VALIDATION.md",
+    "language_code": "pcm"
+  },
   "12-tooling/01-copilot-app/README.md": {
-    "original_hash": "c4ef331209eb90450423e7997a229c37",
-    "translation_date": "2026-06-25T00:06:48+00:00",
+    "original_hash": "5fcbf60dcf226498df2c44758c0aec2a43ebe5ce889909bd8fd27b7fc9b48f0a",
+    "translation_date": "2026-12-21T01:16:41+00:00",
     "source_file": "12-tooling/01-copilot-app/README.md",
     "language_code": "pcm"
   },
   "12-tooling/README.md": {
-    "original_hash": "8f53afc40fb39482a06e684785bb3497",
-    "translation_date": "2026-09-11T16:40:57+00:00",
+    "original_hash": "5b32833cda7cc9c8e5daa294cd397a74a38205a098f8e7df0572a2ba228bee2d",
+    "translation_date": "2026-12-21T01:08:16+00:00",
     "source_file": "12-tooling/README.md",
     "language_code": "pcm"
   },
   "AGENTS.md": {
-    "original_hash": "e9496d9d2cd79880da2a0a2042131b79",
-    "translation_date": "2026-09-11T16:22:04+00:00",
+    "original_hash": "cf59b2b1694ea52f6753f73abd2943f6e6eee98da65155e7f299417b57b5c45e",
+    "translation_date": "2026-12-21T01:02:28+00:00",
     "source_file": "AGENTS.md",
     "language_code": "pcm"
   },
+  "AUDIT_REPORT.md": {
+    "original_hash": "8b5ad9ddea411ea40bc00d3f09ce202b2c7c8de8d49900743299ddf1c2097f71",
+    "translation_date": "2026-12-21T01:54:55+00:00",
+    "source_file": "AUDIT_REPORT.md",
+    "language_code": "pcm"
+  },
   "CODE_OF_CONDUCT.md": {
-    "original_hash": "c06b12caf3c901eb3156e3dd5b0aea56",
-    "translation_date": "2025-11-18T18:47:35+00:00",
+    "original_hash": "9daeae709a0bd71bcfd1c96dc5822ecec5210327eff929da64b0ae7f8faf1444",
+    "translation_date": "2026-12-21T01:05:35+00:00",
     "source_file": "CODE_OF_CONDUCT.md",
     "language_code": "pcm"
   },
+  "CONTRIBUTING.md": {
+    "original_hash": "00d1c93859af9ddc8891aabf04c62aa5678d7f31048300c291d97d5e0b38461b",
+    "translation_date": "2026-12-21T01:48:30+00:00",
+    "source_file": "CONTRIBUTING.md",
+    "language_code": "pcm"
+  },
   "README.md": {
-    "original_hash": "5af4980b479f51b001558bef0f8c49a6",
-    "translation_date": "2026-09-11T16:20:43+00:00",
+    "original_hash": "5361b8f64d3b135dcdd66b24a289b6e124b580161f6cfd4bcb38d1205d0f10ae",
+    "translation_date": "2026-12-21T01:01:13+00:00",
     "source_file": "README.md",
     "language_code": "pcm"
   },
+  "REMEDIATION_REPORT.md": {
+    "original_hash": "a6e34493fd7c1f9ab58366a1bc30eb4a3e44f8d6adc3709305d554d6175faacc",
+    "translation_date": "2026-12-21T02:01:42+00:00",
+    "source_file": "REMEDIATION_REPORT.md",
+    "language_code": "pcm"
+  },
   "SECURITY.md": {
-    "original_hash": "57f14126c1c6add76b3aef3844dfe4e3",
-    "translation_date": "2025-11-18T18:48:40+00:00",
+    "original_hash": "cec829e06ab53bb27e96fa6dcd8daa2b6cc4a6cc08b00ff5965fac1cbb54f7f1",
+    "translation_date": "2026-12-21T01:02:45+00:00",
     "source_file": "SECURITY.md",
     "language_code": "pcm"
   },
   "SUPPORT.md": {
-    "original_hash": "ce356ce9917cac29a4b080c94769ef15",
-    "translation_date": "2026-06-16T22:22:21+00:00",
+    "original_hash": "92d1ebce2f05c7eb0e0ce14900c47ac03905d5fee357a925620bf451d35ca5f5",
+    "translation_date": "2026-12-21T01:02:53+00:00",
     "source_file": "SUPPORT.md",
     "language_code": "pcm"
   },
-  "__translation_failures__": {
-    "01-CoreConcepts/README.md": {
-      "original_hash": "ff1407b7c42b729e940909b6adeefa3e",
-      "source_file": "01-CoreConcepts/README.md",
-      "language_code": "pcm",
-      "failure_date": "2026-09-11T16:31:00+00:00",
-      "status": "failed",
-      "error_type": "TranslationIncompleteError",
-      "error_message": "Markdown translation remained incomplete for chunk 1.1.1 of 'README.md', and the chunk could not be split further.",
-      "translator_version": "0.20.0",
-      "failure_policy_version": 1
-    },
-    "03-GettingStarted/06-http-streaming/README.md": {
-      "original_hash": "f8db895941fa52d53dcffcdd9e8c69e0",
-      "source_file": "03-GettingStarted/06-http-streaming/README.md",
-      "language_code": "pcm",
-      "failure_date": "2026-09-11T16:46:39+00:00",
-      "status": "failed",
-      "error_type": "TranslationIncompleteError",
-      "error_message": "Markdown translation remained incomplete for chunk 1.1.1 of 'README.md', and the chunk could not be split further.",
-      "translator_version": "0.20.0",
-      "failure_policy_version": 1
-    },
-    "02-Security/mcp-security-best-practices.md": {
-      "original_hash": "6d4c7f80eb4ecf3c69bc270768373e50",
-      "source_file": "02-Security/mcp-security-best-practices.md",
-      "language_code": "pcm",
-      "failure_date": "2026-09-11T17:47:37+00:00",
-      "status": "failed",
-      "error_type": "TranslationIncompleteError",
-      "error_message": "Markdown translation remained incomplete for chunk 1.1.1 of 'mcp-security-best-practices.md', and the chunk could not be split further.",
-      "translator_version": "0.20.0",
-      "failure_policy_version": 1
-    }
-  },
   "changelog.md": {
-    "original_hash": "bbc797c73a66c734507547b01a874163",
-    "translation_date": "2026-09-11T16:18:06+00:00",
+    "original_hash": "2a72f5872e291a8212ab92cb1e1526f6da9780e453949d9f2ebfb79d8cc22c93",
+    "translation_date": "2026-12-21T01:05:28+00:00",
     "source_file": "changelog.md",
     "language_code": "pcm"
   },
   "study_guide.md": {
-    "original_hash": "6df551a873438f06bbe2b6ff8b780b92",
-    "translation_date": "2026-09-11T16:22:51+00:00",
+    "original_hash": "b917822c95311be70294d40f976ddc89cee6dba84071fb115279e9edda1b8318",
+    "translation_date": "2026-12-21T01:01:51+00:00",
     "source_file": "study_guide.md",
+    "language_code": "pcm"
+  },
+  "working/brief-implementation-report.md": {
+    "original_hash": "b5bf687e07e730f79dadfb5797a630ee581cabd382439f6034a484c5b480f1da",
+    "translation_date": "2026-12-21T02:06:44+00:00",
+    "source_file": "working/brief-implementation-report.md",
+    "language_code": "pcm"
+  },
+  "working/mcp-2026-07-28-migration.md": {
+    "original_hash": "7f578447aaae5961cf0841e85554142f83c5dc7030629c6e9233f64713bffd36",
+    "translation_date": "2026-12-21T02:15:07+00:00",
+    "source_file": "working/mcp-2026-07-28-migration.md",
     "language_code": "pcm"
   }
 }

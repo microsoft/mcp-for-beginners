@@ -1,398 +1,103 @@
-# 🔧 Moodul 3: Täiustatud MCP arendus Microsoft Foundry Tööriistakomplektiga
+# Praktikum 3: ilmaserveri loomine ja silumine
 
-> [!NOTE]
-> Selle labori Inspector URL-id kasutavad pärandunud `/sse` lõpp-punkti ja sihivad
-> fikseeritud MCP SDK `1.9.3` ja Inspector `0.14.0` sõltuvusi. Need ei ole
-> praegused `2026-07-28` Streamable HTTP näited.
+Avalda MCP SDK 2.3.0 abil tüübitud ilmatööriist, ressurss ja viip, **2.3.0**,
+seejärel uuri nende käitumist stdio ja Streamable HTTP kaudu.
+See õppetund põhineb [MCP spetsifikatsioonil 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+**Tase:** Kesktase. **Aeg:** 45–90 minutit, arvestamata seadistamist, allalaadimisi
+ja pilveressursside ettevalmistamist.
 
-![Kestus](https://img.shields.io/badge/Duration-20_minutes-blue?style=flat-square)
-![Microsoft Foundry Tööriistakomplekt](https://img.shields.io/badge/Microsoft_Foundry_Toolkit-Required-orange?style=flat-square)
-![Python](https://img.shields.io/badge/Python-3.10+-green?style=flat-square)
-![MCP SDK](https://img.shields.io/badge/MCP_SDK-1.9.3-purple?style=flat-square)
-![Inspector](https://img.shields.io/badge/MCP_Inspector-0.14.0-blue?style=flat-square)
+## Õpieesmärgid
 
-## 🎯 Õpieesmärgid
+- Määratleda sisendipiirangud ja tööriista struktureeritud väljundid.
+- Eristada tööriista täitmisvigu JSON-RPC protokollivigadest.
+- Teha lisaks tööriistale kättesaadavaks ressurss ja viip.
+- Siluda kehtivat protokolli kasutavat serverit ilma vananenud käepigistuseta.
+- Ühendada ühilduv töölaua hostrakendus, eeldamata genereeritud Toolkit-faile.
 
-Selle töötoa lõpuks suudate:
+## Eeltingimused
 
-- ✅ Luua kohandatud MCP servereid Microsoft Foundry Tööriistakomplekti abil
-- ✅ Konfigureerida ja kasutada uusimat MCP Python SDK-t (v1.9.3)
-- ✅ Seadistada ja kasutada MCP Inspectorit silumiseks
-- ✅ Siluda MCP servereid nii Agent Builderis kui Inspectoris
-- ✅ Mõista täiustatud MCP serveri arenduse töövooge
+Läbi [praktikum 2](../lab2/README.md). Kasuta CPython versiooni **3.13.17**, valikulist
+debugpy versiooni **1.8.22**, ja valikulist Inspector versiooni **2.18.0** koos Node.js versiooniga **26.14.0 LTS**.
+Kõik paigaldus-/käivituskäsud on esitatud [ilmanäite README-failis](code/weather_mcp/README.md).
 
-## 📋 Eelteadmised
+## Serveri uurimine
 
-- 2. labori (MCP alused) lõpetamine
-- VS Code koos Microsoft Foundry Tööriistakomplekti laiendusega
-- Python 3.10+ keskkond
-- Node.js ja npm Inspectori paigaldamiseks
+MCP **tööriist** teeb toimingu, **ressurss** annab andmeid, mis on tähistatud
+URI-ga, ja **viip** on korduskasutatav sõnumimall. Skeem kirjeldab
+välju ja piiranguid, mida klient saab enne tööriista väljakutsumist uurida.
 
-## 🏗️ Mida ehitate
+Ava [src/server.py](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/server.py).
+`MCPServer` on SDK 2.x-i kõrgtaseme serveriklass; see asendab versiooni 1.x
+`FastMCP` nimetust. Funktsioon `get_weather` võtab vastu piiratud pikkusega mittetühja
+asukoha ja tagastab Pydantic `Weather` mudeli. SDK genereerib nii sisend-
+kui ka väljundskeemid ja loob `structuredContent`.
 
-Selles töös loote **Ilma MCP serveri**, mis demonstreerib:
-- Kohandatud MCP serveri rakendust
-- Integratsiooni Microsoft Foundry Tööriistakomplekti Agent Builderiga
-- Professionaalseid silumisprotsesse
-- Moodsaid MCP SDK kasutusmustreid
+Tööriist tagastab juhusliku ilmaprognoosi asemel deterministlikud õppeandmed.
+Selle `source` väli ütleb, et tulemus ei ole reaalaja ilm. Tühjad või ainult tühimärkidest koosnevad
+asukohad põhjustavad vea; viga ei tagastata eduka stringina.
 
----
+Ressurss `weather://guide` kirjeldab seda piirangut. Viip `weather_report`
+palub mudelil selle avaldada. Loetle Inspectoriga kõik kolme tüüpi võimalused
+ja kutsu need välja; ära aja viibamalli segi juhisega käivitada
+tööriist automaatselt.
 
-## 🔧 Põhikompontentide ülevaade
+## Käivitamine ja ühendamine
 
-### 🐍 MCP Python SDK
-Model Context Protocol Python SDK annab aluse kohandatud MCP serverite ehitamiseks. Kasutate versiooni 1.9.3 koos täiustatud silumisvõimalustega.
+Järgi [näite seadistamise juhiseid](code/weather_mcp/README.md#install-and-run).
+Sisenemispunkt toetab `stdio`, `http`ja aliast `streamable-http` .
+HTTP kuulab aadressil `http://127.0.0.1:3001/mcp`ning kontrollib selgesõnaliselt päiseid Host/Origin,
+kasutab JSON-vastuseid ja olekuta päringuid.
 
-### 🔍 MCP Inspector
-Võimas silumistööriist, mis pakub:
-- Reaalajas serveri jälgimist
-- Tööriistade käivitamise visualiseerimist
-- Võrgu päringute/vastuste kontrolli
-- Interaktiivset testikeskkonda
+Lisa see lõpp-punkt kehtivat protokolli kasutavas Toolkit Agent Builderis kohandatud
+Streamable HTTP MCP serverina ja vali saadaolev mudelijuurutus. Küsi:
+`What does the Seattle weather fixture say, and is it a live forecast?`
+Kontrolli, et vastuses oleks öeldud, et andmed on sünteetilised.
 
----
+Kui sul pole heakskiidetud juurutust, jäta Agent Builder vahele ja kasuta
+Inspectorit või allolevaid automaatteste. Näide ei sisalda
+Agent Builderi automaatset käivitusprofiili.
 
-## 📖 Samm-sammuline juhend
+## Silumine ja kontrollimine
 
-### Samm 1: Loo WeatherAgent Agent Builderis
+Kasuta [Inspectori lähtekoodi seadistamise ja CLI käske](../inspector/README.md).
+Leia server, loetle tööriistad/ressursid/viibad, kutsu välja `get_weather`, loe
+`weather://guide`ja hangi `weather_report` koos asukoha argumendiga.
+Uuri tööriista struktureeritud sisu ja saadaolevaid vahemäluvihjeid. Inspectori
+CLI võib ülekandeümbrisest välja jätta välja `resultType: "complete"`.
+Seattle'i puhul on oodatud `temperature_c` 21, `condition` `Sunny`ja `source`
+, mis tähistab tulemust õppeotstarbelise näidisandmestikuna. Samad väärtused ei ole
+ühegi linna ilmaprognoos.
 
-1. **Käivita Agent Builder** VS Codes Microsoft Foundry Tööriistakomplekti laienduse kaudu
-2. **Loo uus agent** järgmise konfiguratsiooniga:
-   - Agendi nimi: `WeatherAgent`
+Näite [silumisjuhised](code/weather_mcp/README.md#debug-and-test)
+käivitavad debugpy ainult loopback-liidesel. Määra katkestuspunkt kohas `get_weather`, ühenda
+VS Code ja kutsu see oma kliendist välja. Silumisprotsessi käivitumine ei
+tõesta, et visuaalne hostrakendus ühendus.
 
-![Agendi loomine](../../../../translated_images/et/Agent.c9c33f6a412b4cde.webp)
+Käivita mooduli juurkataloogi valideerimiskeskkonnas:
 
-### Samm 2: Initsialiseeri MCP serveri projekt
-
-1. **Mine Tools** → **Add Tool** Agent Builderis
-2. **Vali "MCP Server"** saadaolevate valikute seast
-3. **Vali "Create A new MCP Server"**
-4. **Vali mall `python-weather`**
-5. **Nimeta oma server:** `weather_mcp`
-
-![Python malli valik](../../../../translated_images/et/Pythontemplate.9d0a2913c6491500.webp)
-
-### Samm 3: Ava ja administreeri projekti
-
-1. **Ava genereeritud projekt** VS Codes
-2. **Vaata üle projekti struktuur:**
-   ```
-   weather_mcp/
-   ├── src/
-   │   ├── __init__.py
-   │   └── server.py
-   ├── inspector/
-   │   ├── package.json
-   │   └── package-lock.json
-   ├── .vscode/
-   │   ├── launch.json
-   │   └── tasks.json
-   ├── pyproject.toml
-   └── README.md
-   ```
-
-### Samm 4: Uuenda uusimale MCP SDK-le
-
-> **🔍 Miks uuendada?** Tahame kasutada uusimat MCP SDK-d (v1.9.3) ja Inspector teenust (0.14.0), mis pakuvad rohkem funktsioone ja paremat silumist.
-
-#### 4a. Uuenda Python sõltuvused
-
-**Muuda `pyproject.toml`:** uuenda [./code/weather_mcp/pyproject.toml](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/pyproject.toml)
-
-
-#### 4b. Uuenda Inspector konfiguratsiooni
-
-**Muuda `inspector/package.json`:** uuenda [./code/weather_mcp/inspector/package.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package.json)
-
-#### 4c. Uuenda Inspector sõltuvused
-
-**Muuda `inspector/package-lock.json`:** uuenda [./code/weather_mcp/inspector/package-lock.json](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/inspector/package-lock.json)
-
-> **📝 Märkus:** See fail sisaldab laialdasi sõltuvuste määratlusi. Allpool on põhistruktuur - täielik sisu tagab nõuetekohase sõltuvuste lahendamise.
-
-
-> **⚡ Täielik Package Lock:** Täielik package-lock.json sisaldab umbes 3000 rida sõltuvuste määratlusi. Ülal näidatud põhistruktuur - kasuta antud faili täielikuks sõltuvuste lahendamiseks.
-
-### Samm 5: Konfigureeri VS Code silumine
-
-*Märkus: Palun kopeeri fail määratud teele, et asendada vastav kohalik fail*
-
-#### 5a. Uuenda Launch konfiguratsiooni
-
-**Muuda `.vscode/launch.json`:**
-
-```json
-{
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Attach to Local MCP",
-      "type": "debugpy",
-      "request": "attach",
-      "connect": {
-        "host": "localhost",
-        "port": 5678
-      },
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen",
-      "postDebugTask": "Terminate All Tasks"
-    },
-    {
-      "name": "Launch Inspector (Edge)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    },
-    {
-      "name": "Launch Inspector (Chrome)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:6274?timeout=60000&serverUrl=http://localhost:3001/sse#tools",
-      "cascadeTerminateToConfigurations": [
-        "Attach to Local MCP"
-      ],
-      "presentation": {
-        "hidden": true
-      },
-      "internalConsoleOptions": "neverOpen"
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Debug in Agent Builder",
-      "configurations": [
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Open Agent Builder",
-    },
-    {
-      "name": "Debug in Inspector (Edge)",
-      "configurations": [
-        "Launch Inspector (Edge)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    },
-    {
-      "name": "Debug in Inspector (Chrome)",
-      "configurations": [
-        "Launch Inspector (Chrome)",
-        "Attach to Local MCP"
-      ],
-      "preLaunchTask": "Start MCP Inspector",
-      "stopAll": true
-    }
-  ]
-}
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
 ```
 
-**Muuda `.vscode/tasks.json`:**
+Need on SDK tegelikud marsruudid, mitte ainult Pythoni funktsiooni kutsed. Testid hõlmavad
+kehtivaid metaandmeid ja marsruutimise päiseid, ressursse/viipu, vigaseid sisendeid,
+puuduva ressursi viga `-32602`ja sõltumatuid HTTP-päringuid ilma
+lähtestamise või seansi ID-ta.
 
-```
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Start MCP Server",
-      "type": "shell",
-      "command": "python -m debugpy --listen 127.0.0.1:5678 src/__init__.py sse",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "PORT": "3001"
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".*",
-          "endsPattern": "Application startup complete|running"
-        }
-      }
-    },
-    {
-      "label": "Start MCP Inspector",
-      "type": "shell",
-      "command": "npm run dev:inspector",
-      "isBackground": true,
-      "options": {
-        "cwd": "${workspaceFolder}/inspector",
-        "env": {
-          "CLIENT_PORT": "6274",
-          "SERVER_PORT": "6277",
-        }
-      },
-      "problemMatcher": {
-        "pattern": [
-          {
-            "regexp": "^.*$",
-            "file": 0,
-            "location": 1,
-            "message": 2
-          }
-        ],
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Starting MCP inspector",
-          "endsPattern": "Proxy server listening on port"
-        }
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ]
-    },
-    {
-      "label": "Open Agent Builder",
-      "type": "shell",
-      "command": "echo ${input:openAgentBuilder}",
-      "presentation": {
-        "reveal": "never"
-      },
-      "dependsOn": [
-        "Start MCP Server"
-      ],
-    },
-    {
-      "label": "Terminate All Tasks",
-      "command": "echo ${input:terminate}",
-      "type": "shell",
-      "problemMatcher": []
-    }
-  ],
-  "inputs": [
-    {
-      "id": "openAgentBuilder",
-      "type": "command",
-      "command": "ai-mlstudio.agentBuilder",
-      "args": {
-        "initialMCPs": [ "local-server-weather_mcp" ],
-        "triggeredFrom": "vsc-tasks"
-      }
-    },
-    {
-      "id": "terminate",
-      "type": "command",
-      "command": "workbench.action.tasks.terminate",
-      "args": "terminateAll"
-    }
-  ]
-}
-```
+## Kontrollimine ja tõrkeotsing
 
+Miks teha kättesaadavaks nii tööriist kui ka ressurss? Tööriist tagastab
+asukoha struktureeritud vaatluse; ressurss selgitab, kuidas seda tõlgendada.
+Viip on mall ega kutsu ise tööriista välja. Tühi asukoht on
+viga, mitte prognoos.
 
----
+Kui HTTP-port on hõivatud või Inspector ei saa ühendust, peata teine kuulaja
+ning kontrolli URL-i ja transpordiviisi, järgides
+[näite tõrkeotsingu juhiseid](code/weather_mcp/README.md#troubleshooting).
 
-## 🚀 MCP serveri käivitamine ja testimine
-
-### Samm 6: Sõltuvuste paigaldamine
-
-Pärast konfiguratsiooni muudatusi käivitage järgmised käsud:
-
-**Paigalda Python sõltuvused:**
-```bash
-uv sync
-```
-
-**Paigalda Inspector sõltuvused:**
-```bash
-cd inspector
-npm install
-```
-
-### Samm 7: Silumine Agent Builderis
-
-1. **Vajuta F5** või kasuta **"Debug in Agent Builder"** konfiguratsiooni
-2. **Vali debug-paneelist koosnev konfiguratsioon**
-3. **Oota serveri käivitumist** ja Agent Builderi avanemist
-4. **Testi oma ilma MCP serverit** loomuliku keele päringutega
-
-Sisendi prompt nagu allpool
-
-SYSTEM_PROMPT
-
-```
-You are my weather assistant
-```
-
-USER_PROMPT
-
-```
-How's the weather like in Seattle
-```
-
-![Agent Builder silumise tulemus](../../../../translated_images/et/Result.6ac570f7d2b1d538.webp)
-
-### Samm 8: Silumine MCP Inspectoris
-
-1. **Kasuta "Debug in Inspector"** konfiguratsiooni (Edge või Chrome)
-2. **Ava Inspector liides** aadressil `http://localhost:6274`
-3. **Uuri interaktiivset testikeskkonda:**
-   - Vaata saadaolevaid tööriistu
-   - Testi tööriistade käivitamist
-   - Jälgi võrgupäringuid
-   - Silu serveri vastuseid
-
-![MCP Inspector liides](../../../../translated_images/et/Inspector.5672415cd02fe873.webp)
-
----
-
-## 🎯 Peamised õpitulemused
-
-Selle töötoa lõpetamisega oled:
-
-- [x] **Kohanud kohandatud MCP serveri** Microsoft Foundry Tööriistakomplekti mallide abil
-- [x] **Uuendanud uusimale MCP SDK-le** (v1.9.3) paremate funktsioonide jaoks
-- [x] **Konfigureerinud professionaalsed silumisprotsessid** nii Agent Builderis kui Inspectoris
-- [x] **Seadistanud MCP Inspectori** interaktiivseks serveri testimiseks
-- [x] **Õppinud masterdama VS Code silumiskonfiguratsioone** MCP arenduseks
-
-## 🔧 Täiustatud omadused, mida uuriti
-
-| Omadus | Kirjeldus | Kasutusjuhtum |
-|---------|-------------|----------|
-| **MCP Python SDK v1.9.3** | Viimase protokolli rakendus | Moodne serveriarendus |
-| **MCP Inspector 0.14.0** | Interaktiivne silumistööriist | Reaalajas serveri testimine |
-| **VS Code silumine** | Integreeritud arenduskeskkond | Professionaalne silumisvoog |
-| **Agent Builderi integratsioon** | Otsene Microsoft Foundry Tööriistakomplekti ühendus | Täislahenduse agendi testimine |
-
-## 📚 Täiendavad ressursid
-
-- [MCP Python SDK dokumentatsioon](https://modelcontextprotocol.io/docs/sdk/python)
-- [Microsoft Foundry Tööriistakomplekti juhend](https://code.visualstudio.com/docs/ai/ai-toolkit)
-- [VS Code silumise dokumentatsioon](https://code.visualstudio.com/docs/editor/debugging)
-- [Model Context Protocol spetsifikatsioon](https://modelcontextprotocol.io/docs/concepts/architecture)
-
----
-
-**🎉 Palju õnne!** Oled edukalt lõpetanud 3. labori ja saad nüüd luua, siluda ja juurutada kohandatud MCP servereid professionaalsete arendustöövoogude abil.
-
-### 🔜 Jätka järgmisse moodulisse
-
-Kas oled valmis rakendama oma MCP oskusi pärismaailma arendustöövoos? Jätka **[Moodul 4: Praktiline MCP arendus - Kohandatud GitHubi klooni server](../lab4/README.md)**, kus sa:
-- Ehitate tootmisvalmis MCP serveri, mis automatiseerib GitHubi reposi haldamise ülesandeid
-- Rakendad GitHubi reposi kloonimise funktsionaalsust MCP kaudu
-- Integreerid kohandatud MCP serverid VS Code ja GitHub Copilot Agent režiimiga
-- Testid ja juurutad kohandatud MCP servereid tootmiskeskkondades
-- Õpid praktilisi töövoo automatiseerimise meetodeid arendajatele
+Uurisid kõiki kolme tüüpi võimalusi ja nende piiranguid. Naase
+[eelmise õppetunni, praktikumi 2 juurde](../lab2/README.md)või jätka teemaga
+[Praktikum 4: arendustöövoo automatiseerimine](../lab4/README.md).
 
 ---
 

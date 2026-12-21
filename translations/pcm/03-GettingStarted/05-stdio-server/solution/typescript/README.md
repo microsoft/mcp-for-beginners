@@ -1,126 +1,74 @@
-# MCP stdio Server - TypeScript Solution
+# TypeScript stdio server
 
-> **⚠️ Important**: Dis solution don update to dey use **stdio transport** as MCP Specification 2025-06-18 recommend. Di original SSE transport don dey deprecated.
+Dis lesson target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Overview
+Run local MCP server wey dey communicate through standard input and output.
+Di host dey start di server as subprocess and dey exchange structured JSON-RPC
+requests and responses through dose streams.
 
-Dis TypeScript solution dey show how to build MCP server wey dey use di current stdio transport. Di stdio transport simple pass, e secure well-well, and e dey perform better pass di old SSE method wey dem don stop.
+## Wetin you go learn
 
-## Prerequisites
+Discover and call tools using di stdio transport.
 
-- Node.js 18+ or later
-- npm or yarn package manager
+## Wetin you need first
 
-## Setup Instructions
+Use Node.js 26.14.0 LTS and di modular SDK 2.4.0.
+Dis sample dey go with di [stdio lesson](../../README.md).
 
-### Step 1: Install di dependencies
+## Set am up and run am
 
-```bash
-npm install
-```
+From dis directory:
 
-### Step 2: Build di project
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## How to Run di Server
-
-Di stdio server dey run different from di old SSE server. Instead of to start web server, e dey communicate through stdin/stdout:
-
-```bash
-npm start
-```
-
-**Important**: Di server go look like say e don hang - no worry! E dey wait for JSON-RPC messages from stdin.
-
-## How to Test di Server
-
-### Method 1: Use MCP Inspector (Recommended)
-
-```bash
 npm run inspector
 ```
 
-Dis one go:
-1. Start your server as subprocess
-2. Open web interface for testing
-3. Allow you test all di server tools interactively
+Select di modern protocol era for Inspector. For CLI-only check:
 
-### Method 2: Test directly for command line
-
-You fit test am by launching di Inspector directly:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Tools wey dey Available
+Di tool list get `add`, `multiply`, `get_greeting`, plus `get_server_info`.
+For example, `add` wey `a` set to `2` and `b` set to `3` dey return
+`2 + 3 = 5`.
 
-Di server dey provide dis tools:
+If your package registry no fit find Inspector 2.18.0, use di
+[instructions to build from source](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+for CLI-only alternative.
 
-- **add(a, b)**: Add two numbers together
-- **multiply(a, b)**: Multiply two numbers together  
-- **get_greeting(name)**: Create personalized greeting
-- **get_server_info()**: Get info about di server
+Call `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, plus `get_server_info()`.
+`serveStdio(createServer)` dey handle discovery and modern request envelopes
+(di information wey come with each request). SDK dey add wire `resultType`
+and cache fields to show whether response don complete and fit reuse am; callers no
+dey initialize MCP session. Startup diagnostics go to stderr, never stdout.
 
-### Test am with Claude Desktop
+`npm start` dey wait for JSON-RPC input and no dey open HTTP port. A host
+normally dey start dis process by itself. Use host wey support `2026-07-28`
+discovery and pin dat version instead of assuming say SDK default go work.
 
-To use dis server with Claude Desktop, add dis configuration for your `claude_desktop_config.json`:
+## Troubleshooting
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+If Inspector no fit start di server, check say `npm ci` and `npm run build`
+don finish for dis directory before you try again.
 
-## Project Structure
+## Check wetin you don understand
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+E dey `npm start` open HTTP port? No. Di server dey wait for stdio messages.
 
-## Di Key Difference from SSE
+## Summary
 
-**stdio transport (Current):**
-- ✅ Setup dey simple - no need HTTP server
-- ✅ Security better - no HTTP endpoints
-- ✅ Communication dey subprocess-based
-- ✅ JSON-RPC dey use stdin/stdout
-- ✅ Performance dey better
+MCP host dey start di server as subprocess and dey exchange messages through stdio.
 
-**SSE transport (Deprecated):**
-- ❌ E need Express server setup
-- ❌ E need complex routing and session management
-- ❌ E get more dependencies (Express, HTTP handling)
-- ❌ E get extra security wahala
-- ❌ MCP don stop am since 2025-06-18
+## Wetin next
 
-## Development Tips
-
-- Use `console.error()` for logging (no use `console.log()` because e dey write to stdout)
-- Build am with `npm run build` before you test
-- Test am with di Inspector for visual debugging
-- Make sure say all JSON messages dey well formatted
-- Di server dey handle shutdown well-well automatically if SIGINT/SIGTERM happen
-
-Dis solution dey follow di current MCP specification and e dey show di best way to implement stdio transport with TypeScript.
+Continue with [Streamable HTTP](../../../06-http-streaming/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transle-shon service [Co-op Translator](https://github.com/Azure/co-op-translator) do di transle-shon. Even as we dey try make am accurate, abeg make you sabi say transle-shon wey machine do fit get mistake or no dey correct well. Di original dokyument for di language wey dem take write am first na di one wey you go take as di correct one. For important mata, e good make you use professional human transle-shon. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis transle-shon.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

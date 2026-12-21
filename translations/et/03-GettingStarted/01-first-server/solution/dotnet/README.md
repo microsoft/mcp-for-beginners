@@ -1,95 +1,105 @@
-# Selle näite käivitamine
+# .NET-i esimene server
 
-## -1- Paigalda sõltuvused
+See õppetund järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) koos ametliku C# SDK 2.4.1.
+
+Käivita kohalik .NET-server, mis pakub liitmistööriista.
+
+## Mida õpid
+
+Käivita server stdio kaudu ja uuri selle tööriista.
+
+## Eeltingimused
+
+Kasuta [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (käituskeskkonda 10.0.15). Inspector 2.18.0 jaoks installi [Node.js 26.14.0 LTS](https://nodejs.org/).
+Käivita alltoodud käsud sellest kataloogist.
+Vaata üle [esimese serveri õppetund](../../README.md).
+
+SDK haldab `server/discover`, päringupõhiseid versiooni- ja võimekuse metaandmeid ning `resultType` välju. Automatiseeritud test fikseerib protokolliversiooni, et see ei saaks märkamatult vanemale käepigistusele tagasi langeda.
+
+## -1- Sõltuvuste installimine
 
 ```bash
 dotnet restore
 ```
 
-## -3- Käivita näide
+## -2- Näidise käivitamine
 
 ```bash
 dotnet run
 ```
 
-## -4- Testi näidet
+Server kasutab stdio-transporti: see ootab klienti stdin-is ja kirjutab logiteated stderr-i. Vajuta `Ctrl+C` selle peatamiseks.
 
-Kui server töötab ühes terminalis, ava teine terminal ja käivita järgmine käsk:
+## -3- Näidise testimine
 
-```bash
-npx @modelcontextprotocol/inspector dotnet run
+Inspector käivitab serveri oma koopia, seega pole vaja 2. sammus käivitatud serverit töös hoida. Käivita järgmine käsk:
+
+Koosta esmalt ja käivita seejärel kompileeritud server, et pakettide taastamine või koosteväljund protokolli ei segaks:
+
+```powershell
+dotnet build --configuration Debug
+npx @modelcontextprotocol/inspector@2.18.0 dotnet .\bin\Debug\net10.0\dotnet.dll
 ```
 
-See peaks käivitama veebiserveri visuaalse liidesega, mis võimaldab näidet testida.
+See peaks käivitama visuaalse liidesega veebiserveri, mille abil saad näidist testida.
 
-Kui server on ühendatud:
+Kui server on ühendatud, proovi tööriistu loetleda ja käivita `add`, argumentidega 2 ja 4 peaksid tulemuses nägema `Sum 6` tulemust.
 
-- proovi loetleda tööriistu ja käivita `add`, argumentidega 2 ja 4, tulemuseks peaks olema 6.
-- mine ressursside ja ressursimalli juurde ning kutsu "greeting", sisesta nimi ja peaksid nägema tervitust sisestatud nimega.
+### Testimine CLI-režiimis
 
-### Testimine CLI režiimis
+Saad selle käivitada otse CLI-režiimis, käivitades järgmise käsu:
 
-Sa saad selle otse CLI režiimis käivitada, kasutades järgmist käsku:
-
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/list
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/list --protocol-era modern
 ```
 
-See loetleb kõik serveris saadaval olevad tööriistad. Näed järgmist väljundit:
+Loend peaks sisaldama `add` ja selle täisarvulisi argumente `a` ning `b`. Täielikud
+vastused sisaldavad protokolli välju, näiteks `resultType`, `ttlMs`ja
+`cacheScope`. Serveri logid võivad ilmuda ka stderr-is.
 
-```text
-{
-  "tools": [
-    {
-      "name": "Add",
-      "description": "Adds two numbers",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "integer"
-          },
-          "b": {
-            "type": "integer"
-          }
-        },
-        "title": "Add",
-        "description": "Adds two numbers",
-        "required": [
-          "a",
-          "b"
-        ]
-      }
-    }
-  ]
-}
-```
+> [!NOTE]
+> C# meetodit kutsutakse `Add`, kuid MCP C# SDK avaldab tööriistade nimed kujul snake_case, seega nimetatakse tööriista `add`.
 
 Tööriista käivitamiseks sisesta:
 
-```bash
-npx @modelcontextprotocol/inspector --cli dotnet run --method tools/call --tool-name Add --tool-arg a=1 --tool-arg b=2
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli dotnet .\bin\Debug\net10.0\dotnet.dll --method tools/call --tool-name add --tool-arg a=1 b=2 --protocol-era modern
 ```
 
-Näed järgmist väljundit:
-
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Sum 3"
-    }
-  ],
-  "isError": false
-}
-```
+Tööriista tulemus peaks sisaldama `Sum 3`.
 
 > [!TIP]
-> Tavaliselt on inspektori käivitamine CLI režiimis palju kiirem kui brauseris.
-> Loe inspektori kohta rohkem [siit](https://github.com/modelcontextprotocol/inspector).
+> Lisateavet [MCP Inspectorist](https://github.com/modelcontextprotocol/inspector).
+
+### Automatiseeritud protokollitest
+
+Täielikust hoidla kloonist alates järgi [.NET-i testimisjuhiseid](../../../tests/dotnet/README.md). Need koostavad selle serveri ja kontrollivad avastamist, tööriistade loetlemist, `add`ning toetamata protokolliversiooni tagasilükkamist.
+
+Kui sinu npm-i registris pole kinnitatud Inspectori väljalaset, selgitatakse lingitud
+testijuhistes, kuidas seda lähtekoodist koostada. Hoia
+`--protocol-era modern` CLI pärandvaikeseadistuse vältimiseks.
+
+## Tõrkeotsing
+
+Kui Inspector ei saa serverit käivitada, kontrolli, kas `dotnet build` on lõpule viidud ja
+kompileeritud DLL asub eespool näidatud asukohas.
+
+## Kontrolli oma arusaamist
+
+Miks tuleks enne Inspectori käivitamist koostada? Kompileeritud serveri käivitamine väldib
+koosteväljundi lisamist stdio-protokolli voogu.
+
+## Kokkuvõte
+
+Inspector käivitab serveri ja kutsub stdio kaudu selle liitmistööriista.
+
+## Järgmisena
+
+Jätka teemaga [sinu esimene klient](../../../02-client/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

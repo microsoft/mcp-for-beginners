@@ -1,1124 +1,163 @@
-# தரவுத்தொகுப்பு வடிவமைப்பு மற்றும் ஸ்கீமா
+# தரவுத்தள வடிவமைப்பும் ஸ்கீமாவும்
 
-## 🎯 இந்த ஆய்வகத்தில் என்ன கற்றுக்கொள்வீர்கள்
+இந்தப் பாடம் இலக்காகக் கொண்டது [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-இந்த ஆய்வகம் Zava Retail அமைப்பிற்கான PostgreSQL தரவுத்தொகுப்பு வடிவமைப்பை விரிவாக ஆராய்கிறது. நீங்கள் வெகுஜன வணிக ஸ்கீமாவை செயல்படுத்துவது, வெக்டர் தேடல் திறன்கள், பல-குத்தகை தரவுத்தொகுப்பு மாதிரிகள் மற்றும் தரவுகளை தனிமைப்படுத்த Row Level Security (RLS) அமைப்பது ஆகியவற்றை கற்றுக்கொள்வீர்கள்.
-
-## கண்ணோட்டம்
-
-தரவுத்தொகுப்பு எங்கள் MCP சர்வரின் அடிப்படை, பல வணிகங்களின் வணிக தரவுகளை சேமிக்கிறது மற்றும் கடுமையான தரவுத் தனிமைப்படுத்தலை பராமரிக்கிறது. நாங்கள் PostgreSQL மற்றும் pgvector நீட்டிப்பைப் பயன்படுத்துகிறோம், இது semantically தேடல் திறன்களை இயக்குகிறது, இதன் மூலம் வாடிக்கையாளர்கள் இயற்கை மொழி கேள்விகளைப் பயன்படுத்தி பொருட்களைத் தேட முடியும்.
-
-எங்கள் ஸ்கீமா நவீன பல-குத்தகை மாதிரிகளை பின்பற்றுகிறது, Row Level Security மூலம் பயனர்கள் தங்கள் அங்கீகரிக்கப்பட்ட வணிகங்களின் தரவுகளை மட்டுமே அணுக முடியும். இந்த அணுகுமுறை நிறுவன தரமான பாதுகாப்பை வழங்குகிறது மற்றும் சிறந்த செயல்திறனை பராமரிக்கிறது.
+CPython-ஐப் பயன்படுத்தவும் **3.13.17**, **mcp 2.3.0**, விருப்பத்தேர்வான Inspector-உடன் **2.18.0**.
+இந்தப் பாடத்தில் உள்ள SQL, தரவுத்தள அமைப்புக்கானது; தனித்த MCP சேவையகத்திற்கானது அல்ல.
+நிறுவல் மற்றும் வள ஒதுக்கீட்டைத் தவிர்த்து, 45–90 நிமிடங்கள் ஒதுக்கவும். முடிக்கவும்
+[அமைப்பு](../03-Setup/README.md); நேரடி பயிற்சிக்கு கூடுதலாகத் தேவைப்படுவது
+தற்காலிகமாகப் பயன்படுத்தும் PostgreSQL நிறுவல், pgvector, `psql`, மற்றும் வள ஒதுக்கீட்டுப் பங்கு.
 
 ## கற்றல் நோக்கங்கள்
 
-இந்த ஆய்வகத்தின் முடிவில், நீங்கள்:
+- பல வாடிக்கையாளர் அமைப்புகளைக் கொண்ட சில்லறை விற்பனை ஸ்கீமாவை வடிவமைக்கவும்.
+- pgvector உடன் PostgreSQL-ஐப் பயன்படுத்தவும்.
+- தரவு தனிமைப்படுத்தலுக்காக RLS-ஐ உள்ளமைக்கவும்.
+- செயற்கை சோதனைத் தரவை உருவாக்கவும்.
+- அளவிடப்பட்ட செயலாக்கத் திட்டங்களின் அடிப்படையில் சில்லறை விற்பனைக் கேள்விகளை மேம்படுத்தவும்.
+- காப்புப்பிரதியைச் செயல்படுத்தி சரிபார்க்கவும்/மீட்டெடுப்பு நடைமுறைகள்.
 
-- **வடிவமைக்க** scalable பல-குத்தகை வணிக தரவுத்தொகுப்பு ஸ்கீமாக்கள்  
-- **செயல்படுத்த** PostgreSQL மற்றும் pgvector வெக்டர் தேடலுக்காக  
-- **அமைக்க** Row Level Security தரவுத் தனிமைப்படுத்தலுக்காக  
-- **உருவாக்க** சோதனைக்கான நிஜமான மாதிரி தரவுகள்  
-- **செயல்திறனை மேம்படுத்த** வணிகப் பணிகளுக்கான தரவுத்தொகுப்பு செயல்திறன்  
-- **செயல்படுத்த** காப்புப்பிரதி மற்றும் மீட்பு உத்திகள்  
+## ஒருங்கிணைந்த சில்லறை விற்பனை மாதிரியை உருவாக்கவும்
 
-## 🗃️ தரவுத்தொகுப்பு கட்டமைப்பு
+வாசிக்கவும் [schema.sql](../../../../11-MCPServerHandsOnLabs/solution/schema.sql) அதைப் பயன்படுத்துவதற்கு முன், தொடக்கம் முதல் முடிவு வரை.
+இது வாடிக்கையாளர் அடையாள விசைகளைக் கொண்ட ஆறு அட்டவணைகளை உருவாக்குகிறது:
 
-### PostgreSQL மற்றும் pgvector
+| அட்டவணை | பயன் | முக்கியமான தொடர்பு |
+| --- | --- | --- |
+| `stores` | வாடிக்கையாளர் பதிவேடு | `store_id` முதன்மை விசை |
+| `products` | பட்டியல், விலை மற்றும் இருப்பு | `(store_id, product_id)` |
+| `customers` | செயற்கை வாடிக்கையாளர் பதிவுகள் | `(store_id, customer_id)` |
+| `sales` | தேதியிட்ட வாடிக்கையாளர் கொள்முதல்கள் | கூட்டு வாடிக்கையாளர் வெளிநாட்டு விசை |
+| `sale_items` | விற்பனை நேரத்திலான தயாரிப்பு அளவும் விலையும் | கூட்டு விற்பனை மற்றும் தயாரிப்பு வெளிநாட்டு விசைகள் |
+| `product_embeddings` | தேடல் வெக்டர்கள் | கூட்டு தயாரிப்பு வெளிநாட்டு விசை |
 
-எங்கள் தரவுத்தொகுப்பு PostgreSQL இன் நிறுவன அம்சங்களை pgvector நீட்டிப்புடன் இணைத்து AI-இயக்க தேடலை இயக்குகிறது:
+விற்பனை நேரத்திலான விலை, வரிசைப் பொருளிலேயே இருக்க வேண்டும்; இதனால் பின்னர் பட்டியல் விலைகள் மாறும்போது வரலாற்று வருவாய் மீண்டும்
+கணக்கிடப்படாது. எண் கட்டுப்பாடுகள் எதிர்மறை விலைகளையும் இருப்பையும், பூஜ்ஜியம் அல்லது அதற்குக் குறைவான விற்பனை அளவுகளையும் தடுக்கின்றன. கூட்டு விசைகள், கடைகள் ஒரே எண் தயாரிப்பு
+அடையாளங்களையோ வாடிக்கையாளர் அடையாளங்களையோ மீண்டும் பயன்படுத்தினாலும், கடைகளுக்கிடையிலான குறுக்குக் குறிப்புகளைத் தடுக்கின்றன.
+குறிப்புகள், கடைகள் ஒரே எண் தயாரிப்பு/அடையாளங்களை மீண்டும் பயன்படுத்தினாலும் கூட.
+
+ஆறு அட்டவணைகளிலும் RLS இயக்கப்பட்டு கட்டாயப்படுத்தப்படுகிறது. SELECT கொள்கை ஒப்பிடுவது `store_id`
+பரிவர்த்தனை-உள்ளக அமைப்புடன்; அந்த அமைப்பு இல்லாவிட்டால் வரிசைகள் எதையும் வழங்காது
+அல்லது/காலியாக இருந்தாலும். அந்த `mcp_reader` பங்கிற்கு SELECT அனுமதி மட்டுமே உண்டு.
+
+## தற்காலிக ஆய்வகத் தரவுத்தளத்தை ஒதுக்குங்கள்
+
+pgvector கிடைக்கக்கூடிய, தனிமைப்படுத்தப்பட்ட PostgreSQL நிறுவலைப் பயன்படுத்தவும்; மேலும்
+கடவுச்சொல் பாதுகாக்கப்பட்ட loopback கேட்பியையோ அங்கீகரிக்கப்பட்ட தனிப்பட்ட சேவையையோ பயன்படுத்தவும். trust அங்கீகரிப்பை இயக்கவோ, பகிரப்பட்ட புரவலரை வெளிப்படுத்தவோ, உற்பத்தித் தரவுத்தளத்தை மீண்டும் பயன்படுத்தவோ வேண்டாம்.
+பகிரப்பட்ட புரவலரை வெளிப்படுத்தவோ அல்லது உற்பத்தித் தரவுத்தளத்தை மீண்டும் பயன்படுத்தவோ வேண்டாம்.
+
+இயக்குநராக, உருவாக்கவும் **புதிய, காலியான, இதற்கென ஒதுக்கப்பட்ட தரவுத்தளத்தை** உங்கள் அங்கீகரிக்கப்பட்ட
+தரவுத்தளக் கருவிகளைப் பயன்படுத்தி. எடுத்துக்காட்டாக, PostgreSQL-இன் `createdb` மற்றும் `psql` கருவிகள்
+நிறுவப்பட்டிருந்தால், முதலில் பாதுகாக்கப்பட்ட libpq உள்ளமைவின் மூலம் உத்தேசித்துள்ள புரவலரையும் வள ஒதுக்கீட்டுப் பயனரையும் தேர்ந்தெடுக்கவும்.
+வள ஒதுக்கீட்டு அடையாளத்துக்கு தரவுத்தளத்தையும் பங்குகளையும் நீட்சியையும் உருவாக்கும் அனுமதி தேவை.
+பகிரப்பட்ட கிளஸ்டரில், முதலில் சரிபார்க்கவும்:
+பங்கு பெயர்கள் `mcp_reader` மற்றும் `mcp_ingest` ஏற்கெனவே பயன்பாட்டில் இல்லை: பங்குகள்
+கிளஸ்டர் முழுவதற்குமானவை.
+
+பின்வரும் கட்டளைகள் இயக்கப்படுவது `solution`இலிருந்து. கடவுச்சொல்லை கட்டளைக்குள் பதிப்பதற்குப் பதிலாக, கடவுச்சொல் கேட்கும் முறையையோ பாதுகாக்கப்பட்ட
+சான்றளிப்புக் கோப்பையோ பயன்படுத்தவும்:
+
+```powershell
+createdb --maintenance-db=postgres zava_lab
+if ($LASTEXITCODE -ne 0) { throw "Database creation failed" }
+psql -X -v ON_ERROR_STOP=1 -d zava_lab -f schema.sql
+if ($LASTEXITCODE -ne 0) { throw "Schema setup failed" }
+psql -X -v ON_ERROR_STOP=1 -d zava_lab -f seed.sql
+if ($LASTEXITCODE -ne 0) { throw "Seed setup failed" }
+```
+
+`createdb` வெற்றியடைந்தால் பொதுவாக எதையும் அச்சிடாது; ஒவ்வொரு `psql` கட்டளையும் முடிவடைவது
+`COMMIT`உடன். ஏதேனும் கட்டளை தோல்வியடைந்தால் நிறுத்தவும். கோப்புகள் பொருட்களை உருவாக்கும்; அவை ஏற்கெனவே உள்ள தரவுத்தளங்களை நீக்கவோ, முந்தைய ஆய்வகத்தை அமைதியாக மேலெழுதவோ செய்யாது.
+விதைத் தரவுக்கு வள ஒதுக்கீட்டு superuser தேவை; ஏனெனில் சாதாரண உரிமையாளர்களுக்கும் கட்டாய RLS பொருந்தும்.
+சாதாரண உரிமையாளர்களுக்கு கட்டாய RLS பொருந்துவதால், விதைத் தரவை நிரப்ப வள ஒதுக்கீட்டு superuser தேவை.
+
+அந்தத் தனிப்பட்ட கிளஸ்டரில், மரபுரிமையாகப் பெறும் உரிமையாளர் அல்லாத உள்நுழைவை ஒதுக்குங்கள்
+`mcp_reader`. SQL கடவுச்சொல்லை பதிப்பிக்காமல், ஊடாடும் கடவுச்சொல் கேட்கும் முறையைப் பயன்படுத்தவும்:
 
 ```sql
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "vector";
-
--- Verify vector extension installation
-SELECT * FROM pg_extension WHERE extname = 'vector';
+CREATE ROLE zava_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+    IN ROLE mcp_reader;
 ```
 
-### பல-குத்தகை கட்டமைப்பு
+psql-இல் இயக்கவும் `\password zava_app`, பின்னர் உங்கள் தரவுத்தள அணுகல் கொள்கைக்குத் தேவையானபடி, தனிப்பட்ட ஆய்வகத் தரவுத்தளத்தில் CONNECT அனுமதியை வழங்கவும்.
+வள ஒதுக்கீட்டுப் பங்கையும் தரவு ஏற்றுப் பங்கையும் தனித்தனியாக வைத்திருக்கவும்
+இலிருந்து. `zava_app`இயக்கநேர உள்நுழைவு உருவாக்க முடியாது என்பதைச் சரிபார்க்கவும்
+அல்லது `public` இல் பொருட்களை `retail`உருவாக்க முடியாது என்பதையும் சரிபார்க்கவும்; உங்கள் கிளஸ்டரின் இயல்புநிலைகள் இன்னும் அவற்றை அனுமதித்தால், public ஸ்கீமாவுக்கான உருவாக்கும் அனுமதிகளைத் திரும்பப் பெறவும்.
+உங்கள் கிளஸ்டரின் இயல்புநிலைகள் இன்னும் அனுமதித்தால், public ஸ்கீமாவில் பொருட்களை உருவாக்கும் அனுமதிகளைத் திரும்பப் பெறவும்.
 
-தரவுத்தொகுப்பு **பகிரப்பட்ட தரவுத்தொகுப்பு, பகிரப்பட்ட ஸ்கீமா** பல-குத்தகை மாதிரியை Row Level Security உடன் பயன்படுத்துகிறது:
-
-```
-┌─────────────────────────────────────────────────┐
-│                 PostgreSQL                      │
-├─────────────────────────────────────────────────┤
-│  retail Schema (Shared)                        │
-│  ├── stores (Master tenant data)               │
-│  ├── customers (RLS by store_id)               │
-│  ├── products (RLS by store_id)                │
-│  ├── sales_transactions (RLS by store_id)      │
-│  ├── sales_transaction_items (RLS via join)    │
-│  └── product_embeddings (RLS by store_id)      │
-└─────────────────────────────────────────────────┘
-```
-
-## 📊 முக்கிய ஸ்கீமா வடிவமைப்பு
-
-### Stores Table (Tenant Master)
+உட்பொதிவு கட்டத்திற்காக, உருவாக்கவும் **வேறொரு** மரபுரிமையாகப் பெறும் உள்நுழைவை `mcp_ingest`
+; அதன் கடவுச்சொல்லை ஊடாடும் முறையில் அமைக்கவும்:
 
 ```sql
--- Stores table: Master tenant registry
-CREATE TABLE retail.stores (
-    store_id VARCHAR(50) PRIMARY KEY,
-    store_name VARCHAR(100) NOT NULL,
-    store_location VARCHAR(100),
-    store_type VARCHAR(50),
-    region VARCHAR(50),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    is_active BOOLEAN DEFAULT TRUE
-);
-
--- Sample stores data
-INSERT INTO retail.stores (store_id, store_name, store_location, store_type, region) VALUES
-('seattle', 'Zava Retail Seattle', 'Seattle, WA', 'flagship', 'west'),
-('redmond', 'Zava Retail Redmond', 'Redmond, WA', 'standard', 'west'),
-('bellevue', 'Zava Retail Bellevue', 'Bellevue, WA', 'standard', 'west'),
-('online', 'Zava Retail Online', 'Digital', 'ecommerce', 'global');
-
--- Create index for performance
-CREATE INDEX idx_stores_region ON retail.stores(region);
-CREATE INDEX idx_stores_active ON retail.stores(is_active) WHERE is_active = TRUE;
+CREATE ROLE zava_ingest LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+    IN ROLE mcp_ingest;
 ```
 
-### Customers Table
-
-```sql
--- Customers table with RLS
-CREATE TABLE retail.customers (
-    customer_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    first_name VARCHAR(50) NOT NULL,
-    last_name VARCHAR(50) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    phone VARCHAR(20),
-    date_of_birth DATE,
-    gender VARCHAR(20),
-    customer_since DATE DEFAULT CURRENT_DATE,
-    loyalty_tier VARCHAR(20) DEFAULT 'bronze',
-    total_lifetime_value DECIMAL(10,2) DEFAULT 0.00,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Enable RLS
-ALTER TABLE retail.customers ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy: Users can only see customers from their store
-CREATE POLICY customers_store_isolation ON retail.customers
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- Indexes for performance
-CREATE INDEX idx_customers_store_id ON retail.customers(store_id);
-CREATE INDEX idx_customers_email ON retail.customers(email);
-CREATE INDEX idx_customers_loyalty_tier ON retail.customers(loyalty_tier);
-CREATE INDEX idx_customers_created_at ON retail.customers(created_at);
-```
-
-### Products Table with Categories
-
-```sql
--- Product categories
-CREATE TABLE retail.product_categories (
-    category_id SERIAL PRIMARY KEY,
-    category_name VARCHAR(100) NOT NULL UNIQUE,
-    parent_category_id INTEGER REFERENCES retail.product_categories(category_id),
-    description TEXT,
-    is_active BOOLEAN DEFAULT TRUE
-);
-
--- Insert sample categories
-INSERT INTO retail.product_categories (category_name, description) VALUES
-('Electronics', 'Electronic devices and accessories'),
-('Clothing', 'Apparel and fashion items'),
-('Home & Garden', 'Home improvement and garden supplies'),
-('Sports & Outdoors', 'Sports equipment and outdoor gear'),
-('Books & Media', 'Books, movies, and digital media'),
-('Health & Beauty', 'Health and beauty products'),
-('Automotive', 'Car parts and automotive accessories');
-
--- Products table with rich metadata
-CREATE TABLE retail.products (
-    product_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    sku VARCHAR(50) NOT NULL,
-    product_name VARCHAR(200) NOT NULL,
-    product_description TEXT,
-    category_id INTEGER REFERENCES retail.product_categories(category_id),
-    brand VARCHAR(100),
-    model VARCHAR(100),
-    color VARCHAR(50),
-    size VARCHAR(50),
-    weight_kg DECIMAL(8,3),
-    dimensions_cm VARCHAR(50), -- e.g., "30x20x15"
-    price DECIMAL(10,2) NOT NULL,
-    cost DECIMAL(10,2),
-    current_stock INTEGER DEFAULT 0,
-    minimum_stock INTEGER DEFAULT 0,
-    maximum_stock INTEGER DEFAULT 1000,
-    reorder_point INTEGER DEFAULT 10,
-    supplier_name VARCHAR(100),
-    supplier_sku VARCHAR(50),
-    is_active BOOLEAN DEFAULT TRUE,
-    is_featured BOOLEAN DEFAULT FALSE,
-    rating_average DECIMAL(3,2) DEFAULT 0.00,
-    rating_count INTEGER DEFAULT 0,
-    tags TEXT[], -- Array of tags for flexible categorization
-    metadata JSONB, -- Flexible metadata storage
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure SKU uniqueness within store
-    CONSTRAINT unique_sku_per_store UNIQUE (store_id, sku)
-);
-
--- Enable RLS for products
-ALTER TABLE retail.products ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy for products
-CREATE POLICY products_store_isolation ON retail.products
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- Comprehensive indexes
-CREATE INDEX idx_products_store_id ON retail.products(store_id);
-CREATE INDEX idx_products_sku ON retail.products(sku);
-CREATE INDEX idx_products_category ON retail.products(category_id);
-CREATE INDEX idx_products_brand ON retail.products(brand);
-CREATE INDEX idx_products_price ON retail.products(price);
-CREATE INDEX idx_products_stock ON retail.products(current_stock);
-CREATE INDEX idx_products_active ON retail.products(is_active) WHERE is_active = TRUE;
-CREATE INDEX idx_products_featured ON retail.products(is_featured) WHERE is_featured = TRUE;
-CREATE INDEX idx_products_tags ON retail.products USING GIN(tags);
-CREATE INDEX idx_products_metadata ON retail.products USING GIN(metadata);
-CREATE INDEX idx_products_text_search ON retail.products USING GIN(
-    to_tsvector('english', product_name || ' ' || COALESCE(product_description, '') || ' ' || COALESCE(brand, ''))
-);
-```
-
-### Sales Transactions
-
-```sql
--- Sales transactions table
-CREATE TABLE retail.sales_transactions (
-    transaction_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    customer_id UUID REFERENCES retail.customers(customer_id),
-    transaction_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    transaction_type VARCHAR(20) DEFAULT 'sale', -- 'sale', 'return', 'exchange'
-    payment_method VARCHAR(50), -- 'cash', 'credit_card', 'debit_card', 'digital_wallet'
-    subtotal DECIMAL(10,2) NOT NULL,
-    tax_amount DECIMAL(10,2) DEFAULT 0.00,
-    discount_amount DECIMAL(10,2) DEFAULT 0.00,
-    total_amount DECIMAL(10,2) NOT NULL,
-    cashier_id VARCHAR(50),
-    register_id VARCHAR(50),
-    receipt_number VARCHAR(50),
-    notes TEXT,
-    metadata JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Sales transaction items (line items)
-CREATE TABLE retail.sales_transaction_items (
-    item_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    transaction_id UUID NOT NULL REFERENCES retail.sales_transactions(transaction_id) ON DELETE CASCADE,
-    product_id UUID NOT NULL REFERENCES retail.products(product_id),
-    quantity INTEGER NOT NULL DEFAULT 1,
-    unit_price DECIMAL(10,2) NOT NULL,
-    total_price DECIMAL(10,2) NOT NULL,
-    discount_amount DECIMAL(10,2) DEFAULT 0.00,
-    tax_amount DECIMAL(10,2) DEFAULT 0.00,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure positive quantities and prices
-    CONSTRAINT positive_quantity CHECK (quantity > 0),
-    CONSTRAINT positive_unit_price CHECK (unit_price >= 0),
-    CONSTRAINT positive_total_price CHECK (total_price >= 0)
-);
-
--- Enable RLS for transactions
-ALTER TABLE retail.sales_transactions ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy for sales transactions
-CREATE POLICY sales_transactions_store_isolation ON retail.sales_transactions
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- RLS for transaction items (via join with transactions)
-ALTER TABLE retail.sales_transaction_items ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY sales_transaction_items_store_isolation ON retail.sales_transaction_items
-    FOR ALL
-    TO mcp_user
-    USING (
-        transaction_id IN (
-            SELECT transaction_id 
-            FROM retail.sales_transactions 
-            WHERE store_id = current_setting('app.current_store_id', true)
-        )
-    );
-
--- Performance indexes
-CREATE INDEX idx_sales_transactions_store_id ON retail.sales_transactions(store_id);
-CREATE INDEX idx_sales_transactions_customer_id ON retail.sales_transactions(customer_id);
-CREATE INDEX idx_sales_transactions_date ON retail.sales_transactions(transaction_date);
-CREATE INDEX idx_sales_transactions_type ON retail.sales_transactions(transaction_type);
-CREATE INDEX idx_sales_transactions_payment ON retail.sales_transactions(payment_method);
-
-CREATE INDEX idx_sales_transaction_items_transaction_id ON retail.sales_transaction_items(transaction_id);
-CREATE INDEX idx_sales_transaction_items_product_id ON retail.sales_transaction_items(product_id);
-```
-
-## 🔍 வெக்டர் தேடல் செயல்பாடு
-
-### Product Embeddings Table
-
-```sql
--- Product embeddings for semantic search
-CREATE TABLE retail.product_embeddings (
-    embedding_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    product_id UUID NOT NULL REFERENCES retail.products(product_id) ON DELETE CASCADE,
-    store_id VARCHAR(50) NOT NULL REFERENCES retail.stores(store_id),
-    embedding_text TEXT NOT NULL, -- The text that was embedded
-    embedding vector(1536), -- OpenAI text-embedding-3-small dimension
-    embedding_model VARCHAR(100) NOT NULL DEFAULT 'text-embedding-3-small',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    
-    -- Ensure one embedding per product per model
-    CONSTRAINT unique_product_embedding UNIQUE (product_id, embedding_model)
-);
-
--- Enable RLS for embeddings
-ALTER TABLE retail.product_embeddings ENABLE ROW LEVEL SECURITY;
-
--- RLS Policy for embeddings
-CREATE POLICY product_embeddings_store_isolation ON retail.product_embeddings
-    FOR ALL
-    TO mcp_user
-    USING (store_id = current_setting('app.current_store_id', true));
-
--- Vector similarity index (HNSW for fast approximate search)
-CREATE INDEX idx_product_embeddings_vector ON retail.product_embeddings 
-USING hnsw (embedding vector_cosine_ops);
-
--- Additional indexes
-CREATE INDEX idx_product_embeddings_product_id ON retail.product_embeddings(product_id);
-CREATE INDEX idx_product_embeddings_store_id ON retail.product_embeddings(store_id);
-CREATE INDEX idx_product_embeddings_model ON retail.product_embeddings(embedding_model);
-```
-
-### வெக்டர் தேடல் செயல்பாடுகள்
-
-```sql
--- Function to search products by similarity
-CREATE OR REPLACE FUNCTION retail.search_products_by_similarity(
-    search_embedding vector(1536),
-    similarity_threshold float DEFAULT 0.7,
-    max_results integer DEFAULT 20
-)
-RETURNS TABLE (
-    product_id UUID,
-    product_name VARCHAR(200),
-    product_description TEXT,
-    brand VARCHAR(100),
-    price DECIMAL(10,2),
-    similarity_score float
-) 
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        p.product_id,
-        p.product_name,
-        p.product_description,
-        p.brand,
-        p.price,
-        1 - (pe.embedding <=> search_embedding) as similarity_score
-    FROM retail.product_embeddings pe
-    JOIN retail.products p ON pe.product_id = p.product_id
-    WHERE 
-        pe.store_id = current_setting('app.current_store_id', true)
-        AND p.is_active = TRUE
-        AND 1 - (pe.embedding <=> search_embedding) >= similarity_threshold
-    ORDER BY pe.embedding <=> search_embedding
-    LIMIT max_results;
-END;
-$$;
-
--- Grant execute permission
-GRANT EXECUTE ON FUNCTION retail.search_products_by_similarity TO mcp_user;
-```
-
-## 🔐 Row Level Security அமைப்பு
-
-### தரவுத்தொகுப்பு பங்கு மற்றும் அனுமதிகள்
-
-```sql
--- Create MCP application role
-CREATE ROLE mcp_user LOGIN;
-
--- Grant schema usage
-GRANT USAGE ON SCHEMA retail TO mcp_user;
-
--- Grant table permissions
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA retail TO mcp_user;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA retail TO mcp_user;
-
--- Grant permissions on future tables
-ALTER DEFAULT PRIVILEGES IN SCHEMA retail GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO mcp_user;
-ALTER DEFAULT PRIVILEGES IN SCHEMA retail GRANT USAGE, SELECT ON SEQUENCES TO mcp_user;
-
--- Function to set store context
-CREATE OR REPLACE FUNCTION retail.set_store_context(store_id_param VARCHAR(50))
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-BEGIN
-    -- Verify store exists and user has access
-    IF NOT EXISTS (SELECT 1 FROM retail.stores WHERE store_id = store_id_param AND is_active = TRUE) THEN
-        RAISE EXCEPTION 'Invalid or inactive store: %', store_id_param;
-    END IF;
-    
-    -- Set the store context
-    PERFORM set_config('app.current_store_id', store_id_param, false);
-    
-    -- Log the context change
-    INSERT INTO retail.audit_log (
-        table_name,
-        action,
-        user_name,
-        store_id,
-        metadata
-    ) VALUES (
-        'security_context',
-        'store_context_set',
-        current_user,
-        store_id_param,
-        jsonb_build_object('timestamp', current_timestamp)
-    );
-END;
-$$;
-
--- Grant execute permission
-GRANT EXECUTE ON FUNCTION retail.set_store_context TO mcp_user;
-```
-
-### Audit Logging
-
-```sql
--- Audit log table for security and compliance
-CREATE TABLE retail.audit_log (
-    log_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    table_name VARCHAR(100) NOT NULL,
-    action VARCHAR(50) NOT NULL, -- INSERT, UPDATE, DELETE, SELECT
-    user_name VARCHAR(100) NOT NULL DEFAULT current_user,
-    store_id VARCHAR(50),
-    record_id UUID,
-    old_values JSONB,
-    new_values JSONB,
-    metadata JSONB,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- Index for audit queries
-CREATE INDEX idx_audit_log_table_name ON retail.audit_log(table_name);
-CREATE INDEX idx_audit_log_action ON retail.audit_log(action);
-CREATE INDEX idx_audit_log_user_name ON retail.audit_log(user_name);
-CREATE INDEX idx_audit_log_store_id ON retail.audit_log(store_id);
-CREATE INDEX idx_audit_log_created_at ON retail.audit_log(created_at);
-
--- Audit trigger function
-CREATE OR REPLACE FUNCTION retail.audit_trigger()
-RETURNS trigger AS $$
-BEGIN
-    IF TG_OP = 'DELETE' THEN
-        INSERT INTO retail.audit_log (
-            table_name,
-            action,
-            store_id,
-            record_id,
-            old_values
-        ) VALUES (
-            TG_TABLE_NAME,
-            TG_OP,
-            COALESCE(OLD.store_id, current_setting('app.current_store_id', true)),
-            COALESCE(OLD.customer_id, OLD.product_id, OLD.transaction_id),
-            row_to_json(OLD)
-        );
-        RETURN OLD;
-    ELSIF TG_OP = 'UPDATE' THEN
-        INSERT INTO retail.audit_log (
-            table_name,
-            action,
-            store_id,
-            record_id,
-            old_values,
-            new_values
-        ) VALUES (
-            TG_TABLE_NAME,
-            TG_OP,
-            COALESCE(NEW.store_id, current_setting('app.current_store_id', true)),
-            COALESCE(NEW.customer_id, NEW.product_id, NEW.transaction_id),
-            row_to_json(OLD),
-            row_to_json(NEW)
-        );
-        RETURN NEW;
-    ELSIF TG_OP = 'INSERT' THEN
-        INSERT INTO retail.audit_log (
-            table_name,
-            action,
-            store_id,
-            record_id,
-            new_values
-        ) VALUES (
-            TG_TABLE_NAME,
-            TG_OP,
-            COALESCE(NEW.store_id, current_setting('app.current_store_id', true)),
-            COALESCE(NEW.customer_id, NEW.product_id, NEW.transaction_id),
-            row_to_json(NEW)
-        );
-        RETURN NEW;
-    END IF;
-    RETURN NULL;
-END;
-$$ LANGUAGE plpgsql;
-
--- Create audit triggers
-CREATE TRIGGER customers_audit_trigger
-    AFTER INSERT OR UPDATE OR DELETE ON retail.customers
-    FOR EACH ROW EXECUTE FUNCTION retail.audit_trigger();
-
-CREATE TRIGGER products_audit_trigger
-    AFTER INSERT OR UPDATE OR DELETE ON retail.products
-    FOR EACH ROW EXECUTE FUNCTION retail.audit_trigger();
-
-CREATE TRIGGER sales_transactions_audit_trigger
-    AFTER INSERT OR UPDATE OR DELETE ON retail.sales_transactions
-    FOR EACH ROW EXECUTE FUNCTION retail.audit_trigger();
-```
-
-## 📊 மாதிரி தரவுகள் உருவாக்கம்
-
-### நிஜமான சோதனை தரவுக்கான ஸ்கிரிப்ட்
-
-```python
-# scripts/generate_sample_data.py
-"""
-Generate realistic sample data for the Zava Retail database.
-"""
-import asyncio
-import asyncpg
-import random
-import json
-from datetime import datetime, timedelta
-from faker import Faker
-from typing import List, Dict, Any
-import numpy as np
-
-fake = Faker()
-
-class SampleDataGenerator:
-    """Generate realistic retail sample data."""
-    
-    def __init__(self, connection_string: str):
-        self.connection_string = connection_string
-        self.stores = ['seattle', 'redmond', 'bellevue', 'online']
-        
-        # Product categories with realistic items
-        self.product_data = {
-            'Electronics': {
-                'brands': ['Apple', 'Samsung', 'Sony', 'LG', 'HP', 'Dell'],
-                'items': [
-                    'Smartphone', 'Laptop', 'Tablet', 'Headphones', 'Smart TV',
-                    'Gaming Console', 'Smartwatch', 'Bluetooth Speaker'
-                ]
-            },
-            'Clothing': {
-                'brands': ['Nike', 'Adidas', 'Zara', 'H&M', 'Levi\'s', 'Gap'],
-                'items': [
-                    'T-Shirt', 'Jeans', 'Dress', 'Jacket', 'Sneakers',
-                    'Sweater', 'Shorts', 'Blouse'
-                ]
-            },
-            'Home & Garden': {
-                'brands': ['IKEA', 'Home Depot', 'Wayfair', 'Target', 'Walmart'],
-                'items': [
-                    'Sofa', 'Dining Table', 'Lamp', 'Garden Tool', 'Plant Pot',
-                    'Curtains', 'Rug', 'Kitchen Appliance'
-                ]
-            }
-        }
-    
-    async def generate_all_data(self):
-        """Generate complete sample dataset."""
-        
-        conn = await asyncpg.connect(self.connection_string)
-        
-        try:
-            print("🏪 Generating stores data...")
-            await self._ensure_stores_exist(conn)
-            
-            print("👥 Generating customers...")
-            customers = await self._generate_customers(conn, 2000)
-            
-            print("📦 Generating products...")
-            products = await self._generate_products(conn, 500)
-            
-            print("🛒 Generating sales transactions...")
-            await self._generate_sales_transactions(conn, customers, products, 5000)
-            
-            print("✅ Sample data generation complete!")
-            
-        finally:
-            await conn.close()
-    
-    async def _ensure_stores_exist(self, conn):
-        """Ensure all stores exist in the database."""
-        
-        stores_data = [
-            ('seattle', 'Zava Retail Seattle', 'Seattle, WA', 'flagship', 'west'),
-            ('redmond', 'Zava Retail Redmond', 'Redmond, WA', 'standard', 'west'),
-            ('bellevue', 'Zava Retail Bellevue', 'Bellevue, WA', 'standard', 'west'),
-            ('online', 'Zava Retail Online', 'Digital', 'ecommerce', 'global')
-        ]
-        
-        for store_data in stores_data:
-            await conn.execute("""
-                INSERT INTO retail.stores (store_id, store_name, store_location, store_type, region)
-                VALUES ($1, $2, $3, $4, $5)
-                ON CONFLICT (store_id) DO NOTHING
-            """, *store_data)
-    
-    async def _generate_customers(self, conn, count: int) -> List[Dict]:
-        """Generate realistic customer data."""
-        
-        customers = []
-        
-        for _ in range(count):
-            store_id = random.choice(self.stores)
-            customer_data = {
-                'store_id': store_id,
-                'first_name': fake.first_name(),
-                'last_name': fake.last_name(),
-                'email': fake.unique.email(),
-                'phone': fake.phone_number()[:20],
-                'date_of_birth': fake.date_of_birth(minimum_age=18, maximum_age=80),
-                'gender': random.choice(['Male', 'Female', 'Other', 'Prefer not to say']),
-                'customer_since': fake.date_between(start_date='-5y', end_date='today'),
-                'loyalty_tier': random.choices(
-                    ['bronze', 'silver', 'gold', 'platinum'],
-                    weights=[50, 30, 15, 5]
-                )[0]
-            }
-            
-            customer_id = await conn.fetchval("""
-                INSERT INTO retail.customers (
-                    store_id, first_name, last_name, email, phone,
-                    date_of_birth, gender, customer_since, loyalty_tier
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-                RETURNING customer_id
-            """, *customer_data.values())
-            
-            customer_data['customer_id'] = customer_id
-            customers.append(customer_data)
-        
-        return customers
-    
-    async def _generate_products(self, conn, count: int) -> List[Dict]:
-        """Generate realistic product data."""
-        
-        # Get category IDs
-        categories = await conn.fetch("SELECT category_id, category_name FROM retail.product_categories")
-        category_map = {cat['category_name']: cat['category_id'] for cat in categories}
-        
-        products = []
-        
-        for _ in range(count):
-            store_id = random.choice(self.stores)
-            category_name = random.choice(list(self.product_data.keys()))
-            category_id = category_map.get(category_name)
-            
-            if not category_id:
-                continue
-            
-            brand = random.choice(self.product_data[category_name]['brands'])
-            item_type = random.choice(self.product_data[category_name]['items'])
-            
-            # Generate realistic pricing
-            base_price = random.uniform(10, 1000)
-            cost = base_price * random.uniform(0.4, 0.7)  # 40-70% cost margin
-            
-            product_data = {
-                'store_id': store_id,
-                'sku': f"{brand[:3].upper()}-{fake.unique.random_number(digits=6)}",
-                'product_name': f"{brand} {item_type}",
-                'product_description': fake.text(max_nb_chars=500),
-                'category_id': category_id,
-                'brand': brand,
-                'model': f"Model {fake.random_number(digits=4)}",
-                'color': fake.color_name(),
-                'size': random.choice(['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One Size']),
-                'weight_kg': round(random.uniform(0.1, 10.0), 2),
-                'price': round(base_price, 2),
-                'cost': round(cost, 2),
-                'current_stock': random.randint(0, 100),
-                'minimum_stock': random.randint(5, 20),
-                'reorder_point': random.randint(10, 30),
-                'supplier_name': fake.company(),
-                'is_featured': random.choice([True, False]),
-                'rating_average': round(random.uniform(3.0, 5.0), 2),
-                'rating_count': random.randint(0, 500),
-                'tags': random.sample([
-                    'popular', 'new', 'sale', 'limited', 'bestseller', 
-                    'eco-friendly', 'premium', 'budget'
-                ], k=random.randint(1, 3))
-            }
-            
-            product_id = await conn.fetchval("""
-                INSERT INTO retail.products (
-                    store_id, sku, product_name, product_description, category_id,
-                    brand, model, color, size, weight_kg, price, cost,
-                    current_stock, minimum_stock, reorder_point, supplier_name,
-                    is_featured, rating_average, rating_count, tags
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
-                RETURNING product_id
-            """, *product_data.values())
-            
-            product_data['product_id'] = product_id
-            products.append(product_data)
-        
-        return products
-    
-    async def _generate_sales_transactions(self, conn, customers: List[Dict], products: List[Dict], count: int):
-        """Generate realistic sales transaction data."""
-        
-        for _ in range(count):
-            # Select customer and matching store products
-            customer = random.choice(customers)
-            store_products = [p for p in products if p['store_id'] == customer['store_id']]
-            
-            if not store_products:
-                continue
-            
-            # Generate transaction basics
-            transaction_date = fake.date_time_between(start_date='-1y', end_date='now')
-            transaction_type = random.choices(
-                ['sale', 'return', 'exchange'],
-                weights=[90, 7, 3]
-            )[0]
-            
-            payment_method = random.choices(
-                ['credit_card', 'debit_card', 'cash', 'digital_wallet'],
-                weights=[45, 25, 20, 10]
-            )[0]
-            
-            # Generate transaction items (1-5 items per transaction)
-            num_items = random.choices([1, 2, 3, 4, 5], weights=[40, 30, 20, 7, 3])[0]
-            selected_products = random.sample(store_products, min(num_items, len(store_products)))
-            
-            subtotal = 0
-            transaction_items = []
-            
-            for product in selected_products:
-                quantity = random.randint(1, 3)
-                unit_price = product['price']
-                
-                # Apply random discounts occasionally
-                discount_amount = 0
-                if random.random() < 0.2:  # 20% chance of discount
-                    discount_amount = unit_price * quantity * random.uniform(0.05, 0.25)
-                
-                total_price = (unit_price * quantity) - discount_amount
-                subtotal += total_price
-                
-                transaction_items.append({
-                    'product_id': product['product_id'],
-                    'quantity': quantity,
-                    'unit_price': unit_price,
-                    'total_price': total_price,
-                    'discount_amount': discount_amount
-                })
-            
-            # Calculate totals
-            discount_amount = sum(item['discount_amount'] for item in transaction_items)
-            tax_amount = subtotal * 0.08  # 8% tax rate
-            total_amount = subtotal + tax_amount
-            
-            # Insert transaction
-            transaction_id = await conn.fetchval("""
-                INSERT INTO retail.sales_transactions (
-                    store_id, customer_id, transaction_date, transaction_type,
-                    payment_method, subtotal, tax_amount, discount_amount, total_amount,
-                    cashier_id, register_id, receipt_number
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-                RETURNING transaction_id
-            """, 
-                customer['store_id'], customer['customer_id'], transaction_date,
-                transaction_type, payment_method, subtotal, tax_amount,
-                discount_amount, total_amount, f"CASHIER{random.randint(1, 10)}",
-                f"REG{random.randint(1, 5)}", f"RCP{fake.random_number(digits=8)}"
-            )
-            
-            # Insert transaction items
-            for item in transaction_items:
-                await conn.execute("""
-                    INSERT INTO retail.sales_transaction_items (
-                        transaction_id, product_id, quantity, unit_price,
-                        total_price, discount_amount
-                    ) VALUES ($1, $2, $3, $4, $5, $6)
-                """, 
-                    transaction_id, item['product_id'], item['quantity'],
-                    item['unit_price'], item['total_price'], item['discount_amount']
-                )
-
-# Usage example
-if __name__ == "__main__":
-    import os
-    from config import Config
-    
-    config = Config()
-    generator = SampleDataGenerator(config.database.connection_string)
-    
-    asyncio.run(generator.generate_all_data())
-```
-
-## 🚀 செயல்திறன் மேம்பாடு
-
-### தரவுத்தொகுப்பு அமைப்பு
-
-```sql
--- Performance-oriented PostgreSQL settings
--- Add to postgresql.conf
-
-# Memory settings
-shared_buffers = '256MB'                # 25% of RAM for dedicated DB server
-effective_cache_size = '1GB'           # Estimate of OS cache size
-work_mem = '4MB'                       # Memory for sorts and hash joins
-maintenance_work_mem = '64MB'          # Memory for VACUUM, CREATE INDEX
-
-# Connection settings
-max_connections = 100                  # Adjust based on application needs
-
-# Write-ahead logging
-wal_buffers = '16MB'
-checkpoint_segments = 32               # PostgreSQL < 9.5
-max_wal_size = '1GB'                   # PostgreSQL >= 9.5
-
-# Query planner
-random_page_cost = 1.1                 # SSD-optimized
-effective_io_concurrency = 200         # SSD concurrent I/O capability
-
-# Logging for performance monitoring
-log_min_duration_statement = 1000      # Log queries > 1 second
-log_checkpoints = on
-log_connections = on
-log_disconnections = on
-log_line_prefix = '%t [%p-%l] %q%u@%d '
-```
-
-### கேள்வி செயல்திறன் பார்வைகள்
-
-```sql
--- Create monitoring views for query performance
-CREATE VIEW retail.slow_queries AS
-SELECT 
-    query,
-    calls,
-    total_exec_time,
-    mean_exec_time,
-    max_exec_time,
-    stddev_exec_time,
-    rows,
-    100.0 * shared_blks_hit / nullif(shared_blks_hit + shared_blks_read, 0) AS hit_percent
-FROM pg_stat_statements
-WHERE mean_exec_time > 100  -- Queries taking more than 100ms on average
-ORDER BY mean_exec_time DESC;
-
--- Table sizes and index usage
-CREATE VIEW retail.table_stats AS
-SELECT
-    schemaname,
-    tablename,
-    pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as size,
-    pg_stat_get_tuples_inserted(c.oid) as inserts,
-    pg_stat_get_tuples_updated(c.oid) as updates,
-    pg_stat_get_tuples_deleted(c.oid) as deletes,
-    pg_stat_get_live_tuples(c.oid) as live_tuples,
-    pg_stat_get_dead_tuples(c.oid) as dead_tuples
-FROM pg_tables pt
-JOIN pg_class c ON c.relname = pt.tablename
-WHERE schemaname = 'retail'
-ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
-
--- Index usage statistics
-CREATE VIEW retail.index_usage AS
-SELECT
-    schemaname,
-    tablename,
-    indexname,
-    idx_tup_read,
-    idx_tup_fetch,
-    pg_size_pretty(pg_relation_size(indexrelname)) as size
-FROM pg_stat_user_indexes
-WHERE schemaname = 'retail'
-ORDER BY idx_tup_read DESC;
-```
-
-### தானியங்கி பராமரிப்பு
-
-```sql
--- Create function for automated maintenance
-CREATE OR REPLACE FUNCTION retail.perform_maintenance()
-RETURNS void
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    -- Update table statistics
-    ANALYZE retail.customers;
-    ANALYZE retail.products;
-    ANALYZE retail.sales_transactions;
-    ANALYZE retail.sales_transaction_items;
-    ANALYZE retail.product_embeddings;
-    
-    -- Vacuum tables with high update/delete activity
-    VACUUM (ANALYZE, VERBOSE) retail.customers;
-    VACUUM (ANALYZE, VERBOSE) retail.products;
-    
-    -- Reindex if needed (check for index bloat)
-    REINDEX INDEX CONCURRENTLY idx_products_text_search;
-    REINDEX INDEX CONCURRENTLY idx_product_embeddings_vector;
-    
-    -- Log maintenance completion
-    INSERT INTO retail.audit_log (
-        table_name,
-        action,
-        metadata
-    ) VALUES (
-        'maintenance',
-        'automated_maintenance_completed',
-        jsonb_build_object(
-            'timestamp', current_timestamp,
-            'database_size', pg_database_size(current_database())
-        )
-    );
-END;
-$$;
-
--- Schedule maintenance (would typically be done via cron or scheduled job)
--- Example cron entry: 0 2 * * 0 psql -d retail_db -c "SELECT retail.perform_maintenance();"
-```
-
-## 💾 காப்புப்பிரதி மற்றும் மீட்பு
-
-### காப்புப்பிரதி உத்தி
-
-```bash
-#!/bin/bash
-# scripts/backup_database.sh
-
-# Comprehensive backup script for production environments
-
-set -e
-
-# Configuration
-DB_HOST="${POSTGRES_HOST:-localhost}"
-DB_PORT="${POSTGRES_PORT:-5432}"
-DB_NAME="${POSTGRES_DB:-retail_db}"
-DB_USER="${POSTGRES_USER:-postgres}"
-BACKUP_DIR="/backups/postgresql"
-RETENTION_DAYS=30
-
-# Create backup directory
-mkdir -p "$BACKUP_DIR"
-
-# Generate backup filename with timestamp
-TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-BACKUP_FILE="$BACKUP_DIR/retail_backup_$TIMESTAMP.sql"
-COMPRESSED_BACKUP="$BACKUP_FILE.gz"
-
-echo "Starting database backup: $TIMESTAMP"
-
-# Create comprehensive backup
-pg_dump \
-    --host="$DB_HOST" \
-    --port="$DB_PORT" \
-    --username="$DB_USER" \
-    --dbname="$DB_NAME" \
-    --verbose \
-    --clean \
-    --create \
-    --if-exists \
-    --format=custom \
-    --file="$BACKUP_FILE"
-
-# Compress backup
-gzip "$BACKUP_FILE"
-
-# Verify backup integrity
-echo "Verifying backup integrity..."
-pg_restore --list "$COMPRESSED_BACKUP" > /dev/null
-
-# Clean up old backups
-find "$BACKUP_DIR" -name "retail_backup_*.sql.gz" -mtime +$RETENTION_DAYS -delete
-
-# Calculate backup size
-BACKUP_SIZE=$(du -h "$COMPRESSED_BACKUP" | cut -f1)
-
-echo "Backup completed successfully:"
-echo "  File: $COMPRESSED_BACKUP"
-echo "  Size: $BACKUP_SIZE"
-echo "  Timestamp: $TIMESTAMP"
-
-# Optional: Upload to cloud storage
-if [ -n "$AZURE_STORAGE_ACCOUNT" ] && [ -n "$AZURE_STORAGE_KEY" ]; then
-    echo "Uploading backup to Azure Storage..."
-    az storage blob upload \
-        --account-name "$AZURE_STORAGE_ACCOUNT" \
-        --account-key "$AZURE_STORAGE_KEY" \
-        --container-name "database-backups" \
-        --name "retail_backup_$TIMESTAMP.sql.gz" \
-        --file "$COMPRESSED_BACKUP"
-fi
-```
-
-### மீட்பு செயல்முறைகள்
-
-```bash
-#!/bin/bash
-# scripts/restore_database.sh
-
-# Database restoration script
-
-set -e
-
-if [ $# -lt 1 ]; then
-    echo "Usage: $0 <backup_file> [target_database]"
-    echo "Example: $0 /backups/retail_backup_20241001_120000.sql.gz retail_db_restored"
-    exit 1
-fi
-
-BACKUP_FILE="$1"
-TARGET_DB="${2:-retail_db_restored}"
-
-# Configuration
-DB_HOST="${POSTGRES_HOST:-localhost}"
-DB_PORT="${POSTGRES_PORT:-5432}"
-DB_USER="${POSTGRES_USER:-postgres}"
-
-echo "Starting database restoration..."
-echo "  Source: $BACKUP_FILE"
-echo "  Target: $TARGET_DB"
-
-# Verify backup file exists
-if [ ! -f "$BACKUP_FILE" ]; then
-    echo "Error: Backup file not found: $BACKUP_FILE"
-    exit 1
-fi
-
-# Create target database
-createdb \
-    --host="$DB_HOST" \
-    --port="$DB_PORT" \
-    --username="$DB_USER" \
-    --owner="$DB_USER" \
-    "$TARGET_DB"
-
-# Restore from backup
-if [[ "$BACKUP_FILE" == *.gz ]]; then
-    # Compressed backup
-    gunzip -c "$BACKUP_FILE" | pg_restore \
-        --host="$DB_HOST" \
-        --port="$DB_PORT" \
-        --username="$DB_USER" \
-        --dbname="$TARGET_DB" \
-        --verbose \
-        --clean \
-        --if-exists
-else
-    # Uncompressed backup
-    pg_restore \
-        --host="$DB_HOST" \
-        --port="$DB_PORT" \
-        --username="$DB_USER" \
-        --dbname="$TARGET_DB" \
-        --verbose \
-        --clean \
-        --if-exists \
-        "$BACKUP_FILE"
-fi
-
-echo "Database restoration completed successfully!"
-echo "Restored database: $TARGET_DB"
-
-# Verify restoration
-echo "Verifying restoration..."
-TABLES_COUNT=$(psql \
-    --host="$DB_HOST" \
-    --port="$DB_PORT" \
-    --username="$DB_USER" \
-    --dbname="$TARGET_DB" \
-    --tuples-only \
-    --command="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'retail';"
-)
-
-echo "Verified $TABLES_COUNT tables in retail schema"
-```
-
-## 🎯 முக்கியக் குறிப்புகள்
-
-இந்த ஆய்வகத்தை முடித்த பிறகு, நீங்கள்:
-
-✅ **பல-குத்தகை தரவுத்தொகுப்பு வடிவமைப்பு**: பாதுகாப்பான தரவுத் தனிமைப்படுத்தலுக்கான Row Level Security ஐ செயல்படுத்தியுள்ளீர்கள்  
-✅ **வெக்டர் தேடல் திறன்கள்**: semantically பொருட்கள் தேடலுக்காக pgvector ஐ அமைத்துள்ளீர்கள்  
-✅ **விரிவான ஸ்கீமா**: உற்பத்தி-தயார் வணிக தரவுத்தொகுப்பு ஸ்கீமாவை உருவாக்கியுள்ளீர்கள்  
-✅ **மாதிரி தரவுகள் உருவாக்கம்**: மேம்பாடு மற்றும் சோதனைக்கான நிஜமான சோதனை தரவுகளை உருவாக்கியுள்ளீர்கள்  
-✅ **செயல்திறன் மேம்பாடு**: குறியீடுகள் மற்றும் கேள்வி செயல்திறனை அமைத்துள்ளீர்கள்  
-✅ **காப்புப்பிரதி மற்றும் மீட்பு**: வலுவான தரவுப் பாதுகாப்பு உத்திகளை நிறுவியுள்ளீர்கள்  
-
-## 🚀 அடுத்தது என்ன
-
-**[Lab 05: MCP Server Implementation](../05-MCP-Server/README.md)** ஐ தொடரவும்:
-
-- இந்த தரவுத்தொகுப்புடன் இணைக்கும் FastMCP சர்வரை உருவாக்கவும்  
-- MCP நெறிமுறைக்கான தரவுத்தொகுப்பு கேள்வி கருவிகளை செயல்படுத்தவும்  
-- embeddings பயன்படுத்தி semantically தேடல் திறன்களைச் சேர்க்கவும்  
-- இணைப்பு தொகுப்பு மற்றும் பிழை கையாளுதலை அமைக்கவும்  
-
-## 📚 கூடுதல் வளங்கள்
-
-### PostgreSQL & pgvector
-- [PostgreSQL Documentation](https://www.postgresql.org/docs/) - முழுமையான PostgreSQL குறிப்புகள்  
-- [pgvector Extension](https://github.com/pgvector/pgvector) - PostgreSQL க்கான வெக்டர் ஒத்திசைவு தேடல்  
-- [PostgreSQL Performance Tuning](https://wiki.postgresql.org/wiki/Performance_Optimization) - செயல்திறன் மேம்பாட்டு சிறந்த நடைமுறைகள்  
-
-### பல-குத்தகை கட்டமைப்பு
-- [Row Level Security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL RLS ஆவணங்கள்  
-- [Multi-Tenant Data Architecture](https://docs.microsoft.com/azure/architecture/patterns/multitenancy) - Azure கட்டமைப்பு மாதிரிகள்  
-- [Database Security Best Practices](https://www.postgresql.org/docs/current/security.html) - PostgreSQL பாதுகாப்பு வழிகாட்டி  
-
-### வெக்டர் தரவுத்தொகுப்புகள்
-- [Vector Search Fundamentals](https://www.pinecone.io/learn/vector-database/) - வெக்டர் தரவுத்தொகுப்புகளைப் புரிந்துகொள்வது  
-- [Embedding Models](https://platform.openai.com/docs/guides/embeddings) - OpenAI embeddings ஆவணங்கள்  
-- [HNSW Algorithm](https://arxiv.org/abs/1603.09320) - Hierarchical Navigable Small World graphs  
+இந்தக் குழுவிற்கு வாசிப்பு அணுகலையும், உட்பொதிவுகளில் INSERT/மற்றும் UPDATE அனுமதியையும் மட்டுமே ஸ்கீமா வழங்குகிறது;
+கடை வரம்புக்குட்பட்ட எழுதும் கொள்கைகளுடன். இது விற்பனைகள்/அல்லது
+வாடிக்கையாளர்களில் எழுதும் அனுமதியையோ, இயக்கநேர உள்நுழைவுக்கான உறுப்பினர் உரிமையையோ வழங்காது. இந்த உள்நுழைவை இதற்காக மட்டுமே பயன்படுத்தவும் `INGEST_DATABASE_URL`.
+
+விதைக் கோப்பில் இரண்டு கடைகள், மூன்று தயாரிப்புகள், செயற்கை வாடிக்கையாளர்கள், தெரிந்த மொத்தங்களைக் கொண்ட விற்பனைகள் ஆகியவை உள்ளன. அதில்
+போலியாக உருவாக்கிய உட்பொதிவுகள் எதுவும் இல்லை. **போலியாக உருவாக்கிய உட்பொதிவுகள் இல்லை**. இதை இயக்கவும்
+தனிப்பட்ட வள ஒதுக்கீட்டு superuser ஆக; கட்டாய RLS இருப்பது இயக்கநேரப் பங்கிற்கு எழுதும் அனுமதிகளை வழங்குவதற்கான காரணமாகாது.
+இயக்கநேரப் பங்கிற்கு எழுதும் அனுமதிகளை வழங்குவதற்கான காரணமாக கட்டாய RLS-ஐக் கருத வேண்டாம்.
+
+## உண்மையான தனிமைப்படுத்தலைச் சரிபார்க்கவும்
+
+உள்ளமைக்கவும் `TEST_DATABASE_URL` கட்டுப்படுத்தப்பட்ட இயக்கநேர உள்நுழைவுடன்; பின்னர் இயக்கவும்
+[நேரடி RLS சோதனையை](../solution/README.md#verify-real-postgresql-isolation).
+அது விடுபட்ட சூழல், ஒரே இணைப்புத் தொகுப்பில் உள்ள இரு கடைகள், ஒரே நேரத்தில் நிகழும் கோரிக்கைகள், திரும்பப்பெறுதலுக்குப் பிந்தைய சுத்திகரிப்பு, மறுக்கப்பட்ட எழுதுதல்கள் ஆகியவற்றைச் சரிபார்க்கிறது.
+அது விடுபட்ட சூழல், ஒரே இணைப்புத் தொகுப்பில் உள்ள இரு கடைகள், ஒரே நேரத்தில் நிகழும் கோரிக்கைகள், திரும்பப்பெறுதலுக்குப் பிந்தைய சுத்திகரிப்பு, மறுக்கப்பட்ட எழுதுதல்கள் ஆகியவற்றைச் சரிபார்க்கிறது.
+
+ஆஃப்லைன் பரிவர்த்தனை போலிகள் RLS-ஐ நிரூபிப்பதில்லை. PostgreSQL பாகுபடுத்தி, pgvector நீட்சி உள்ளதையோ பங்கு அனுமதிகளும் கொள்கைகளும் செயல்படுவதையோ நிரூபிப்பதில்லை.
+அந்தப் பண்புகளைச் சரிபார்க்க, உங்கள் சொந்த தரவுத்தளத்தில் நேரடிச் சோதனையை இயக்கவும்.
+உங்கள் சொந்த தரவுத்தளத்தில் நேரடிச் சோதனையை இயக்கி அந்தப் பண்புகளைச் சரிபார்க்கவும்.
+
+## வெக்டர் சேமிப்பையும் சுட்டிகளையும் புரிந்துகொள்ளுங்கள்
+
+இந்த எடுத்துக்காட்டு பயன்படுத்துவது `vector(1536)`, cosine distance மற்றும் HNSW சுட்டி. இது
+வெளிப்படையாகத் தேர்ந்தெடுத்த ஸ்கீமா அமைப்பு; எல்லா மாதிரிகளின் வெளியீடு பற்றிய கூற்று அல்ல. தரவு உட்செலுத்தலிலும்
+கேள்வி உட்பொதிவுகளிலும் ஒரே வெளியீட்டு/மாதிரி உள்ளமைவும் பரிமாணமும் பயன்படுத்தப்பட வேண்டும்.
+மதிப்பாய்வு செய்யவும் [பொருள்சார் தேடலை](../07-Semantic-Search/README.md) வெக்டர்களை உருவாக்குவதற்கு முன்.
+Cosine distance என்பது வெக்டர்களின் திசைகளை ஒப்பிடுகிறது. Hierarchical Navigable Small World
+(HNSW) அருகிலுள்ள வெக்டர்களைத் திறமையாகக் கண்டறியப் பயன்படும் சுட்டி.
+
+வரம்பிடப்பட்ட விற்பனைக் கேள்விக்கு ஒரு `(store_id, sold_on)` சுட்டி உள்ளது. தயாரிப்பு விளக்கங்களுக்கு
+முழு உரைத் தேடலுக்கான Generalized Inverted Index (GIN) உள்ளது. எளிய
+இணைந்த கலப்புத் தரவரிசைக் கேள்வி,
+உரை அல்லது வெக்டர் சுட்டிகளில் எதையும்/சிறப்பாகப் பயன்படுத்தாமல் இருக்கலாம்; சிறிய ஆய்வகங்களில் துல்லியமான தரவரிசையை வைத்திருங்கள்,
+பின்னர் வேட்பாளர் மீட்டெடுப்பு/இணைப்பு முறையையும், உண்மையான தரவின் மீது வாடிக்கையாளர் தேர்வுக்கேற்ற செயலாக்கத் திட்டங்களையும் மதிப்பிடுங்கள்.
+
+பயன்படுத்தவும் `EXPLAIN (ANALYZE, BUFFERS)` சோதனைத் தரவுத்தளத்தில் பிரதிநிதித்துவமான, வாசிப்புக்கு மட்டுமான கேள்விகளில்
+. சுட்டியிடுவதற்கு முன்பும்/பின்பும் செயலாக்கத் திட்டங்களையும் முடிவுகளையும் ஒப்பிடுங்கள். கட்டாயப்படுத்த வேண்டாம்
+`enable_seqscan=off`, சாதாரண இணைப்புத் தொகுப்பு இணைப்புகளில் சிறப்புரிமை பெற்ற சேவையக அமைப்புகளை அமைக்கவோ, அளவீடுகள் இல்லாமல் செயல்திறன் எண்களைக் கூறவோ வேண்டாம்.
+அளவீடுகள் இல்லாமல் செயல்திறன் எண்களைக் கூற வேண்டாம்.
+
+## காப்புப்பிரதி மற்றும் மீட்டெடுப்புப் பயிற்சி
+
+அங்கீகரிக்கப்பட்ட `pg_dump`கருவிகளைப் பயன்படுத்தி, உங்கள் தனிப்பட்ட ஆய்வகத் தரவுத்தளத்தை மட்டும் custom வடிவத்தில்
+காப்புப்பிரதி எடுக்கவும். அதை மீட்டெடுக்கவும் **வேறொரு காலியான, தற்காலிகமாகப் பயன்படுத்தும் தரவுத்தளத்தில்** உடன்; பிழைகள் ஏற்பட்டால் நிறுத்தவும். பங்குகள் கிளஸ்டர்-நிலைப் பொருட்கள்; கட்டுப்படுத்தப்பட்ட `pg_restore`
+பங்கின் உறுப்பினர் உரிமையைத் திட்டமிட்டு மீண்டும் உருவாக்கி, மீட்டெடுத்த பிறகு அனுமதிகளை மதிப்பாய்வு செய்யவும்.
+பங்கின் உறுப்பினர் உரிமையைத் திட்டமிட்டு மீண்டும் உருவாக்கி, மீட்டெடுத்த பிறகு அனுமதிகளை மதிப்பாய்வு செய்யவும்.
+
+வரிசை எண்ணிக்கைகள், தெரிந்த வருவாய் மொத்தங்கள், வெக்டர் பரிமாணங்கள், RLS மறுப்பு ஆகியவற்றைச் சரிபார்க்கவும்
+சூழல் மற்றும் அங்கீகரிக்கப்பட்ட கடைகளின் முடிவுகளை மீட்டமைக்கப்பட்ட தரவுத்தளத்துடன் ஒப்பிடுங்கள். ஒரு கோப்பு
+வட்டில் இருப்பது மட்டும் வெற்றிகரமான மீட்பு சோதனை அல்ல. காப்புப் பிரதி கோப்புகளை
+முக்கியமான தரவாகக் கருதி, உங்கள் நிறுவனத்தின் தக்கவைப்புக் கொள்கையைப் பின்பற்றுங்கள்.
+
+உங்கள் புரிதலைச் சரிபார்க்கவும்: இயக்கநேர உள்நுழைவுக்குக் கணின அட்டவணைகளின் உரிமை இருக்கக்கூடாது அல்லது RLS-ஐத் தவிர்க்கக்கூடாது.
+RLS. தொடக்கத் தரவில் சியாட்டிலின் வருவாய் `"160.00"` இரண்டு மழைக்கோட்டுகளுக்காக;
+நேரடி சோதனை இதை உண்மையான தரவுத்தளத்தில் சரிபார்க்கிறது.
+
+## நீங்கள் கற்றுக்கொண்டவை
+
+ஸ்கீமா ஒருமைப்பாடு, குறைந்தபட்ச அனுமதி, RLS மற்றும் பரிவர்த்தனை வரம்பு ஆகியவை ஒன்றை
+மற்றொன்று வலுப்படுத்துகின்றன. [முந்தையது: அமைப்பு](../03-Setup/README.md) |
+[அடுத்தது: சேவையகச் செயலாக்கம்](../05-MCP-Server/README.md).
 
 ---
 
-**முந்தையது**: [Lab 03: Environment Setup](../03-Setup/README.md)  
-**அடுத்தது**: [Lab 05: MCP Server Implementation](../05-MCP-Server/README.md)  
-
----
-
-**குறிப்பு**:  
-இந்த ஆவணம் [Co-op Translator](https://github.com/Azure/co-op-translator) என்ற AI மொழிபெயர்ப்பு சேவையைப் பயன்படுத்தி மொழிபெயர்க்கப்பட்டுள்ளது. நாங்கள் துல்லியத்திற்காக முயற்சிக்கிறோம், ஆனால் தானியங்கி மொழிபெயர்ப்புகளில் பிழைகள் அல்லது தவறான தகவல்கள் இருக்கக்கூடும் என்பதை கவனத்தில் கொள்ளவும். அதன் தாய்மொழியில் உள்ள மூல ஆவணம் அதிகாரப்பூர்வ ஆதாரமாக கருதப்பட வேண்டும். முக்கியமான தகவல்களுக்கு, தொழில்முறை மனித மொழிபெயர்ப்பு பரிந்துரைக்கப்படுகிறது. இந்த மொழிபெயர்ப்பைப் பயன்படுத்துவதால் ஏற்படும் எந்த தவறான புரிதல்கள் அல்லது தவறான விளக்கங்களுக்கு நாங்கள் பொறுப்பல்ல.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**மறுப்பு**:
+இந்த ஆவணம் AI மொழிபெயர்ப்பு சேவை [Co-op Translator](https://github.com/Azure/co-op-translator) பயன்படுத்தி மொழிபெயர்க்கப்பட்டுள்ளது. நாங்கள் துல்லியத்திற்காக முயற்சி செய்துள்ளோம், ஆனால் தானாக செய்யப்படும் மொழிபெயர்ப்புகளில் பிழைகள் அல்லது தவறுகள் இருக்கலாம் என்பதை கவனத்தில் கொள்ளவும். அசல் ஆவணம் அதன் தாய்மொழியில் அதிகாரப்பூர்வ ஆதாரமாக கருதப்பட வேண்டும். முக்கியமான தகவல்களுக்கு, தொழில்நுட்பமான மனித மொழிபெயர்ப்பு பரிந்துரைக்கப்படுகிறது. இந்த மொழிபெயர்ப்பைப் பயன்படுத்துவதால் ஏற்படும் எந்த தவறான புரிதல்கள் அல்லது தவறான விளக்கத்திற்கும் நாங்கள் பொறுப்பில்வில்லை.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

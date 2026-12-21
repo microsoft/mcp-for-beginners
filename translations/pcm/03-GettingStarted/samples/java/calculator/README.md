@@ -1,239 +1,312 @@
-# Basic Calculator MCP Service
+# Simple calculator MCP service
 
 > [!NOTE]
-> Dis example dey use di old HTTP+SSE transport and im dey target SDK wey dey compatible
-> wit MCP `2025-11-25`. New remote servers suppose use `2026-07-28` Streamable
-> HTTP support.
+> Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+> Use Java 25 LTS (Temurin 25.0.5.1+2), Maven 3.9.16, Spring Boot 4.1.2,
+> Spring AI 2.1.0, MCP Java SDK 2.2.0 and LangChain4j 1.24.1.
+> The `MODERN` transport dey serve separate POST requests for `/mcp`.
 
-Dis service dey provide basic calculator operations through di Model Context Protocol (MCP) wey dey use Spring Boot wit WebFlux transport. E design as simple example for beginners wey dey learn about MCP implementations.
+Dis service dey provide basic calculator operations through the Model Context Protocol (MCP) using Spring Boot with the WebFlux Streamable HTTP transport. Dem design am as simple example for beginners wey dey learn about MCP implementations.
 
-For more info, see di [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
+For more information, see the [MCP Server Boot Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) reference documentation.
+
+## Wetin you go learn
+
+Build local calculator server, discover the tools wey e get, and know the difference between
+protocol test wey no dey online and client wey model dey back.
+
+## Wetin you need before you start
+
+Review the [first-server lesson](../../../01-first-server/README.md) and
+install Java 25. The Maven wrapper wey dey inside go download Maven when e need am.
+Inspector need Node.js 26.14.0; the optional model client too need
+Microsoft Foundry deployment and credentials.
 
 ## Overview
 
-Di service dey show:
-- Support for SSE (Server-Sent Events)
-- Automatic tool registration using Spring AI's `@Tool` annotation
+The service dey show:
+- Support for the Streamable HTTP transport (`/mcp` endpoint)
+- Automatic tool registration wey dey use Spring AI `@Tool` annotation
 - Basic calculator functions:
   - Addition, subtraction, multiplication, division
   - Power calculation and square root
   - Modulus (remainder) and absolute value
-  - Help function for operation descriptions
+  - Help function for descriptions of operations
 
-## Features
+## Use the service
 
-Dis calculator service get di following capabilities:
-
-1. **Basic Arithmetic Operations**:
-   - Addition of two numbers
-   - Subtraction of one number from another
-   - Multiplication of two numbers
-   - Division of one number by another (wit zero division check)
-
-2. **Advanced Operations**:
-   - Power calculation (raising a base to an exponent)
-   - Square root calculation (wit negative number check)
-   - Modulus (remainder) calculation
-   - Absolute value calculation
-
-3. **Help System**:
-   - Built-in help function wey dey explain all available operations
-
-## Using the Service
-
-Di service dey expose di following API endpoints through di MCP protocol:
+The service dey expose these API endpoints through the MCP protocol:
 
 - `add(a, b)`: Add two numbers together
-- `subtract(a, b)`: Subtract di second number from di first
+- `subtract(a, b)`: Subtract the second number from the first one
 - `multiply(a, b)`: Multiply two numbers
-- `divide(a, b)`: Divide di first number by di second (wit zero check)
-- `power(base, exponent)`: Calculate di power of number
-- `squareRoot(number)`: Calculate di square root (wit negative number check)
-- `modulus(a, b)`: Calculate di remainder wen you divide
-- `absolute(number)`: Calculate di absolute value
-- `help()`: Get information about di available operations
+- `divide(a, b)`: Divide the first number by the second one (with zero check)
+- `power(base, exponent)`: Calculate the power of a number
+- `squareRoot(number)`: Calculate the square root (with check for negative number)
+- `modulus(a, b)`: Calculate the remainder when you divide
+- `absolute(number)`: Calculate the absolute value
+- `help()`: Get information about operations wey dey available
 
-## Test Client
+## Test client
 
-Simple test client dey inside di `com.microsoft.mcp.sample.client` package. Di `SampleCalculatorClient` class dey show di available operations of di calculator service.
+Simple test client dey inside the `com.microsoft.mcp.sample.client` package. The `SDKClient` class dey show the operations wey the calculator service fit do.
 
-## Using the LangChain4j Client
+## Use the LangChain4j client
 
-Di project get LangChain4j example client for `com.microsoft.mcp.sample.client.LangChain4jClient` wey dey show how to integrate di calculator service wit LangChain4j and GitHub models:
+The project get example client wey use LangChain4j inside
+`com.microsoft.mcp.sample.client.LangChain4jClient` wey dey show how to
+connect the calculator service with Microsoft Foundry model.
 
-### Prerequisites
+### Wetin you need before you start
 
-1. **GitHub Token Setup**:
-   
-   To use GitHub AI models (like phi-4), you need GitHub personal access token:
+1. Create Microsoft Foundry resource and deploy active model, like
+   `gpt-5.1`.
+2. Set the model endpoint, API key, and deployment name:
 
-   a. Go your GitHub account settings: https://github.com/settings/tokens
-   
-   b. Click "Generate new token" → "Generate new token (classic)"
-   
-   c. Give your token better name wey explain am well
-   
-   d. Select these scopes:
-      - `repo` (Full control of private repositories)
-      - `read:org` (Read org and team membership, read org projects)
-      - `gist` (Create gists)
-      - `user:email` (Access user email addresses (read-only))
-   
-   e. Click "Generate token" and copy your new token
-   
-   f. Set am as environment variable:
-      
-      For Windows:
-      ```
-      set GITHUB_TOKEN=your-github-token
-      ```
-      
-      For macOS/Linux:
-      ```bash
-      export GITHUB_TOKEN=your-github-token
-      ```
-
-   g. For permanent setup, add am to your environment variables through system settings
-
-2. Add LangChain4j GitHub dependency to your project (e don already dey inside pom.xml):
-   ```xml
-   <dependency>
-       <groupId>dev.langchain4j</groupId>
-       <artifactId>langchain4j-github</artifactId>
-       <version>${langchain4j.version}</version>
-   </dependency>
+   ```bash
+   export AZURE_OPENAI_ENDPOINT="https://<resource-name>.openai.azure.com"
+   export AZURE_OPENAI_API_KEY="<api-key>"
+   export AZURE_OPENAI_DEPLOYMENT="gpt-5.1"
    ```
 
-3. Make sure sey di calculator server dey run for `localhost:8080`
+   For PowerShell, use:
 
-### Running the LangChain4j Client
+   ```powershell
+   $env:AZURE_OPENAI_ENDPOINT = "https://<resource-name>.openai.azure.com"
+   $env:AZURE_OPENAI_API_KEY = "<api-key>"
+   $env:AZURE_OPENAI_DEPLOYMENT = "gpt-5.1"
+   ```
 
-Dis example dey show:
-- Connecting to di calculator MCP server using SSE transport
-- Using LangChain4j to create chat bot wey dey use calculator operations
-- Integrating wit GitHub AI models (now dey use phi-4 model)
+3. Check the
+   [Microsoft Foundry model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+   before you choose deployment.
+4. Make sure say the calculator server dey run for `localhost:8080`.
 
-Di client dey send these sample queries to show how e dey work:
-1. Calculate sum of two numbers
-2. Find square root of number
-3. Get help information about available calculator operations
+### Run the LangChain4j client
 
-Run di example and check console output to see how AI model dey use calculator tools respond to queries.
+Dis example dey show how to:
+- Connect to the calculator MCP server through the Streamable HTTP transport (`http://localhost:8080/mcp`)
+- Use LangChain4j to create chat bot wey dey use calculator operations
+- Connect am with deployed Microsoft Foundry model
 
-### GitHub Model Configuration
+The client dey send these sample questions to show how e dey work:
+1. Calculate the sum of two numbers
+2. Find the square root of number
+3. Get help information about calculator operations wey dey available
 
-LangChain4j client dey configured to use GitHub phi-4 model wit dis settings:
+As the server dey run, open another terminal for this project directory and
+run the client. The client dey inside the test sources, so e need the test
+classpath:
+
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient
+```
+
+For PowerShell, use:
+
+```powershell
+.\mvnw.cmd test-compile org.codehaus.mojo:exec-maven-plugin:3.6.2:java `
+  '-Dexec.classpathScope=test' `
+  '-Dexec.mainClass=com.microsoft.mcp.sample.client.LangChain4jClient'
+```
+
+Check the console output to see how the model dey use the calculator tools.
+The responses depend on the model wey dem deploy. The client dey log requests and
+responses, so no share logs wey get sensitive information.
+
+### Microsoft Foundry model configuration
+
+The LangChain4j client dey use the Azure OpenAI v1-compatible endpoint wey
+Microsoft Foundry dey expose:
 
 ```java
-ChatLanguageModel model = GitHubChatModel.builder()
-    .apiKey(System.getenv("GITHUB_TOKEN"))
+String endpoint = System.getenv("AZURE_OPENAI_ENDPOINT");
+ChatModel model = OpenAiOfficialChatModel.builder()
+   .baseUrl(endpoint.replaceAll("/+$", "") + "/openai/v1/")
+   .apiKey(System.getenv("AZURE_OPENAI_API_KEY"))
+   .isMicrosoftFoundry(true)
+   .modelName(System.getenv().getOrDefault("AZURE_OPENAI_DEPLOYMENT", "gpt-5.1"))
     .timeout(Duration.ofSeconds(60))
-    .modelName("phi-4")
-    .logRequests(true)
-    .logResponses(true)
     .build();
 ```
 
-To use different GitHub models, just change di `modelName` parameter to another model wey e support (e.g., "claude-3-haiku-20240307", "llama-3-70b-8192", etc.).
+`AZURE_OPENAI_DEPLOYMENT` must match the name wey dem assign when dem
+deploy am, and e fit different from the real model name.
 
 ## Dependencies
 
-Di project need these main dependencies:
+The project need these important dependencies:
 
 ```xml
+<!-- Pinned BOMs manage the Spring AI and LangChain4j module versions -->
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-bom</artifactId>
+            <version>2.1.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-bom</artifactId>
+            <version>${langchain4j.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+
 <!-- For MCP Server -->
 <dependency>
     <groupId>org.springframework.ai</groupId>
     <artifactId>spring-ai-starter-mcp-server-webflux</artifactId>
 </dependency>
 
-<!-- For LangChain4j integration -->
+<!-- For LangChain4j integration (version managed by the BOM) -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
     <artifactId>langchain4j-mcp</artifactId>
-    <version>${langchain4j.version}</version>
 </dependency>
 
-<!-- For GitHub models support -->
+<!-- For Microsoft Foundry's OpenAI-compatible endpoint -->
 <dependency>
     <groupId>dev.langchain4j</groupId>
-    <artifactId>langchain4j-github</artifactId>
-    <version>${langchain4j.version}</version>
+    <artifactId>langchain4j-open-ai-official</artifactId>
 </dependency>
 ```
 
-## Building the Project
+The server dey switch to the Streamable HTTP transport inside `src/main/resources/application.properties`:
 
-Build di project using Maven:
-```bash
-./mvnw clean install -DskipTests
+```properties
+spring.ai.mcp.server.protocol=MODERN
 ```
 
-## Running the Server
+## Build the project
 
-### Using Java
+Build the project with Maven:
+```bash
+./mvnw clean verify
+```
+
+For Windows, run `.\mvnw.cmd clean verify`. The tests dey start random loopback
+port and dey use MCP Java SDK 2.2.0 and LangChain4j 1.24.1 to discover and call
+every calculator tool.
+No cloud credentials dey needed. Live Microsoft Foundry calls still dey
+separate step wey need credentials.
+
+The server dey bind to `127.0.0.1` and dey check Host and Origin headers against
+loopback allowlists. Each request dey carry its own version and capabilities.
+
+## Run the server
+
+### Use Java
 
 ```bash
 java -jar target/calculator-server-0.0.1-SNAPSHOT.jar
 ```
 
-### Using MCP Inspector
+### Use MCP Inspector
 
-MCP Inspector na better tool for interacting wit MCP services. To use am wit dis calculator service:
+MCP Inspector na useful tool for interacting with MCP services. To use am with dis calculator service:
 
 1. **Install and run MCP Inspector** for new terminal window:
    ```bash
-   npx @modelcontextprotocol/inspector
+   npx @modelcontextprotocol/inspector@2.18.0
    ```
 
-2. **Access di web UI** by clicking di URL wey di app show (normally http://localhost:6274)
+2. **Open the web UI** by clicking the URL wey the app show (usually http://localhost:6274)
 
-3. **Configure di connection**:
-   - Set transport type to "SSE"
-   - Set URL to your server SSE endpoint: `http://localhost:8080/sse`
+3. **Set up the connection**:
+   - Set the transport type to "Streamable HTTP"
+   - Set the URL to your server MCP endpoint wey dey run: `http://127.0.0.1:8080/mcp`
    - Click "Connect"
 
-4. **Use di tools**:
-   - Click "List Tools" to see available calculator operations
-   - Select tool and click "Run Tool" to perform operation
+4. **Use the tools**:
+   - Click "List Tools" to see calculator operations wey dey available
+   - Select tool and click "Run Tool" to carry out operation
 
-![MCP Inspector Screenshot](../../../../../../translated_images/pcm/tool.c75a0b2380efcf1a.webp)
+The historical Inspector v0.10.2 screenshot wey dey below show `divide`
+only result. The SSE transport and `/sse` URL no be the current setup wey dey above.
 
-### Using Docker
+![Old Inspector wey dey show divide 1 by 2 with successful result of 0.50.](../../../../../../translated_images/pcm/tool.c75a0b2380efcf1a.webp)
 
-Di project get Dockerfile for containerized deployment:
+For current-protocol CLI check wey go always give same result, pass the protocol era clearly:
 
-1. **Build di Docker image**:
+```powershell
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --connect-timeout 15000 --method tools/call --tool-name add --tool-arg a=5 b=3
+```
+
+The tool dey return `5.00 + 3.00 = 8.00`. If you no set am yourself, Inspector targets dey
+default to the older protocol era.
+
+### Use Docker
+
+The project get Dockerfile for deployment inside container:
+
+1. **Build the Docker image**:
    ```bash
    docker build -t calculator-mcp-service .
    ```
 
-2. **Run di Docker container**:
+2. **Run the Docker container**:
    ```bash
-   docker run -p 8080:8080 calculator-mcp-service
+   docker run --rm -p 127.0.0.1:8080:8080 -e SERVER_ADDRESS=0.0.0.0 calculator-mcp-service
    ```
 
 Dis one go:
-- Build multi-stage Docker image wit Maven 3.9.9 and Eclipse Temurin 24 JDK
+- Build multi-stage Docker image with Maven 3.9.16 and Eclipse Temurin 25
 - Create optimized container image
-- Expose service for port 8080
-- Start MCP calculator service inside di container
+- Expose the service for port 8080
+- Start the MCP calculator service inside the container
 
-You fit access di service at `http://localhost:8080` after di container start run.
+You fit access the service for `http://localhost:8080` once the container don start.
+`SERVER_ADDRESS` dey allow container port forwarding; the host port wey dem publish
+go remain loopback-only. Check the allowlists and authorization before any
+deployment wey no be local. Running am inside container no be part of the Maven tests.
 
 ## Troubleshooting
 
-### Common Issues with GitHub Token
+### Common problems with model connection
 
-1. **Token Permission Issues**: If you see 403 Forbidden error, check say your token get correct permissions as we talk for prerequisites.
+1. **Authentication errors**: Confirm say `AZURE_OPENAI_API_KEY` belong to the
+   resource wey `AZURE_OPENAI_ENDPOINT`.
+2. **Deployment no dey found**: Confirm say `AZURE_OPENAI_DEPLOYMENT` match exactly
+   the deployment name for Microsoft Foundry.
+3. **Rate limiting**: Check the deployment quota and try again after the time interval
+   wey the service return.
+4. **Calculator connection refused**: Confirm say the server dey run for port
+   8080. The LangChain4j client dey use `localhost`, while the server dey listen for
+   IPv4 loopback (`127.0.0.1`). If `localhost` dey resolve to IPv6 for your
+   machine, set Java to prefer IPv4 before you start the Maven client:
 
-2. **Token Not Found**: If you see "No API key found" error, make sure GITHUB_TOKEN environment variable set well.
+   ```powershell
+   $env:MAVEN_OPTS = "$env:MAVEN_OPTS -Djava.net.preferIPv4Stack=true"
+   ```
 
-3. **Rate Limiting**: GitHub API get rate limits. If you get rate limit error (status code 429), wait small time before you try again.
+   For POSIX shell, use
+   `export MAVEN_OPTS="${MAVEN_OPTS} -Djava.net.preferIPv4Stack=true"` instead.
 
-4. **Token Expiration**: GitHub tokens fit expire. If you get authentication errors afta some time, generate new token and update your environment variable.
+For more help, see the
+[LangChain4j documentation](https://github.com/langchain4j/langchain4j) and
+[Microsoft Foundry documentation](https://learn.microsoft.com/azure/ai-foundry/).
 
-If you need more help, check [LangChain4j documentation](https://github.com/langchain4j/langchain4j) or [GitHub API documentation](https://docs.github.com/en/rest).
+## Check wetin you don understand
+
+Test wey pass for local machine need live model deployment? No. The Maven tests
+dey use local fixtures; live model calls need separate credentials and deployment.
+
+## Summary
+
+The calculator dey provide arithmetic tools through local Streamable HTTP. Offline
+tests dey test the MCP service separately from the optional model client.
+
+## Wetin to do next
+
+Continue with [your first client](../../../02-client/README.md).
 
 ---
 

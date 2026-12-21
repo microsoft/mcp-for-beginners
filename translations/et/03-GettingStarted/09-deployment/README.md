@@ -1,113 +1,120 @@
-# MCP serverite juurutamine
+# MCP-serverite juurutamine
 
-> [!NOTE]
-> Konfiguratsiooninäited, mis kasutavad lõpp-punkti `/sse`, sihivad pärand HTTP+SSE
-> transporti. MCP `2026-07-28` kaugserverid kasutavad tavaliselt serveri määratud
-> lõpp-punkti nagu `/mcp` streamitavat HTTP-d.
+See õppetund põhineb [MCP spetsifikatsioonil 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-MCP serveri juurutamine võimaldab teistel ligipääsu selle tööriistadele ja ressurssidele väljaspool teie kohalikku keskkonda. Võimalike juurutamisstrateegiate valik sõltub teie skaleeritavuse, töökindluse ja haldusmugavuse nõuetest. Allpool leiate juhiseid MCP serverite juurutamiseks kohapeal, konteinerites ja pilves.
+**Tase:** Kesktase. **Hinnanguline ajakulu:** 60–120 minutit, seadistusaega arvestamata
+ja ettevalmistamist. **Eeltingimus:** [Testimine](../08-testing/README.md) ja
+õpiteekonnas kirjeldatud turbeetapp [õpiteekonnas](../README.md#your-learning-path).
 
-## Ülevaade
+**Teekond:** [Eelmine: testimine](../08-testing/README.md) |
+[Järgmine: praktiline teostus](../../04-PracticalImplementation/README.md).
 
-See õppetund käsitleb, kuidas juurutada oma MCP serverirakendus.
+Pakenda ajakohane MCP-server enne hostimisplatvormi valimist. Pakendi
+uuendamisest üksi ei piisa: juurutatud kliendid peavad kasutama nüüdisaegset avastamist ja
+saatma igal päringul päringu metaandmeid ning HTTP marsruutimise päiseid.
 
 ## Õpieesmärgid
 
-Selle õppetunni lõpuks oskate:
+- Vali kohaliku alamprotsessi ja võrguteenuse vahel.
+- Pakenda hoidlas olev ajakohane server konteinerisse.
+- Tee kindlaks enne pilve juurutamist vajalikud autoriseerimis- ja võrgukontrollid.
 
-- Hinnata erinevaid juurutamisviise.
-- Oma rakendust juurutada.
+## Kohalikud alamprotsessid
 
-## Kohalik arendus ja juurutamine
+stdio-host käivitab serveri ise. Koosta
+[TypeScripti esimene server](../01-first-server/solution/typescript/README.md)
+versiooniga Node.js 26.14.0 LTS:
+Käivita need käsud kataloogist `03-GettingStarted/01-first-server/solution/typescript`:
 
-Kui teie server on mõeldud kasutamiseks otse kasutaja arvutis, saate järgida järgmisi samme:
+```sh
+npm ci
+npm run build
+```
 
-1. **Laadige server alla**. Kui te ei kirjutanud serverit ise, siis laadige see esmalt oma masinasse alla.
-1. **Käivitage serveri protsess**: Käivitage oma MCP serverirakendus
+Seadista host serverit käivitama `node` absoluutse teega `build/index.js`.
+Kasuta hosti, mis toetab `2026-07-28`; kohandatud kliendid peavad selle revisjoni fikseerima.
+Ära väljasta käivitamise diagnostikat stdout'i.
 
-SSE jaoks (ei ole vajalik stdio tüüpi serveri puhul)
+## Kohalikud HTTP-konteinerid
 
-1. **Konfigureerige võrgustik**: Veenduge, et server oleks ligipääsetav oodatud pordil
-1. **Ühendage kliendid**: Kasutage kohalikke ühenduse URL-e nagu `http://localhost:3000`
+Kasuta hoidlasse lisatud [Java kalkulaatorit](../samples/java/calculator/README.md),
+mis rakendab nüüdisaegset MCP-d, mitte mõnd seosetut pärand-ilmateateserverit.
+Selle Dockerfile ehitab Java 25 ja Maven 3.9.16 põhjal.
 
-## Pilvejuurutus
+Käivita kataloogist `03-GettingStarted/samples/java/calculator`, käivita:
 
-MCP serverid saab juurutada mitmetesse pilveplatvormidesse:
+```sh
+docker build -t mcp-calculator .
+docker run --rm -p 127.0.0.1:8080:8080 mcp-calculator --server.address=0.0.0.0
+```
 
-- **Serverita funktsioonid**: Juurutage kergekaalulised MCP serverid serverita funktsioonidena
-- **Konteineriteenused**: Kasutage teenuseid nagu Azure Container Apps, AWS ECS või Google Cloud Run
-- **Kubernetes**: Juurutage ja haldage MCP servereid Kubernetes klastrites kõrge kättesaadavuse tagamiseks
+Aadressi ülekirjutus võimaldab teenusel võtta vastu liiklust **konteineri sees**.
+Hosti port jääb loopback-liidesele piiratuks. Ära muuda hosti pordisidumist väärtuseks
+`0.0.0.0` ega avalda seda internetti: see kohalik kalkulaator pole
+autenditud kaugteenus.
 
-### Näide: Azure Container Apps
+Ühenda Inspector 2.18.0-ga:
 
-Azure Container Apps toetab MCP serverite juurutamist. See on endiselt arengujärgus ning toetab praegu SSE servereid.
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli http://127.0.0.1:8080/mcp --transport http --protocol-era modern --method tools/list
+```
 
-Siin on, kuidas saate seda teha:
+Nüüdisaegne Streamable HTTP kasutab iseseisvaid POST-päringuid, mitte `/sse`,
+`initialize`, seansi ID-sid ega eraldiseisvat GET-teavituste voogu. SDK
+määrab `MCP-Protocol-Version`, `Mcp-Method`ning nimega toimingute korral
+`Mcp-Name`, kooskõlas JSON-RPC sisuga.
 
-1. Kloneerige repo:
+## Pilve juurutamine
 
-  ```sh
-  git clone https://github.com/anthonychu/azure-container-apps-mcp-sample.git
-  ```
+Konteineriteenused, Kubernetes ja sobivad serverless-platvormid saavad majutada
+sama protokolli. Enne selle kohaliku näite avalikustamist rakenda ja kontrolli järgmist:
 
-1. Käivitage see kohapeal, et proovida asju:
+1. HTTPS ja autoriseerimine vastavalt
+   [kehtivatele autoriseerimisnõuetele](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
+1. Juurutatud lõpp-punkti täpsed usaldatud Host- ja Origin-reeglid.
+1. Saladuste salvestamine, tokeni audience'i valideerimine ja autoriseerimine igal toimingul.
+1. Päringupiirangud, tühistamine, ajalõpud, tervisekontrollid ning stderr- või telemeetriapõhine logimine.
+1. Vajaduse korral püsiv jagatud salvestus selgesõnaliste rakendusekäepidemete jaoks, koos
+   kutsuja sidumise, aegumise ja toimingupõhise autoriseerimisega.
 
-  ```sh
-  uv venv
-  uv sync
+Ära kasuta protokolli seansse identiteedi ega autoriseerimise alusena. Seadista
+klient juurutatud `/mcp` lõpp-punkti jaoks ja kontrolli avastamist, kõiki avaldatud
+tööriistu, marsruutimise päise tagasilükkamist ja toetamata versiooni tõrget `-32022`.
 
-  # linux/macOS
-  export API_KEYS=<AN_API_KEY>
-  # windows
-  set API_KEYS=<AN_API_KEY>
+**Valideerimise piirangud:** kohaliku Java protokolli testid käivituvad pilveressursse kasutamata.
+Docker image'i koostamine, platvormi ettevalmistamine, avalik ingress ja aktiivne pilve
+autoriseerimine tuleb siiski sinu keskkonnas üle kontrollida.
+See harjutus ei hõlma pilve juurutamist ega tasuliste ressursside loomist.
 
-  uv run fastapi dev main.py
-  ```
+## Tõrkeotsing
 
-1. Kohaliku proovimise jaoks looge *mcp.json* fail kataloogi *.vscode* ja lisage järgmine sisu:
+Kui kohalikku konteinerit ei saa käivitada, vaata Dockeri väljundit ja kontrolli, kas port
+8080 on juba kasutusel. Kui Inspector ei saa ühendust, kontrolli, kas konteiner
+töötab ja kas hosti port on seotud loopback-liidesega.
 
-  ```json
-  {
-      "inputs": [
-          {
-              "type": "promptString",
-              "id": "weather-api-key",
-              "description": "Weather API Key",
-              "password": true
-          }
-      ],
-      "servers": {
-          "weather-sse": {
-              "type": "sse",
-              "url": "http://localhost:8000/sse",
-              "headers": {
-                  "x-api-key": "${input:weather-api-key}"
-              }
-          }
-      }
-  }
-  ```
+## Kontrolli arusaamist
 
-  Kui SSE server on käivitatud, saate JSON faili mängimisikooni klõpsata, peaks nüüd nägema, et tööriistad serveris võetakse GitHub Copiloti poolt kasutusele – vaadake tööriista ikooni. 
+1. Miks seob konteineri näide hosti pordi aadressiga `127.0.0.1`?
+2. Kas MCP-protokolli seanss on autentimismehhanism?
 
-1. Juurutamiseks käivitage järgmine käsk:
+Loopback-seos piirab juurdepääsu teistest hostidest. Protokolli seansid pole
+autentimismehhanism; rakenda selle asemel autoriseerimist igal toimingul.
 
-  ```sh
-  az containerapp up -g <RESOURCE_GROUP_NAME> -n weather-mcp --environment mcp -l westus --env-vars API_KEYS=<AN_API_KEY> --source .
-  ```
+## Kokkuvõte
 
-Siin see on, juurutage kohalikult, juurutage Azure’i kaudu nende sammude abil.
+Käivita kohalikke servereid piiratud kokkupuutega ning kontrolli transpordi- ja autoriseerimiskontrolle
+enne serveri kaugjuurdepääsuks juurutamist.
 
-## Täiendavad ressursid
+## Lisamaterjalid
 
-- [Azure Functions + MCP](https://learn.microsoft.com/en-us/samples/azure-samples/remote-mcp-functions-dotnet/remote-mcp-functions-dotnet/)
-- [Azure Container Apps artikkel](https://techcommunity.microsoft.com/blog/appsonazureblog/host-remote-mcp-servers-in-azure-container-apps/4403550)
-- [Azure Container Apps MCP repo](https://github.com/anthonychu/azure-container-apps-mcp-sample)
-
+- [Azure Container Appsi ülevaade](https://learn.microsoft.com/azure/container-apps/overview)
+- [MCP transpordinõuded](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP turbe parimad tavad](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
 
 ## Mis järgmiseks
 
-- Järgmine: [Täpsemad serveriteemad](../10-advanced/README.md)
+Jätka teemaga [praktiline teostus](../../04-PracticalImplementation/README.md).
+Soovi korral süvenemiseks tutvu [serveri täiustatud teemadega](../10-advanced/README.md).
 
 ---
 

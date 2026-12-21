@@ -1,33 +1,66 @@
-# 🚀 MCP Tööriistad
+# MCP tööriistad
 
-## 🧠 Ülevaade MCP Andmebaasi Integratsiooni Õppeteest
+See õppetund keskendub [MCP spetsifikatsioonile 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Siin õpid kasutama tööriistu, mis kasutavad MCP-d. Sinu kogemus nende tööriistade kasutamisel paraneb, kui ühendad MCP serverid nendega.
+## Viimane etapp: jätka avastamist
 
-## 🔗 Ametlikud MCP Ressursid
+**Eelmine:** [MCP andmebaasi- ja RAG-laborid](../11-MCPServerHandsOnLabs/README.md)
 
-- 📘 [MCP Dokumentatsioon](https://modelcontextprotocol.io/) – Detailiseeritud juhendid ja kasutusjuhendid
-- 📜 [MCP Spetsifikatsioon (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/) – Protokolli arhitektuur ja tehnilised viited
-- 🧑‍💻 [MCP GitHub Reposiit](https://github.com/modelcontextprotocol) – Avatud lähtekoodiga SDK-d, tööriistad ja koodinäited
-- 🌐 [MCP Kogukond](https://github.com/orgs/modelcontextprotocol/discussions) – Liitu aruteludega ja panusta kogukonda
-- 🔒 [OWASP MCP Top 10](https://microsoft.github.io/mcp-azure-security-guide/mcp/) – Turvalisuse parimad tavad ja riskide leevendamine
+**Tase:** Kesktase. **Aeg:** 20–40 minutit selle ülevaate ja
+selle ressursside uurimiseks, välja arvatud paigaldamine, allalaadimised ja pilvetaristu seadistamine.
 
+Kasuta seda valikulist viimast etappi pärast andmebaasi- ja RAG-laboreid, et ühendada MCP
+serverid hostrakendusega: see on
+programm, mis teeb serveri tööriistad AI-agendile kättesaadavaks. Siinsete harjutuste jaoks pole vaja
+Azure'i juurutust ega töötavat andmebaasi.
 
+Sa peaksid juba tundma kliente, servereid, tööriistu ja tööriistade turvalist kasutamist
+[põhimõistetest](../01-CoreConcepts/README.md) ja
+[turvalisusest](../02-Security/README.md). Kui mõni neist mõistetest on sulle võõras,
+vaata need moodulid enne üle.
 
-## 🌟 Kogukond ja Tugi
+## Vali järgmine samm
 
-### Saage Abi
+1. Järgi juhendit [MCP-serverite kasutamine GitHub Copiloti rakenduses](./01-copilot-app/README.md)
+   avaliku dokumentatsiooniserveri ja kohaliku kalkulaatori ühendamiseks ning seejärel uuri
+   tegelikku tööriista tulemust. Läbikäik võtab 45–90 minutit, seadistamist arvestamata.
+2. Võrdle hosti ja serveri käitumist kehtiva spetsifikatsiooniga. Üks
+   edukas tööriistakutse ei tõesta üksi, millist protokolliversiooni kasutati.
+3. Kasuta allolevaid ressursse, et uurida sinu tööga seotud serverit. Vaata üle
+   selle väljaandja, õigused ja turvajuhised enne ühenduse loomist.
 
-- **Azure AI Discord**: [Liitu eksperttoe saamiseks](https://discord.com/invite/ByRwuEEgH4)
-- **MCP Kogukond**: [Liitu laiemate MCP aruteludega](https://github.com/orgs/modelcontextprotocol/discussions)
+## Kontrolli oma arusaamist
 
-## 🚀 Valmis alustama?
+Enne jätkamist selgita tehisintellekti vastuse ja tööriista
+tulemuse erinevust. Vastus võib olla loodud serverit kutsumata; tööriista tulemus
+näitab serveri poole pöördumist ja selle tagastatud andmeid.
 
-Alusta oma teekonda **[GitHub Copilot rakendusega](./01-copilot-app/README.md)**
+## Ametlikud MCP ressursid
 
----
+- 📘 [MCP dokumentatsioon](https://modelcontextprotocol.io/) –
+  Üksikasjalikud õpetused ja kasutusjuhendid
+- 📜 [MCP spetsifikatsioon (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
+  Protokolli arhitektuur ja tehnilised viited
+- 🧑‍💻 [MCP GitHubi organisatsioon](https://github.com/modelcontextprotocol) –
+  Avatud lähtekoodiga SDK-d, tööriistad ja koodinäited
+- 🌐 [MCP kogukond](https://modelcontextprotocol.io/community/communication) –
+  Osale aruteludes ja panusta kogukonna tegevusse
+- 🔒 [MCP Azure'i turvajuhend](https://microsoft.github.io/mcp-azure-security-guide/mcp/)
+  Turvalisuse head tavad ja riskide maandamine
 
-*Valda neid MCP-ga nende tööriistadega parema tootlikkuse ja sujuvama integratsiooni nimel.*
+## Kogukond ja tugi
+
+### Küsi abi
+
+- **Azure AI Discord**: [Liitu ekspertide toe saamiseks](https://discord.com/invite/ByRwuEEgH4)
+- **MCP kogukond**: [Liitu laiemate MCP-aruteludega](https://modelcontextprotocol.io/community/communication)
+
+## Lõpeta teekond
+
+Pärast läbikäiku vali ülesanne, mida soovid MCP abil paremaks muuta, ja tee kindlaks, milliseid
+minimaalseid tööriistu ja andmeid see vajab. Vaata nende õigused üle enne ühenduse loomist
+serveriga. Naase [õppekava avalehele](../README.md) teema uuesti üle vaatamiseks või
+õpitu jagamiseks ülaltoodud kogukonnaga.
 
 ---
 

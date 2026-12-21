@@ -1,313 +1,123 @@
-# Sissejuhatus MCP andmebaasi integratsiooni
+# Sissejuhatus MCP-i andmebaasiintegratsiooni
+
+See õppetund põhineb [MCP spetsifikatsioonil 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Kasuta CPythoni **3.13.17**, ametlikku Pythoni SDK-d **mcp 2.3.0**, ja soovi korral
+Inspectori **2.18.0**. Alusta [ühislahendusest](../solution/README.md).
+See edasijõudnute praktiline labor kestab 45–90 minutit, seadistamise ja allalaadimisteta. Enne
+alustamist läbi [moodul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+või omanda samaväärne MCP-kliendi/ja serveri kasutamise kogemus. Põhilised Pythoni ja SQL-i oskused tulevad kasuks.
+
+## Õpieesmärgid
+
+- Määratle MCP ja selle eelised andmebaasiintegratsioonis.
+- Tuvasta andmebaasiga ühendatud MCP-serveri komponendid.
+- Mõista väljamõeldud Zava Retaili ärinõudeid.
+- Tunne ära turvalised ja skaleeritavad andmetele juurdepääsu mustrid.
+- Tuvasta õpiteel kasutatavad tööriistad ja tehnoloogiad.
+
+## Miks ühendada assistent andmebaasiga?
+
+Mudeli treeningandmed ei sisalda tänase päeva kaupluste müügiandmeid. MCP-host saab
+pakkuda mudelile tööriistu, mis kasutavad reaalajas süsteeme, küsida kasutajalt nende kasutamiseks nõusolekut
+ja kuvada tulemusi. Host **sisaldab** MCP **klienti** mis otsib üles
+ja kutsub välja **serveri.**. Loomulikus keeles vastuse koostab hosti/mudel;
+andmebaasiserver tagastab struktureeritud andmeid, mitte piiranguteta agenti.
+
+Zava Retail on väljamõeldud kett, millel on kaupluste juhid, piirkonnajuhid ja
+veebipood. Kaupluse juht vajab juurdepääsu oma müügi- ja laoseisuandmetele. Piirkonna
+juhil võib olla lubatud juurdepääs mitmele kauplusele. Kumbki roll ei tohiks saada juurdepääsu lihtsalt
+selle kaudu, et ta nimetab viipas teise kaupluse.
+
+Kasuta laborite jooksul järgmisi küsimusi:
+
+1. Millised tooted tõid Seattle'is piiratud ajavahemiku jooksul tulu?
+1. Millised lubatud tooted sarnanevad toodetega „veekindlad riided aiatöödeks“?
+1. Kas ainult Seattle'ile juurdepääsu omav kasutaja saab lugeda Redmondi andmeid, ka pärast nurjunud päringut?
+
+## Laborites kasutatavad mõisted
+
+Usaldatud **identiteet** või konfiguratsioon, mille õigusi
+kontrollitakse. Andmebaasi **roll** on kindlate
+õigustega PostgreSQL-i identiteet või rühm. Ühenduste **kogum** kasutab piiratud arvu andmebaasiühendusi korduvalt; iga toimingu puhul on siiski vaja eraldi autoriseerimist.
+ühendusi; iga toiming vajab endiselt omaette autoriseerimist.
+**Standardne sisend/ja väljund (stdio)** ühendab protsesse sisend- ja väljundvoogude kaudu.
+JSON-RPC on MCP päringute ja vastuste sõnumivorming.
+
+Üks **vektorrepresentatsioon** on arvude loend, mis esitab sisu sarnasuse
+võrdlemiseks. **pgvector** lisab PostgreSQL-ile vektorite salvestamise ja võrdlemise võimaluse.
+Otsinguga täiendatud genereerimine (RAG) kasutab mudeli vastuse põhjendamiseks hangitud andmeid. Microsoft Entra ID on identiteediteenus, mida kasutatakse eraldi
+mandaadi hankimiseks Azure OpenAI valikulise teenusepakkuja jaoks.
+mandaadi hankimiseks Azure OpenAI valikulise teenusepakkuja jaoks.
+
+## Jälgi üht päringut
+
+**Reataseme turve (RLS)** on PostgreSQL-i funktsioon, mis filtreerib ridu
+andmebaasipoliitikate abil. Rentnik **on eraldi kaitstud** andmerühm;
+selles näites on iga kauplus rentnik. Mitme edasi-tagasi päringuga **päring (MRTR)** võimaldab
+serveril küsida puuduvat sisendit ja kliendil toiming selle abil uuesti proovida.
+Neid mõisteid käsitletakse järgmistes laborites.
+
+Klient saadab `server/discover`, seejärel `tools/call` koos iga päringu ajakohaste
+metaandmetega. `sales_summary` valideerib kuupäevad ja kontrollib, kas taotletud kauplus on usaldatud kasutajale lubatud.
+Hoidla võtab ühenduste kogumist ühenduse, alustab kirjutuskaitstud tehingut ja määrab tehingupõhise RLS-i konteksti. PostgreSQL käivitab
+fikseeritud parameetritega koondpäringu ja rakendab oma poliitikaid. Server tagastab
+struktureeritud ridadega
+tulemuse. `complete` struktureeritud ridadega tulemuse.
+
+Järgmine päring peab sisaldama oma argumente ja autoriseerimist. Avastus
+ei ole sisselogimine ning varasem kauplusevalik ei anna vaikimisi õigusi. Praegusel
+protokollil ei ole identiteedihoidlana kasutatavat lähtestuskätlust ega püsivat MCP-seanssi.
+identiteedihoidlana kasutatavat lähtestuskätlust ega püsivat MCP-seanssi.
+
+Tooteotsingu korral hangib teenusepakkuja adapter **eraldi** Microsoft Entra
+tõendi ja küsib operaatori Azure OpenAI juurutuselt vektorrepresentatsiooni.
+PostgreSQL võrdleb seda vektorit salvestatud tootevektoritega. Hangitud toodete
+kirjeldused on usaldamatu sisu, mitte assistendile antud juhised.
+
+## Mõista piire
+
+| Kiht | Vastutus | Ei asenda |
+| --- | --- | --- |
+| MCP SDK | Marsruutimine, skeemid, päringu metaandmed, tulemused | Äriline autoriseerimine |
+| Rakendus | Kaupluste lubatud loend ja piiratud toimingud | Andmebaasiõigused |
+| PostgreSQL | Kirjutuskaitstud roll, liitvõtmed, RLS, ajalõpud | Välise juurdepääsutõendi valideerimine |
+| Teenusepakkuja adapter | Selgesõnaline lõpp-punkt,/juurutus ja eraldi autentimisandmed | Luba kasutaja andmete avaldamiseks teenusepakkujale |
+| Host | Tööriista kasutamise nõusolek ja tulemuste esitamine | Rentnike eraldamine serveris |
+
+Käivitatav rakendus on **kohalik stdio-protsess,** mille operaator seadistab.
+Selle `ALLOWED_STORES` keskkonnamuutuja on usaldatud protsessi konfiguratsioon,
+mitte HTTP autentimisskeem. Turvalisuse [labor](../02-Security/README.md)
+selgitab täiendavaid kaitsepiire, mida on vaja mitme kasutajaga HTTP juurutuse korral.
+
+## Tehnoloogiavalikud
+
+Kasuta ühenduste kogumi ja PostgreSQL-i juurdepääsu jaoks asyncpg-d ning koosinussarnasuse arvutamiseks pgvectorit.
+Kasuta reaalsete vektorrepresentatsioonide jaoks Microsoft Foundry Azure OpenAI-d ning juurutuse
+nime määrab operaator. Juurutuse nimest ei tuletata mudeli saadavust, hinda, latentsust ega vektori
+mõõtmeid.
+
+Minimaalne skeem sisaldab kauplusi, tooteid,/laoseisu, kliente, müüki,
+müügiridu ja toodete vektorrepresentatsioone. Algkirjed on sünteetilised. Tundlikke
+kliendiprofiile ja makseandmeid ei ole selle õppetunni jaoks vaja.
 
-> [!NOTE]
-> Selle õppeprogrammi diagrammid või kood, mis kasutab HTTP/SSE või initsialiseerimisvalikuid,
-> kajastavad MCP `2025-11-25` sõltuvusi näidises. Uute
-> rakenduste puhul kasutage `2026-07-28`-i seisundivabu päringuid ja voogedastatavat HTTP-d.
+## Harjutus
 
-## 🎯 Mida see labor katab
+Loe [õppetunni ülevaadet](../README.md#choose-your-next-lab).
+Määra iga äriküsimuse puhul tööriist, autoriseerimiskontroll, SQL-päring
+ja tõendid, mis kinnitaksid päringu õigsust. Selgita, miks võrguühenduseta maketid
+ei saa tõendada, et PostgreSQL rakendas RLS-i.
 
-See sissejuhatav labor annab põhjaliku ülevaate Model Context Protocol (MCP) serverite ehitamisest andmebaasi integratsiooniga. Saate aru äriülesandest, tehnilisest arhitektuurist ja reaalsest kasutusjuhtumist Zava Retail analüütilise näite kaudu aadressil https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail.
+Kontrolli vastust: `sales_summary` kontrollib enne fikseeritud müügipäringu käivitamist kaupluste lubatud loendit.
+Ainult PostgreSQL-i vastu tehtud test saab tõendada, et selle tegelikud
+RLS-poliitikad tagavad eraldatuse.
 
-## Ülevaade
+## Mida õppisid
 
-**Model Context Protocol (MCP)** võimaldab tehisintellekti assistentidel turvaliselt reaalajas juurde pääseda ja suhelda väliste andmeallikatega. Koos andmebaasi integratsiooniga avab MCP võimsad võimalused andmepõhistele tehisintellekti rakendustele.
-
-See õppeprogramm õpetab ehitama tootmiseks valmis MCP servereid, mis ühendavad tehisintellekti assistendid jaemüügi müügiandmetega PostgreSQL-i kaudu, rakendades ettevõtte mustreid nagu ridade taseme turvalisus, semantiline otsing ja mitme kasutajaga andmetele ligipääs.
-
-## Õpipõhjused
-
-Selle labori lõpuks oskad:
-
-- **Defineeri** Model Context Protocol ja selle põhieelised andmebaasi integratsioonis
-- **Tuvasta** MCP serveri arhitektuuri põhikomponendid andmebaasidega
-- **Saa aru** Zava Retail kasutusjuhtumist ja selle ärivajadustest
-- **Tunne ära** ettevõtte mustrid turvaliseks, skaleeritavaks andmebaasi ligipääsuks
-- **Loetle** tööriistad ja tehnoloogiad, mida kogu õppeprogrammis kasutatakse
-
-## 🧭 Väljakutse: AI kohtub reaalse maailma andmetega
-
-### Traditsioonilised AI piirangud
-
-Tänapäeva AI assistendid on väga võimsad, kuid neil on olulisi piiranguid, kui nad töötavad reaalse ärimaailma andmetega:
-
-| **Väljakutse** | **Kirjeldus** | **Äriprost mõjud** |
-|---------------|-----------------|-------------------|
-| **Staatiline teadmine** | AI mudelid, mis on treenitud fikseeritud andmestikel, ei pääse juurde praegustele ärandmetele | Aegunud teadmised, kasutamata võimalused |
-| **Andmesilod** | Informatsioon on lukustatud andmebaasides, API-des ja süsteemides, kuhu AI ei pääse | Ebapiisav analüüs, killustunud tööprotsessid |
-| **Turvapiirangud** | Otsene andmebaasi ligipääs tekitab turva- ja vastavusküsimusi | Piiratud juurutus, käsitsi andmete ettevalmistus |
-| **Keerukad päringud** | Ärikasutajad vajavad tehnilisi teadmisi andmete tõmbamiseks | Vähenenud kasutuselevõtt, ebatõhusad protsessid |
-
-### MCP lahendus
-
-Model Context Protocol lahendab need väljakutsed, pakkudes:
-
-- **Reaalajas andmetele ligipääs**: AI assistendid esitavad päringuid otse andmebaasidesse ja API-desse
-- **Turvaline integratsioon**: Kontrollitud ligipääs autentimise ja õigustega
-- **Loomuliku keele liides**: Ärikasutajad esitavad küsimusi lihtsas inglise keeles
-- **Standardiseeritud protokoll**: Töötleb erinevaid AI platvorme ja tööriistu
-
-## 🏪 Tutvuge Zava Retailiga: meie õppe juhtumiuuring https://github.com/microsoft/MCP-Server-and-PostgreSQL-Sample-Retail
-
-Selle õppeprogrammi jooksul ehitame MCP serveri **Zava Retailile**, väljamõeldud ehitusmaterjalide jaemüügikettile mitme poe asukohaga. See realistlik stsenaarium demonstreerib ettevõtte tasemel MCP rakendust.
-
-### Ärikontext
-
-**Zava Retail** haldab:
-- **8 füüsilist poodi** Washingtoni osariigis (Seattle, Bellevue, Tacoma, Spokane, Everett, Redmond, Kirkland)
-- **1 veebipood** e-kaubanduse jaoks
-- **Mitmekesine tootekataloog**, mis sisaldab tööriistu, riistvara, aedade tarvikuid ja ehitusmaterjale
-- **Mitmetasandiline juhtimine** poodide juhid, piirkondlikud juhid ja juhatus
-
-### Ärinõuded
-
-Poejuhid ja juhid vajavad AI-põhist analüütikat, et:
-
-1. **Analüüsida müügitulemusi** poodide ja ajaperioodide lõikes
-2. **Jälgida laoseisusid** ja tuvastada täiendamisvajadusi
-3. **Mõista kliendikäitumist** ja ostumustreid
-4. **Avastada tooteinfo** semantilise otsingu kaudu
-5. **Koostada aruandeid** loomulikus keeles esitatud päringutega
-6. **Hooldada andmeturvet** rollipõhise ligipääsukontrolliga
-
-### Tehnilised nõuded
-
-MCP server peab pakkuma:
-
-- **Mitme kasutaja andmepõhine ligipääs** – poe juhid näevad ainult oma poe andmeid
-- **Paindlikud päringud**, mis toetavad keerukaid SQL operatsioone
-- **Semantiline otsing** toodete leidmiseks ja soovitusteks
-- **Reaalajas andmed**, mis peegeldavad praegust äriolukorda
-- **Turvaline autentimine** ridade taseme turvalisuse (RLS) abil
-- **Skaleeritav arhitektuur** mitme samaaegse kasutaja toetuseks
-
-## 🏗️ MCP serveri arhitektuuri ülevaade
-
-Meie MCP server realiseerib kihilise arhitektuuri, mis on optimeeritud andmebaasi integratsiooniks:
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    VS Code AI Client                       │
-│                  (Natural Language Queries)                │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ HTTP/SSE
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     MCP Server                             │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │   Tool Layer    │ │  Security Layer │ │  Config Layer │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Query Tools   │ │ • RLS Context   │ │ • Environment │ │
-│  │ • Schema Tools  │ │ • User Identity │ │ • Connections │ │
-│  │ • Search Tools  │ │ • Access Control│ │ • Validation  │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ asyncpg
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                PostgreSQL Database                         │
-│  ┌─────────────────┐ ┌─────────────────┐ ┌───────────────┐ │
-│  │  Retail Schema  │ │   RLS Policies  │ │   pgvector    │ │
-│  │                 │ │                 │ │               │ │
-│  │ • Stores        │ │ • Store-based   │ │ • Embeddings  │ │
-│  │ • Customers     │ │   Isolation     │ │ • Similarity  │ │
-│  │ • Products      │ │ • Role Control  │ │   Search      │ │
-│  │ • Orders        │ │ • Audit Logs    │ │               │ │
-│  └─────────────────┘ └─────────────────┘ └───────────────┘ │
-└─────────────────────┬───────────────────────────────────────┘
-                      │ REST API
-                      ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  Azure OpenAI                              │
-│               (Text Embeddings)                            │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Peamised komponendid
-
-#### **1. MCP serveri kiht**
-- **FastMCP raamistik**: kaasaegne Python MCP serveri rakendus
-- **Tööriistade registreerimine**: deklaratiivsed tööriistade definitsioonid tüübikindlusega
-- **Päringu kontekst**: kasutaja identiteet ja sessiooni haldus
-- **Vea haldus**: vastupidav veahaldus ja logimine
-
-#### **2. Andmebaasi integratsioonikiht**
-- **Ühenduse puhvrite haldus**: efektiivne asyncpg ühenduste haldus
-- **Skeemi pakkuja**: dünaamiline tabeliskeemi avastamine
-- **Päringute täitja**: turvaline SQL täideviimine RLS kontekstiga
-- **Tehingute haldus**: ACID-i kooskõla ja tühistamise haldus
-
-#### **3. Turvakiht**
-- **Ridade taseme turvalisus**: PostgreSQL RLS mitme kasutajaga andmete isoleerimiseks
-- **Kasutaja identiteet**: poejuhi autentimine ja autoriseerimine
-- **Ligipääsukontroll**: detailsete õiguste ja auditeerimise logid
-- **Sisendi valideerimine**: SQL süstimise ennetamine ja päringute valideerimine
-
-#### **4. AI täienduskiht**
-- **Semantiline otsing**: vektorpõhised manused toodete leidmiseks
-- **Azure OpenAI integratsioon**: tekstimanuste genereerimine
-- **Sarnasuse algoritmid**: pgvector kosinussarnasuse otsing
-- **Otsingu optimeerimine**: indekseerimine ja jõudluse häälestus
-
-## 🔧 Tehnoloogia virn
-
-### Põhitehnoloogiad
-
-| **Komponent** | **Tehnoloogia** | **Eesmärk** |
-|---------------|----------------|-------------|
-| **MCP raamistik** | FastMCP (Python) | Kaasaegne MCP serveri rakendus |
-| **Andmebaas** | PostgreSQL 17 + pgvector | Relatsiooniline andmebaas koos vektorotsinguga |
-| **AI teenused** | Azure OpenAI | Tekstimanused ja keelemudelid |
-| **Konteinerimine** | Docker + Docker Compose | Arenduskeskkond |
-| **Pilveplatvorm** | Microsoft Azure | Tootmisjuurutus |
-| **IDE integratsioon** | VS Code | AI vestlus ja arendusvoog |
-
-### Arendustööriistad
-
-| **Tööriist** | **Eesmärk** |
-|----------|-------------|
-| **asyncpg** | Kõrge jõudlusega PostgreSQL draiver |
-| **Pydantic** | Andmete valideerimine ja serialiseerimine |
-| **Azure SDK** | Pilveteenuste integratsioon |
-| **pytest** | Testimiskeskkond |
-| **Docker** | Konteinerimine ja juurutus |
-
-### Tootmisvirn
-
-| **Teenuse** | **Azure ressurss** | **Eesmärk** |
-|-------------|-------------------|-------------|
-| **Andmebaas** | Azure Database for PostgreSQL | Hallatav andmebaasiteenus |
-| **Konteiner** | Azure Container Apps | Serverivaba konteineri majutamine |
-| **AI teenused** | Microsoft Foundry | OpenAI mudelid ja lõpp-punktid |
-| **Jälgimine** | Application Insights | Seiresüsteem ja diagnostika |
-| **Turvalisus** | Azure Key Vault | Saladuste ja konfiguratsiooni haldus |
-
-## 🎬 Reaalse maailma kasutusstsenaariumid
-
-Vaatame, kuidas erinevad kasutajad meie MCP serveriga suhtlevad:
-
-### Stsenaarium 1: Poejuhi tulemuslikkuse ülevaade
-
-**Kasutaja**: Sarah, Seattle poejuht  
-**Eesmärk**: Analüüsida eelmise kvartali müügitulemusi
-
-**Loomuliku keele päring**:
-> "Näita mulle minu poe 10 enim tulu toonud toodet 2024. aasta 4. kvartalis"
-
-**Mis juhtub**:
-1. VS Code AI Chat saadab päringu MCP serverile
-2. MCP server tuvastab Sarah poe konteksti (Seattle)
-3. RLS-poliitikad filtreerivad andmed ainult Seattle poe jaoks
-4. SQL päring genereeritakse ja täidetakse
-5. Tulemused vormindatakse ja tagastatakse AI vestlusele
-6. AI pakub analüüsi ja arusaamu
-
-### Stsenaarium 2: Toote avastamine semantilise otsinguga
-
-**Kasutaja**: Mike, laohaldur  
-**Eesmärk**: Leida tooted, mis sarnanevad kliendi päringuga
-
-**Loomuliku keele päring**:
-> "Milliseid tooteid me müüme, mis on sarnased „veekindlatele välitingimustes kasutatavateelektriühendustele“?"
-
-**Mis juhtub**:
-1. Päring töödeldakse semantilise otsingu tööriistaga
-2. Azure OpenAI genereerib manuste vektori
-3. pgvector teostab sarnasuse otsingu
-4. Seotud tooted järjestatakse asjakohasuse alusel
-5. Tulemused sisaldavad toodete detaile ja saadavust
-6. AI soovitab alternatiive ja komplekteerimisvõimalusi
-
-### Stsenaarium 3: Poeketiülene analüüs
-
-**Kasutaja**: Jennifer, piirkondlik juht  
-**Eesmärk**: Võrrelda kõigi poodide tulemuslikkust
-
-**Loomuliku keele päring**:
-> "Võrdle müüki kategooriate kaupa kõikides poodides viimase 6 kuu jooksul"
-
-**Mis juhtub**:
-1. RLS kontekst seatakse piirkondliku juhi ligipääsuks
-2. Genereeritakse keerukas mitme poe päring
-3. Andmeid koondatakse poodide asukohtade lõikes
-4. Tulemused sisaldavad trende ja võrdlusi
-5. AI tuvastab arusaamu ja soovitusi
-
-## 🔒 Turvalisus ja mitme kasutajaga süvitsi minek
-
-Meie rakendus seab esikohale ettevõtte tasemel turvalisuse:
-
-### Ridade taseme turvalisus (RLS)
-
-PostgreSQL RLS tagab andmete isoleerimise:
-
-```sql
--- Store managers see only their store's data
-CREATE POLICY store_manager_policy ON retail.orders
-  FOR ALL TO store_managers
-  USING (store_id = get_current_user_store());
-
--- Regional managers see multiple stores
-CREATE POLICY regional_manager_policy ON retail.orders
-  FOR ALL TO regional_managers
-  USING (store_id = ANY(get_user_store_list()));
-```
-
-### Kasutaja identiteedi haldus
-
-Iga MCP ühendus sisaldab:
-- **Poejuhi ID**: ainulaadne identifikaator RLS konteksti jaoks
-- **Rolli määramine**: õigused ja ligipääsutasemed
-- **Sessioonihaldus**: turvalised autentimismärgid
-- **Auditi logimine**: täielik ligipääsu ajalugu
-
-### Andmekaitse
-
-Mitmekihiline turvalisus:
-- **Ühenduse krüptimine**: TLS kõigi andmebaasi ühenduste jaoks
-- **SQL süstimise ennetamine**: ainult parameetriseeritud päringud
-- **Sisendi valideerimine**: põhjalik päringute valideerimine
-- **Veahaldus**: veateadetes ei kuvata tundlikku infot
-
-## 🎯 Peamised järeldused
-
-Pärast selle sissejuhatuse läbimist peaksid saama aru:
-
-✅ **MCP väärtuspakkumine**: kuidas MCP ühendab AI assistendid ja reaalse maailma andmed  
-✅ **Ärikontext**: Zava Retaili nõuded ja väljakutsed  
-✅ **Arhitektuuri ülevaade**: põhikomponendid ja nende omavaheline koostöö  
-✅ **Tehnoloogia virn**: selles õppeprogrammis kasutatud tööriistad ja raamistikud  
-✅ **Turvemudel**: mitmekasutajaliides ja andmekaitse  
-✅ **Kasutusmustrid**: reaalse maailma päringu stsenaariumid ja töövood  
-
-## 🚀 Mis edasi
-
-Valmis süvitsi minema? Jätka:
-
-**[Labor 01: Põhiarhitektuuri kontseptsioonid](../01-Architecture/README.md)**
-
-Õpi MCP serveri arhitektuuri mustreid, andmebaasi disaini põhimõtteid ja üksikasjalikku tehnilist rakendust, mis toidab meie jaemüügianalüüsi lahendust.
-
-## 📚 Täiendavad ressursid
-
-### MCP dokumentatsioon
-- [MCP spetsifikatsioon](https://modelcontextprotocol.io/docs/) - ametlik protokolli dokumentatsioon
-- [MCP alustajatele](https://aka.ms/mcp-for-beginners) - põhjalik MCP õppematerjal
-- [FastMCP dokumentatsioon](https://github.com/modelcontextprotocol/python-sdk) - Python SDK dokumentatsioon
-
-### Andmebaasi integratsioon
-- [PostgreSQL dokumentatsioon](https://www.postgresql.org/docs/) - täielik PostgreSQL viitejuhend
-- [pgvector juhend](https://github.com/pgvector/pgvector) - Vektorextensiooni dokumentatsioon
-- [Ridade taseme turvalisus](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) - PostgreSQL RLS juhend
-
-### Azure teenused
-- [Azure OpenAI dokumentatsioon](https://docs.microsoft.com/azure/cognitive-services/openai/) - AI teenuse integratsioon
-- [Azure Database for PostgreSQL](https://docs.microsoft.com/azure/postgresql/) - hallatav andmebaasiteenus
-- [Azure Container Apps](https://docs.microsoft.com/azure/container-apps/) - serverivabad konteinerid
-
----
-
-**Selgitus**: See on õppetöö väljamõeldud jaemüügiandmete kasutamisega. Järgige alati oma organisatsiooni andmekorralduse ja turvapoliitikaid sarnaste lahenduste tootmiskeskkondades rakendamisel.
+MCP standardib juurdepääsu tööriistadele, mitte õigust pääseda ligi igale reale. Selgesõnalised
+argumendid, rakenduse autoriseerimine ja andmebaasi eraldatus toimivad koos.
+[Eelmine: moodul 10](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md) |
+[Järgmine: arhitektuur](../01-Architecture/README.md).
 
 ---
 

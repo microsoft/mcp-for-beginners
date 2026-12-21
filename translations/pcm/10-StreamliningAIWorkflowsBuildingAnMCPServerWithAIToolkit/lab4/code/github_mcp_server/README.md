@@ -1,110 +1,127 @@
-# Weather MCP Server
+# GitHub workflow MCP server
 
-Dis na sample MCP Server wey dey Python wey dey implement weather tools wit mock responses. E fit dey used as scaffold for your own MCP Server. E get dis features dem:
+Koyim authorization wey you need to approve by yourself for Git cloning and editor launch.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17**, MCP SDK **2.3.0**, optional debugpy **1.8.22**,
+and optional Inspector **2.18.0**. Dis local teaching tools no be
+service wey get authentication for production.
 
-- **Weather Tool**: Na tool wey dey provide mocked weather information based on di location wey you give.
-- **Git Clone Tool**: Na tool wey dey clone git repository go one specified folder.
-- **VS Code Open Tool**: Na tool wey dey open folder for VS Code or VS Code Insiders.
-- **Connect to Agent Builder**: Na feature wey allow you connect MCP server to Agent Builder for testing and debugging.
-- **Debug for [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: Na feature wey allow you debug di MCP Server wit MCP Inspector.
+Dis na runnable companion wey go with [Lab 4](../../README.md). Server dey expose
+two tools, but operator gats approve wetin dem go do with dem by themself.
+Allowlist na set of repository URLs wey operator allow.
 
-## Get started wit the Weather MCP Server template
+## Install and run am
 
-> **Prerequisites**
->
-> To run di MCP Server for your local dev machine, you go need:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (Na wetin di git_clone_repo tool need)
-> - [VS Code](https://code.visualstudio.com/) or [VS Code Insiders](https://code.visualstudio.com/insiders/) (Na wetin di open_in_vscode tool need)
-> - (*Optional - if you like uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debugger Extension](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+For PowerShell, from dis directory:
 
-## Prepare environment
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Two ways dey to set up environment for dis project. You fit choose any wey you like based on your preference.
+Endpoint na `http://127.0.0.1:3001/mcp`. For stdio clients, use di same
+interpreter wey dey work `src\__init__.py stdio`. Dem go list both tools immediately,
+but dem no go allow any side effect until operator set permission.
+Stop di HTTP server with Ctrl+C wen you don finish.
 
-> Note: Reload VSCode or terminal make sure say di virtual environment python dey used after you create the virtual environment.
+For uv, set `UV_PROJECT_ENVIRONMENT` to short special path like
+`$env:TEMP\mcp10-github-uv`. For di committed transitive resolution, run
+`uv sync --frozen --extra dev
+--python 3.13.17`, den `uv run --frozen python src/__init__.py http`.
+See di [module setup and platform notes](../../../README.md#install-and-test-the-complete-module).
 
-| Approach | Steps |
-| -------- | ----- |
-| Using `uv` | 1. Create virtual environment: `uv venv` <br>2. Run VSCode Command "***Python: Select Interpreter***" and choose di python from di created virtual environment <br>3. Install dependencies (include dev dependencies): `uv pip install -r pyproject.toml --extra dev` |
-| Using `pip` | 1. Create virtual environment: `python -m venv .venv` <br>2. Run VSCode Command "***Python: Select Interpreter***" and choose di python from di created virtual environment<br>3. Install dependencies (include dev dependencies): `pip install -e .[dev]` |
+## Approve one particular workflow
 
-After you don set up di environment, you fit run di server for your local dev machine via Agent Builder as MCP Client to start:
-1. Open VS Code Debug panel. Choose `Debug in Agent Builder` or press `F5` to start debugging di MCP server.
-2. Use AI Toolkit Agent Builder to test di server wit [dis prompt](../../../../../../../../../../../open_prompt_builder). Di server go auto connect to Agent Builder.
-3. Click `Run` to test di server wit di prompt.
+Stop di listener before you change im environment. For your own terminal,
+choose one workspace wey don dey already, and no be di curriculum checkout.
+Use HTTPS GitHub repository wey you get permission to read:
 
-**Congrats**! You don successfully run the Weather MCP Server for your local dev machine via Agent Builder as MCP Client.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Wetin dey inside di template
+Create `C:\mcp-workshop` by yourself first; di server no go choose workspace
+for you. For macOS/Linux, use absolute native VS Code executable path, no be
+shell wrapper. Insiders dey use `MCP_VSCODE_INSIDERS_EXE` and di
+`use_insiders: true` tool argument.
 
-| Folder / File| Contents                                     |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode files for debugging                   |
-| `.aitk`      | Configurations for AI Toolkit                |
-| `src`        | The source code for the weather mcp server   |
+| Tool | Arguments | Successful structured result |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Folder and URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Folder and editor |
 
-## How to debug the Weather MCP Server
+Use exact URL wey dey for allowlist and new relative target folder for cloning.
+Editor launch need relative folder wey dey already, and optional `use_insiders`.
+You fit separate plenty approved repository URLs with commas. E no accept wildcards,
+credentials inside URLs, local Git URLs, or any random hosts.
+E no go recursively clone submodules. Folder arguments gats resolve fully
+inside di workspace. No give local users wey you no trust permission to write for dat
+workspace: path checks no be sandbox against filesystem changes wey happen at di same time.
 
-> Notes:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) na visual developer tool wey dem fit use for testing and debugging MCP servers.
-> - All debugging modes dey support breakpoints, so you fit add breakpoints for the tool implementation code.
+Test discovery and how e dey refuse first with di
+[shared Inspector instructions](../../../inspector/README.md). Real clone
+need operator approval and network access. Tool result wey confirm say editor don
+launch no prove say im GUI don show or say di project dey safe to trust.
+Check cloned code and use VS Code Workspace Trust before you enable extensions,
+tasks, or project scripts.
 
-## Available Tools
+## Debug and test am
 
-### Weather Tool
-The `get_weather` tool dey provide mocked weather information for one specified location.
+Stop di listener and start am under debugpy:
 
-| Parameter | Type | Description |
-| --------- | ---- | ----------- |
-| `location` | string | Location wey you wan get weather for (like city name, state, or coordinates) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Clone Tool
-The `git_clone_repo` tool dey clone one git repository go one specified folder.
+For VS Code, choose di environment and attach Python Debugger to port 5678.
+Connect di MCP client separately; no automatic Toolkit launch profile dey.
 
-| Parameter | Type | Description |
-| --------- | ---- | ----------- |
-| `repo_url` | string | URL of di git repository wey you wan clone |
-| `target_folder` | string | Path to di folder wey di repository go dey cloned |
+To test di tools without external GitHub or desktop actions, use di
+[module-root validation environment](../../../README.md#install-and-test-the-complete-module).
+From di module directory:
 
-Di tool go return one JSON object wey get:
-- `success`: Boolean wey show if di operation succeed
-- `target_folder` or `error`: Di path of di cloned repository or error message
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code Open Tool
-The `open_in_vscode` tool dey open folder for VS Code or VS Code Insiders app.
+Tests use temporary Git repository, editor process wey dem capture, and real MCP
+tool dispatch. Dem no clone from GitHub, change di curriculum checkout,
+or launch real editor.
 
-| Parameter | Type | Description |
-| --------- | ---- | ----------- |
-| `folder_path` | string | Path to di folder wey you wan open |
-| `use_insiders` | boolean (optional) | Whether to use VS Code Insiders instead of normal VS Code |
+## Deployment boundary
 
-Di tool go return one JSON object wey get:
-- `success`: Boolean wey show if di operation succeed
-- `message` or `error`: Confirmation message or error message
+HTTP dey bind to loopback with exact Host/Origin allowlist. Set `PORT` to change am
+and update all client URLs. No publish di listener wey no get authentication.
+Prefer stdio for desktop apps. To use am for production, e need di
+[authorization and isolation controls](../../../README.md#connect-and-deploy-safely)
+wey di module overview describe.
 
-| Debug Mode | Description | Steps to debug |
-| ---------- | ----------- | --------------- |
-| Agent Builder | Debug di MCP server inside Agent Builder via AI Toolkit. | 1. Open VS Code Debug panel. Choose `Debug in Agent Builder` and press `F5` to start debugging di MCP server.<br>2. Use AI Toolkit Agent Builder to test di server wit [dis prompt](../../../../../../../../../../../open_prompt_builder). Di server go auto connect to Agent Builder.<br>3. Click `Run` to test di server wit di prompt. |
-| MCP Inspector | Debug di MCP server wit MCP Inspector. | 1. Install [Node.js](https://nodejs.org/)<br> 2. Set up Inspector: `cd inspector` && `npm install` <br> 3. Open VS Code Debug panel. Choose `Debug SSE in Inspector (Edge)` or `Debug SSE in Inspector (Chrome)`. Press F5 to start debugging.<br> 4. When MCP Inspector open for browser, click di `Connect` button to connect dis MCP server.<br> 5. Then you fit `List Tools`, choose tool, put parameters, and `Run Tool` to debug your server code.<br> |
+## Troubleshooting
 
-## Default Ports and customizations
+- If cloning no gree, check say di URL match one entry for
+  `MCP_ALLOWED_REPOSITORIES`, and say `MCP_WORKSPACE` dey exist. Restart di
+  server after you change environment variables.
+- If di target dey already, choose another relative folder. After
+  timeout, check any partial target before you try again.
+- If editor launch no gree, confirm your approval, `MCP_ALLOW_EDITOR`,
+  di native executable path, and di folder wey dey already. Say dem try launch
+  no prove say editor window open.
+- If port 3001 dey busy, stop di other listener or set `PORT` and update di
+  client URL.
 
-| Debug Mode | Ports | Definitions | Customizations | Note |
-| ---------- | ----- | ------------ | -------------- |-------------- |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Edit [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) to change di ports wey dey up. | N/A |
-| MCP Inspector | 3001 (Server); 5173 and 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Edit [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json) to change di ports wey dey up.| N/A |
-
-## Feedback
-
-If you get any feedback or suggestions for dis template, abeg open issue for di [AI Toolkit GitHub repository](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Go back to [Lab 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Disclaimer**:
-Dis document dem don translate am wit AI translation service wey dem dey call [Co-op Translator](https://github.com/Azure/co-op-translator). Even as we dey try make am correct well well, make you sabi say automated translations fit get errors or no too clear well. Na di original document for im own language suppose be di main correct one. If na serious matter, make you find professional human translator. We no go responsible if person kon misunderstand or miss the meaning because of dis translation.
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

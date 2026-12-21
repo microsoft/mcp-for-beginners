@@ -1,25 +1,44 @@
 # Lihtne autentimine
 
-MCP SDK-d toetavad OAuth 2.1 kasutamist, mis ausalt öeldes on üsna keerukas protsess, hõlmates selliseid mõisteid nagu autentimisserver, ressursside server, mandaadi saatmine, koodi saamine, koodi vahetamine bearer-tokeni vastu, kuni lõpuks saame oma ressursiandmed. Kui sa pole OAuth-iga harjunud, mis on suurepärane asi, mida rakendada, on hea mõte alustada mõne põhitaseme autentimisega ja edasi liikuda järjest parema turvalisuse suunas. Seetõttu eksisteerib see peatükk, et aidata sul jõuda edasijõudnuma autentimiseni.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Autentimine, mida me mõtleme?
+**Tase:** Kesktase. **Eeldatav kestus:** 60–120 minutit, seadistamisele kuluvat aega arvestamata.
+**Eeldus:** [MCP turvalisus](../../02-Security/README.md) ja toimiv
+kohalik MCP-server.
 
-Autentimine on lühend autentimisest ja autoriseerimisest. Idee on selles, et peame tegema kahte asja:
+**Teekond:** [Eelmine: MCP turvalisus](../../02-Security/README.md) |
+[Järgmine: MCP OAuth](../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
 
-- **Autentimine**, mis on protsess, kus selgitatakse välja, kas lubame inimesel meie majja siseneda, kas tal on õigus "siin olla" ehk kas neil on juurdepääs meie MCP Serveri funktsioonidega ressursside serverile.
-- **Autoriseerimine**, mis on protsess, kus kontrollitakse, kas kasutajal peaks olema juurdepääs neile konkreetsetele ressurssidele, mida nad küsivad, näiteks need tellimused või tooted, või kas neil on lubatud sisu lugeda, kuid mitte kustutada, näiteks.
+See õppetund tutvustab mandaate ja pääsuloa valideerimist enne OAuthi
+õppetundi. Autoriseerimisserver väljastab juurdepääsutõendeid; MCP-server on
+ressursiserver, mis valideerib need enne juurdepääsu lubamist. Pythoni näide
+vajab välist väljastajat. TypeScripti näited kasutavad kohalikke õppe-
+mandaate ega ole täielik OAuthi teostus.
 
-## Mandaat: kuidas me süsteemile ütleme, kes me oleme
+## Mida autentimine tähendab?
 
-Enamik veebiarendajaid hakkab mõtlema mandaadi esitamisele serverile, tavaliselt on see saladus, mis ütleb, kas neil on lubatud siin olla ("Autentimine"). See mandaat on tavaliselt baaskoodiga kodeeritud kasutajanime ja parooli versioon või API võti, mis unikaalselt identifitseerib konkreetse kasutaja.
+Auth on lühend sõnadest authentication ehk autentimine ja authorization ehk autoriseerimine. Põhimõtteliselt peame tegema kahte asja:
 
-Seda edastatakse tavaliselt päises nimega "Authorization" nii:
+- **Autentimine** tuvastab päringu esitaja isiku.
+- **Autoriseerimine**, selgitab välja, kas kasutajal peaks olema juurdepääs just neile konkreetsetele ressurssidele, mida ta taotleb, näiteks nendele tellimustele või toodetele, või kas tal on lubatud sisu lugeda, kuid mitte kustutada.
 
-```json
-{ "Authorization": "secret123" }
+## Mandaadid: kuidas süsteemile oma isikut tõendame
+
+Klient esitab serverile mandaadi. Näiteks võib see olla parool, API
+võti või juurdepääsutõend. API-võti või kandjatõend ei pruugi tingimata tuvastada
+konkreetset inimest.
+
+See saadetakse päisega nimega „Authorization” nii:
+
+```http
+Authorization: Bearer secret123
 ```
 
-Seda nimetatakse tavaliselt baasauthentimiseks. Kuidas kogu voog siis töötab, on järgnev:
+See näitab kandjamandaati lihtsustatud näites, mitte HTTP Basicu autentimist. Basic kasutab teistsugust päise vormingut, `Authorization: Basic <base64(username:password)>`. Pärisrakenduses ära kunagi kõvakodeeri kumbagi tüüpi saladust. Üldine voog toimib järgmiselt:
+
+Kasutaja küsib kliendilt andmeid. Klient saadab päringu ja oma
+mandaadi serverile. Server tagastab kas andmed või vastab
+koodiga 401, kui mandaat ei kehti.
 
 ```mermaid
 sequenceDiagram
@@ -27,544 +46,488 @@ sequenceDiagram
    participant Client
    participant Server
 
-   User->>Client: näita mulle andmeid
-   Client->>Server: näita mulle andmeid, siin on minu volitused
-   Server-->>Client: 1a, ma tunnen sind, siin on su andmed
-   Server-->>Client: 1b, ma ei tunne sind, 401 
+   User->>Client: show me data
+   Client->>Server: show me data, here's my credential
+   Server-->>Client: 1a, I know you, here's your data
+   Server-->>Client: 1b, I don't know you, 401 
 ```
 
-Nüüd kui me mõistame, kuidas see vooluna töötab, kuidas seda rakendada? Enamik veebiservereid kasutab mõistet middleware, mis on koodilõik, mis jookseb päringu osana ja saab kontrollida mandaati ning kui mandaat on kehtiv, lubada päringul läbi minna. Kui päringul pole kehtivat mandaati, saad autentimisvea. Vaatame, kuidas seda saab rakendada:
+Autentimiskiht kontrollib mandaate enne MCP-käsitleja käivitamist.
+The [Pythoni harjutus](#-2--implement-a-middleware-for-the-server) seadistab
+SDK nii, et see valideeriks väljastaja antud tõendeid ja nõuaks `Admin.Write` ulatust.
+Samuti kontrollib see, et mandaatideta päring saaks vastuseks 401 väljakutse.
+The [TypeScripti kliendiharjutus](#-3--send-web-request-with-credential-via-header)
+saadab kohalikule õppeserverile kandjatõendi.
 
-**Python**
+Pythoni lihtne näide nõuab selle asemel `mcp:read` ; küsi serveri nõutud ulatusega
+tõendit.
 
-```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+Server lükkab puuduvad või kehtetud mandaadid tagasi vastusega 401. Kehtiv mandaat,
+millega pole kaasas vajalikku õigust, võib saada vastuseks 403.
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
+## Harjutus: autentimise teostamine
 
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-       
-        response = await call_next(request)
-        # lisa mis tahes kliendi päised või muuda vastust mingil moel
-        return response
-
-
-starlette_app.add_middleware(CustomHeaderMiddleware)
-```
-
-Siin me:
-
-- Lõime middleware nimega `AuthMiddleware`, kus selle `dispatch` meetodit kutsub veebiserver.
-- Lisatud middleware veebiserverile:
-
-    ```python
-    starlette_app.add_middleware(AuthMiddleware)
-    ```
-
-- Kirjutasime valideerimise loogika, mis kontrollib, kas Authorization päis on olemas ja kas saadetud saladus on kehtiv:
-
-    ```python
-    has_header = request.headers.get("Authorization")
-    if not has_header:
-        print("-> Missing Authorization header!")
-        return Response(status_code=401, content="Unauthorized")
-
-    if not valid_token(has_header):
-        print("-> Invalid token!")
-        return Response(status_code=403, content="Forbidden")
-    ```
-
-    Kui saladus on olemas ja kehtiv, siis lubame päringu läbipääsu, kutsudes `call_next` ja tagastades vastuse.
-
-    ```python
-    response = await call_next(request)
-    # lisa kliendipoolseid päiseid või muuda vastust mingil moel
-    return response
-    ```
-
-Tööpõhimõte on see, et kui tehakse veebipäring serverile, kutsutakse middleware ning selle rakenduse põhjal kas lubab päringu läbipääsu või tagastab vea, mis näitab, et klient ei tohi jätkata.
-
-**TypeScript**
-
-Siin loome middleware'i populaarse Express raamistikuga ning püüame päringu kinni enne kui see MCP Serverini jõuab. Siin on selle kood:
-
-```typescript
-function isValid(secret) {
-    return secret === "secret123";
-}
-
-app.use((req, res, next) => {
-    // 1. Kas autoriseerimis päis on olemas?
-    if(!req.headers["Authorization"]) {
-        res.status(401).send('Unauthorized');
-    }
-    
-    let token = req.headers["Authorization"];
-
-    // 2. Kontrolli kehtivust.
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-    }
-
-   
-    console.log('Middleware executed');
-    // 3. Edastab päringu järgmisesse sammusse päringu töövoos.
-    next();
-});
-```
-
-Selles koodis:
-
-1. Kontrollime esmalt, kas Authorization päis on olemas, kui pole, saadame 401 vea.
-2. Kontrollime, kas mandaat/token on kehtiv, kui pole, saadame 403 vea.
-3. Lõpuks lubame päringu edasipääsu päringu torus ja tagastame soovitud ressursi.
-
-## Harjutus: Rakenda autentimine
-
-Võtame oma teadmised ja proovime autentimist rakendada. Plaan on järgmine:
+Rakendame nüüd õpitut. Siin on plaan:
 
 Server
 
-- Loo veebiserver ja MCP instants.
-- Rakenda serverile middleware.
+- Loo veebiserver ja MCP eksemplar.
+- Rakenda serverile vahevara.
 
-Klient
+Klient 
 
-- Saada veebipäring, koos mandaadiga, päise kaudu.
+- Saada päise kaudu veebipäring koos mandaadiga.
 
-### -1- Loo veebiserver ja MCP instants
+### -1- Veebiserveri ja MCP eksemplari loomine
 
-> [!WARNING]
-> Alljärgnev TypeScript näide on mõeldud MCP `2025-11-25` jaoks. See jälgib transpordid
-> `mcp-session-id` järgi ja ei ole praegune `2026-07-28` transpordi näide. MCP
-> `2026-07-28` kaotab `initialize` kättesaamisprotokolli ja sessiooni ID; uued
-> rakendused kasutavad iseendaga kaasas käivaid päringuid. Vaata
-> [Mida MCP-s on muudetud: 2026-07-28 spetsifikatsioon](../../01-CoreConcepts/mcp-2026-07-28.md).
+> [!NOTE]
+> TypeScripti näited kasutavad modulaarset SDK-d versiooniga 2.4.0 ning autentitud,
+> iseseisvaid `2026-07-28` päringuid. Initsialiseerimise käepigistust
+> ega protokolliseansi ID-d pole. Vaata
+> [MCP muudatused: 2026-07-28 spetsifikatsioon](../../01-CoreConcepts/mcp-2026-07-28.md).
 
-Esimeses etapis peame looma veebiserveri instantsi ja MCP Serveri.
+Esimese sammuna peame looma veebiserveri eksemplari ja MCP-serveri.
 
 **Python**
 
-Siin loome MCP serveri instantsi, teeme starlette veebirakenduse ja majutame selle uvicorniga.
+Loo Pythoni SDK versiooni 2.3.0 autentimisliideste abil MCP-server
+ja käivita selle olekuta HTTP-rakendus. Järgi
+[lihtsa näite seadistusjuhendit](./code/basic/python/README.md) või
+[lahenduse seadistusjuhendit](./solution/python/README.md) eraldi keskkonnas.
 
 ```python
-# MCP serveri loomine
+"""An OAuth protected MCP resource server; tokens come from an external issuer."""
 
-app = FastMCP(
-    name="MCP Resource Server",
-    instructions="Resource Server that validates tokens via Authorization Server introspection",
-    host=settings["host"],
-    port=settings["port"],
-    debug=True
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.transport_security import TransportSecuritySettings
+
+from util import JWTVerifier
+
+
+def create_server(issuer: str, resource: str, jwks_url: str) -> MCPServer:
+    """Configure the verifier and RFC 9728 metadata together."""
+    server = MCPServer(
+        "Protected clock",
+        token_verifier=JWTVerifier(issuer, resource, jwks_url),
+        auth=AuthSettings(
+            issuer_url=AnyHttpUrl(issuer),
+            resource_server_url=AnyHttpUrl(resource),
+            required_scopes=["Admin.Write"],
+            validate_token_resource=True,
+        ),
+    )
+
+    @server.tool()
+    def get_time() -> dict[str, str | float]:
+        """Return the current UTC time to authorized callers."""
+        now = datetime.now(timezone.utc)
+        return {"current_time": now.isoformat(), "timezone": "UTC", "timestamp": now.timestamp()}
+
+    return server
+
+
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
 )
 
-# starlette veebirakenduse loomine
-starlette_app = app.streamable_http_app()
 
-# rakenduse teenindamine uvicorni kaudu
-async def run(starlette_app):
-    import uvicorn
-    config = uvicorn.Config(
-            starlette_app,
-            host=app.settings.host,
-            port=app.settings.port,
-            log_level=app.settings.log_level.lower(),
-        )
-    server = uvicorn.Server(config)
-    await server.serve()
-
-run(starlette_app)
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).with_name(".env"))
+    mcp = create_server(os.environ["OAUTH_ISSUER"], os.environ["MCP_RESOURCE"], os.environ["OAUTH_JWKS_URL"])
+    mcp.run(
+        transport="streamable-http", host="127.0.0.1", port=8000,
+        stateless_http=True, transport_security=security,
+    )
 ```
 
-Selles koodis:
+Selles koodis me:
 
-- Loome MCP Serveri.
-- Koostame starlette veebirakenduse MCP Serverist, `app.streamable_http_app()`.
-- Majutame ja serverime veebirakenduse uvicorniga `server.serve()`.
+- seadistame verifikaatori, nõutava ulatuse ja kaitstud ressursi metaandmed.
+- Registreerime kella tööriista ning käivitame serveri loopback-aadressil, kontrollides Host- ja Origin-päiseid.
 
 **TypeScript**
 
-Siin loome MCP Serveri instantsi.
+Loome siin MCP-serveri eksemplari.
 
 ```typescript
-const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... seadista serveri ressursid, tööriistad ja käsud ...
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { toNodeHandler } from "@modelcontextprotocol/node";
 ```
 
-See MCP Serveri loomine peab toimuma POST /mcp marsruudis, niisiis võtame ülaltoodud koodi ja liigutame selle nii:
+Kasuta `createMcpHandler` selleks, et luua iga päringu jaoks uus server. Autendi päring enne selle edastamist `toNodeHandler`-ile; ära salvesta seansi transpordimehhanisme:
 
 ```typescript
-import express from "express";
-import { randomUUID } from "node:crypto";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js"
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
 
-const app = express();
-app.use(express.json());
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to a random local teaching token");
+const expected = Buffer.from(`Bearer ${token}`);
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "example-server", version: "1.0.0" });
+  server.registerTool("get-current-time", { description: "Get the current UTC time" }, async () => ({
+    content: [{ type: "text", text: new Date().toISOString() }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-// Seotud kaart transpordivahendite salvestamiseks sessiooni ID järgi
-const transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
-
-// Töötle klient-serveri suhtluse POST-päringuid
-app.post('/mcp', async (req, res) => {
-  // Kontrolli olemasolevat sessiooni ID-d
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  let transport: StreamableHTTPServerTransport;
-
-  if (sessionId && transports[sessionId]) {
-    // Taaskasutada olemasolevat transporti
-    transport = transports[sessionId];
-  } else if (!sessionId && isInitializeRequest(req.body)) {
-    // Uus initsialiseerimisnõue
-    transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sessionId) => {
-        // Salvesta transport sessiooni ID järgi
-        transports[sessionId] = transport;
-      },
-      // DNS-i ümberseadistamise kaitse on tagurpidi ühilduvuse tõttu vaikimisi keelatud. Kui käitate seda serverit
-      // lokaalselt, veenduge, et oleks määratud:
-      // enableDnsRebindingProtection: true,
-      // allowedHosts: ['127.0.0.1'],
-    });
-
-    // Puhastage transport sulgemisel
-    transport.onclose = () => {
-      if (transport.sessionId) {
-        delete transports[transport.sessionId];
-      }
-    };
-    const server = new McpServer({
-      name: "example-server",
-      version: "1.0.0"
-    });
-
-    // ... seadistage serveri ressursid, tööriistad ja viited ...
-
-    // Ühenda MCP serveriga
-    await server.connect(transport);
-  } else {
-    // Vigane päring
-    res.status(400).json({
-      jsonrpc: '2.0',
-      error: {
-        code: -32000,
-        message: 'Bad Request: No valid session ID provided',
-      },
-      id: null,
-    });
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin");
     return;
   }
-
-  // Töötle päringut
-  await transport.handleRequest(req, res, req.body);
-});
-
-// Taaskasutatav töötleja GET ja DELETE päringutele
-const handleSessionRequest = async (req: express.Request, res: express.Response) => {
-  const sessionId = req.headers['mcp-session-id'] as string | undefined;
-  if (!sessionId || !transports[sessionId]) {
-    res.status(400).send('Invalid or missing session ID');
+  const supplied = Buffer.from(req.headers.authorization ?? "");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
     return;
   }
-  
-  const transport = transports[sessionId];
-  await transport.handleRequest(req, res);
-};
-
-// Töötle GET päringuid serveri-klient teadete jaoks SSE kaudu
-app.get('/mcp', handleSessionRequest);
-
-// Töötle DELETE päringuid sessiooni lõpetamiseks
-app.delete('/mcp', handleSessionRequest);
-
-app.listen(3000);
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-Nüüd näed, kuidas MCP Serveri loomine viidi `app.post("/mcp")` sisse.
+Käsitleja teenindab tänapäevaseid päringupõhiseid HTTP-päringuid. See ei algata seansse ega ava eraldiseisvaid GET-vooge.
 
-Liigume järgmise sammu juurde, middleware loomiseni, et saaksime saabuvat mandaati valideerida.
+Järgmisena valideeri saabuv mandaat enne MCP-päringute käsitlemist.
 
-### -2- Rakenda middleware serverile
+### -2- Serveri vahevara rakendamine
 
-Järgmine osa on middleware. Loome middleware, mis otsib `Authorization` päisest mandaati ja valideerib selle. Kui see on sobiv, liigub päring edasi, et teha vajalikud toimingud (nt tööriistade nimekiri, ressurssi lugemine või muu MCP funktsionaalsus, mida klient küsib).
+Autentimiskiht kontrollib `Authorization` päist enne, kui päring saab
+loetleda tööriistu, lugeda ressurssi või kasutada mõnd muud MCP funktsiooni. Pythoni SDK
+pakub seda kihti; TypeScripti näide kontrollib kohalikku tõendit ise.
 
 **Python**
 
-Middleware loomiseks tuleb luua klass, mis pärib `BaseHTTPMiddleware`. On kaks huvitavat osa:
-
-- Päring `request`, kust loeme päise infot.
-- `call_next`, callback, mida tuleb kutsuda kui klient toob mandaadi, mida me aktsepteerime.
-
-Esiteks käsitleme juhtumit, kui `Authorization` päis puudub:
+SDK pakub autentimiskihti. Kui server töötab, kontrolli
+päringut, milles puudub `Authorization` päis:
 
 ```python
-has_header = request.headers.get("Authorization")
+import httpx2
 
-# päist pole olemas, nurju koodiga 401, muidu jätka.
-if not has_header:
-    print("-> Missing Authorization header!")
-    return Response(status_code=401, content="Unauthorized")
+response = httpx2.post(
+    "http://127.0.0.1:8000/mcp",
+    headers={
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "server/discover",
+    },
+    json={
+        "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+        "params": {"_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }},
+    },
+)
+assert response.status_code == 401
+assert "resource_metadata=" in response.headers["WWW-Authenticate"]
 ```
 
-Siin saadame 401 loa keelamise sõnumi, kuna klient ebaõnnestub autentimisel.
+Siin saadame teate 401 Unauthorized, sest kliendi autentimine ebaõnnestus.
 
-Järgmine, kui mandaat on esitatud, peame kontrollima selle kehtivust nii:
+Kehtetu mandaat peaks samuti tagastama vastuse 401 Unauthorized. Kehtiv mandaat,
+millega pole kaasas vajalikku õigust, võib saada vastuseks 403 Forbidden. Seadista SDK verifikaator:
 
 ```python
- if not valid_token(has_header):
-    print("-> Invalid token!")
-    return Response(status_code=403, content="Forbidden")
+import os
+from pydantic import AnyHttpUrl
+from mcp.server import MCPServer
+from mcp.server.auth.settings import AuthSettings
+# Use the verifier in solution/python/util.py, not a fixed-token lookup.
+from util import JWTVerifier
+
+issuer = os.environ["OAUTH_ISSUER"]
+resource = os.environ["MCP_RESOURCE"]
+server = MCPServer(
+    "Protected clock",
+    token_verifier=JWTVerifier(issuer, resource, os.environ["OAUTH_JWKS_URL"]),
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(issuer), resource_server_url=AnyHttpUrl(resource),
+        required_scopes=["Admin.Write"], validate_token_resource=True,
+    ),
+)
 ```
 
-Märka, et ülal saadetakse 403 keelatud sõnum. Vaatame täielikku middleware allpool, mis implementeerib kõike ülalmainitut:
+Lahenduses olev `JWTVerifier` teostus valideerib väljastaja,
+auditooriumi, allkirja, aegumise ja nõutud väited väljastaja JWKS-i abil
+(JSON Web Key Set):
 
 ```python
-class AuthMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
+"""Verify access tokens with the configured authorization server's JWKS."""
 
-        has_header = request.headers.get("Authorization")
-        if not has_header:
-            print("-> Missing Authorization header!")
-            return Response(status_code=401, content="Unauthorized")
-
-        if not valid_token(has_header):
-            print("-> Invalid token!")
-            return Response(status_code=403, content="Forbidden")
-
-        print("Valid token, proceeding...")
-        print(f"-> Received {request.method} {request.url}")
-        response = await call_next(request)
-        response.headers['Custom'] = 'Example'
-        return response
-
-```
-
-Suurepärane, aga mis saab `valid_token` funktsioonist? Siin on see:
-
-```python
-# ÄRA kasuta tootmises - paranda see !!
-def valid_token(token: str) -> bool:
-    # eemalda "Bearer " prefiks
-    if token.startswith("Bearer "):
-        token = token[7:]
-        return token == "secret-token"
-    return False
-```
-
-See võiks muidugi parem olla.
-
-OLULINE: Selliseid salasõnu ei tohiks KUNAGI koodis hoida. Need väärtused tuleks pigem saada andmeallikast või IDP-st (identiteediteenuse pakkuja) või veel parem, lasta IDP-l valideerimine teha.
-
-**TypeScript**
-
-Expressi puhul peame kasutama `use` meetodit, mis võtab middleware funktsioone.
-
-Me peame:
-
-- Kasutama päringu objekti, et kontrollida `Authorization` omadust (mandaati).
-- Valideerima mandaati ja kui sobib, lubama päringul jätkata ja lasta kliendi MCP päringul teha oma töö (nt tööriistade nimekiri, ressursi lugemine või muu MCP-ga seotud).
-
-Siin kontrollime, kas `Authorization` päis on olemas ja kui pole, peatame päringu läbimise:
-
-```typescript
-if(!req.headers["authorization"]) {
-    res.status(401).send('Unauthorized');
-    return;
-}
-```
-
-Kui päis puudub, saad 401.
-
-Järgmine, kontrollime mandaadi kehtivust, kui ei sobi, peatame päringu uuesti, kuid veidi erineva sõnumiga:
-
-```typescript
-if(!isValid(token)) {
-    res.status(403).send('Forbidden');
-    return;
-} 
-```
-
-Nüüd saad 403 vea.
-
-Siin on kogu kood:
-
-```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    console.log('Middleware executed');
-    next();
-});
-```
-
-Kohandasime veebiserveri nii, et see aktsepteerib middleware’i mandaadi kontrollimiseks, mida klient loodetavasti saadab. Aga mis saab kliendist endast?
-
-### -3- Saada veebipäring koos mandaadiga päise kaudu
-
-Peame veenduma, et klient edastab mandaadi päise kaudu. Kuna kasutame MCP klienti, peame välja selgitama, kuidas seda tehakse.
-
-**Python**
-
-Kliendi jaoks peame edastama päise koos mandaadiga nii:
-
-```python
-# ÄRGE kodeerige väärtust kõvaketastele, hoidke see vähemalt keskkonnamuutujas või turvalisemas salvestusruumis
-token = "secret-token"
-
-async with streamablehttp_client(
-        url = f"http://localhost:{port}/mcp",
-        headers = {"Authorization": f"Bearer {token}"}
-    ) as (
-        read_stream,
-        write_stream,
-        session_callback,
-    ):
-        async with ClientSession(
-            read_stream,
-            write_stream
-        ) as session:
-            await session.initialize()
-      
-            # TODO, mida soovite kliendis teha, nt tööriistade nimekirja koostamine, tööriistade kutsumine jne.
-```
-
-Näed, kuidas täidame `headers` atribuuti nii: ` headers = {"Authorization": f"Bearer {token}"}`.
-
-**TypeScript**
-
-Saab selle lahendada kahes etapis:
-
-1. Täida konfiguratsioon objekt oma mandaadiga.
-2. Edasta konfiguratsioonobjekt transpordile.
-
-```typescript
-
-// Ära pane väärtust siia koodi sisse täpselt nii nagu näidatud. Vähemalt hoia see keskkonnamuutujana ja kasuta midagi sellist nagu dotenv (arendusrežiimis).
-let token = "secret123"
-
-// määra kliendi transpordi valikute objekt
-let options: StreamableHTTPClientTransportOptions = {
-  sessionId: sessionId,
-  requestInit: {
-    headers: {
-      "Authorization": "secret123"
-    }
-  }
-};
-
-// saada valikute objekt transpordile üle
-async function main() {
-   const transport = new StreamableHTTPClientTransport(
-      new URL(serverUrl),
-      options
-   );
-```
-
-Nüüd näed, kuidas loomulikult tuli luua `options` objekt ja panna päised `requestInit` omaduse alla.
-
-OLULINE: Kuidas seda paremaks teha? Praegusel rakendusel on probleeme. Esiteks on mandaadi edastamine nii riskantne kui sul pole vähemalt HTTPS. Isegi siis võib mandaat varastada, seega vajad süsteemi, kus saab lihtsalt tokeni tühistada ja lisada täiendavaid kontrolle nagu asukoht maailmas, kõne sagedus (roboti käitumine) jne, lühidalt, palju probleeme, mis vajavad lahendust.
-
-Tuleb öelda, et väga lihtsate API-de puhul, kus sa ei taha, et keegi sinu API-d kutsub ilma autentimiseta, on see hea algus.
-
-Sellega seoses proovime turvalisust veidi tugevdada, kasutades standardset formaati, nagu JSON Web Token, tuntud ka kui JWT või "JOT" tokenid.
-
-## JSON Web Tokenid, JWT
-
-Proovime parandada lihtsaid mandaate edasijõudnuma lahendusega JWT abil. Millised on kohesed paranemised JWT kasutamisel?
-
-- **Turvalisuse paranemine**. Baasauth-is saadad kasutajanime ja parooli base64 kodeeritud tokenina (või API võtmena) ikka ja jälle, mis suurendab riski. JWT puhul saad kasutajanime ja parooli ning saad tokeni vastu, mis on ajaliselt piiratud ja aegub. JWT võimaldab hõlpsasti kasutada täpsemaid juurdepääsukontrolle nagu rollid, ulatused ja õigused.
-- **Olemitus ja skaleeritavus**. JWT-d on iseseisvad, kannavad kogu kasutaja informatsiooni ja välistavad vajaduse serveripoolse sessioonisalvestuse järele. Tokenit saab valideerida lokaalselt.
-- **Ühilduvus ja föderatsioon**. JWT-d on OpenID Connect keskmes ja neid kasutatakse tuntud identiteediteenuse pakkujatega nagu Entra ID, Google Identity ja Auth0. Nad võimaldavad ühe sisselogimise (SSO) ja palju muud, tehes selle ettevõtteklassi lahenduseks.
-- **Moodulaarsus ja paindlikkus**. JWT-d saab kasutada ka API Gateway-dega nagu Azure API Management, NGINX ja teised. Need toetavad kasutaja autentimist ja serveri-teenuse suhtlust, sh esindamise ja volitamise stsenaariume.
-- **Jõudlus ja vahemälu**. JWT-sid saab pärast dekodeerimist vahemällu panna, mis vähendab vajadust iga kord parsimiseks. See aitab eriti suure liiklusega rakendustes, parandades läbilaskevõimet ja vähendades infrastruktuurikoormust.
-- **Täiustatud omadused**. Toetab introspektiooni (kehtivuse kontroll serveris) ja tühistamist (tokeni kehtetuks muutmist).
-
-Kõik need eelised arvesse võttes vaatame, kuidas võtta meie rakendus järgmisele tasemele.
-
-## Muutame baasauth-i JWT-ks
-
-Peamised muudatused on:
-
-- **Õppida JWT tokeni koostamist** ja teha see valmis saatmiseks kliendilt serverile.
-- **JWT tokeni valideerimine**, ja kui kehtib, lubada kliendil juurdepääs meie ressurssidele.
-- **Tokeni turvaline hoidmine**. Kuidas seda tokenit salvestada.
-- **Marsruutide kaitsmine**. Peame kaitsma marsruute ning konkreetseid MCP funktsioone.
-- **Lisada värskendustokenid**. Tagada, et loome lühikese kehtivusajaga tokenid, aga ka pikema kehtivusajaga värskendustokenid, mida saab kasutada uute tokenite saamiseks kui vanad aeguvad. Samuti peab olema värskenduspunkt ja rotatsioonistrateegia.
-
-### -1- Koosta JWT token
-
-JWT token koosneb järgmistest osadest:
-
-- **Päis**, algoritm ja tokeni tüüp.
-- **Koorem**, väited, nagu sub (kasutaja või üksus, keda token esindab, tavaliselt kasutaja ID), exp (aegumistähtaeg), roll (rolli nimi).
-- **Allkiri**, allkirjastatud saladuse või privaatvõtmega.
-
-Selleks vajame päise, koorma ja kodeeritud tokeni koostamist.
-
-**Python**
-
-```python
+import asyncio
+import logging
+from urllib.parse import urlparse
 
 import jwt
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+from mcp.server.auth.provider import AccessToken, TokenVerifier
+
+logger = logging.getLogger(__name__)
+
+
+class JWTVerifier(TokenVerifier):
+    """An SDK TokenVerifier using RS256, issuer, audience, expiry and scopes."""
+
+    def __init__(self, issuer: str, resource: str, jwks_url: str) -> None:
+        parsed = urlparse(jwks_url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        ):
+            raise ValueError("JWKS requires HTTPS (HTTP is allowed only on loopback)")
+        self.issuer = issuer
+        self.resource = resource
+        self.keys = PyJWKClient(jwks_url, timeout=10)
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            key = await asyncio.to_thread(self.keys.get_signing_key_from_jwt, token)
+            claims = jwt.decode(
+                token, key.key, algorithms=["RS256"],
+                issuer=self.issuer, audience=self.resource,
+                options={"require": ["iss", "aud", "exp", "iat", "sub", "client_id", "scope"]},
+            )
+            if not all(isinstance(claims[name], str) and claims[name] for name in (
+                "iss", "sub", "client_id",
+            )) or not isinstance(claims["scope"], str):
+                raise jwt.InvalidTokenError("Invalid identity or scope claims")
+            return AccessToken(
+                token=token, client_id=claims["client_id"], subject=claims["sub"],
+                scopes=claims["scope"].split(), expires_at=int(claims["exp"]),
+                resource=self.resource, claims=claims,
+            )
+        except (InvalidTokenError, PyJWKClientError, ValueError, TypeError):
+            logger.warning("Access token verification failed")
+            return None
+```
+
+Hoia mandaadid lähtekoodist väljas ning seadista usaldatud väljastaja ja
+selle võtmed usaldatud juurutuskonfiguratsiooni kaudu.
+
+**TypeScript**
+
+Ülaltoodud Node'i HTTP-server kontrollib mandaate enne päringute edastamist.
+
+Peame:
+
+- kasutama päringumuutujat, et kontrollida edastatud mandaati `Authorization` atribuudis.
+- Valideerima mandaadi ning selle kehtivuse korral laskma päringul jätkuda, et kliendi MCP-päring teeks vajaliku (näiteks loetleks tööriistu, loeks ressurssi või teeks midagi muud MCP-ga seotut).
+
+Kõigepealt nõua käivitamisel serveripoolset õppetõendit:
+
+```typescript
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN before starting the server");
+```
+
+Seejärel võrdle päringu mandaati ning lükka puuduv või kehtetu mandaat tagasi:
+
+```typescript
+const supplied = Buffer.from(req.headers.authorization ?? "");
+if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+  res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-mcp-lesson"' }).end("Unauthorized");
+  return;
+}
+```
+
+Kehtetu mandaat tagastab vastuse 401. Kehtiv mandaat, millega pole toimingu jaoks piisavalt õigusi, tagastab vastuse 403.
+
+Vastuvõetud päring jätkub MCP-käsitlejasse:
+
+```typescript
+// Only authenticated requests reach this adapter.
+await handler(req, res);
+```
+
+Oleme seadistanud veebiserveri kasutama vahevara, mis kontrollib kliendi loodetavasti saadetud mandaati. Aga klient ise?
+
+### -3- Veebipäringu saatmine päises oleva mandaadiga
+
+Peame tagama, et klient saadab mandaadi päises. Kuna kasutame selleks MCP-klienti, peame välja selgitama, kuidas seda teha.
+
+**Python**
+
+Kliendis tuleb mandaat päises edasi anda nii:
+
+```python
+"""Use an issuer-provided token bound to this MCP resource (RFC 8707)."""
+
+import asyncio
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import DiscoverResult
+
+
+async def main(env_file: Path | None = None) -> None:
+    load_dotenv(env_file or Path(__file__).with_name(".env"))
+    async with httpx2.AsyncClient(
+        headers={"Authorization": f"Bearer {os.environ['MCP_ACCESS_TOKEN']}"},
+        timeout=httpx2.Timeout(30, read=300),
+    ) as http:
+        transport = streamable_http_client(os.environ["MCP_RESOURCE"], http_client=http)
+        async with Client(transport, mode="2026-07-28") as client:
+            discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+            client.session.adopt(discovery)
+            result = await client.call_tool("get_time", {})
+            if result.is_error:
+                raise RuntimeError(str(result.content))
+            print(result.structured_content)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Pane tähele, et täidame `headers` atribuudi HTTP-kliendis nii `headers={"Authorization": f"Bearer {token}"}`. Pythoni SDK-s 2.x seadistatakse päised, ajalõpud ja autentimine `httpx2.AsyncClient` objektil, mille edastad funktsioonile `streamable_http_client`.
+
+**TypeScript**
+
+Saame selle lahendada kahe sammuga:
+
+1. Täida konfiguratsiooniobjekt meie mandaadiga.
+2. Edasta konfiguratsiooniobjekt transpordile.
+
+```typescript
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+
+const token = process.env.MCP_TOKEN;
+if (!token) throw new Error("Set MCP_TOKEN to the same local teaching token as the server");
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
+});
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", (await client.listTools()).tools.map(tool => tool.name));
+  console.log("Tool result:", await client.callTool({ name: "get-current-time", arguments: {} }));
+} finally {
+  await client.close();
+}
+```
+
+Ülal näed, kuidas pidime looma `options` objekti ja paigutama päised selle `requestInit` atribuudi alla.
+
+TÄHTIS: Kuidas seda edasi täiustada? Praegusel teostusel on mõned probleemid. Esiteks on mandaadi niimoodi edastamine üsna riskantne, kui sul pole vähemalt HTTPS-i. Ka siis võidakse mandaat varastada, seega vajad süsteemi, kus saad tõendi hõlpsalt tühistada ning lisada kontrolle, näiteks kust maailmas päring tuleb ja kas päringuid tehakse liiga sageli (botilaadne käitumine). Lühidalt öeldes on murekohti väga palju. 
+
+See kohalik näide on õppimise lähtepunkt, mitte valmis
+autentimislahendus. Järgmisena uuri JSON Web Tokeni (JWT) vormingut ja
+täiendavaid kontrolle, mida tõendipõhine lahendus vajab.
+
+## JSON Web Tokenid (JWT)
+
+JWT sisaldab väiteid ja on sageli allkirjastatud, et vastuvõtja saaks kontrollida selle
+terviklust. Üksnes JWT ei autendi päringu esitajat ega taga turvalist
+autoriseerimist:
+
+- **Valideeri enne kasutamist.** Kontrolli allkirja, lubatud algoritmi, väljastajat,
+  auditooriumi, aegumist ja muid sinu eeskirjades nõutud väiteid. Tõendi dekodeerimine
+  ei tähenda selle valideerimist.
+- **Piira juurdepääsu.** Kontrolli iga toimingu puhul ulatusi või rolle. Väited ei
+  jõusta õigusi automaatselt ning allkirjastatud sisu pole tingimata
+  krüpteeritud.
+- **Kaitse mandaate.** Kasuta väljaspool kohalikku loopback-aadressi HTTPS-i, väldi tõendite
+  jagamist ning kasuta rakendusele sobiva lühikese kehtivusajaga tõendeid.
+- **Kavanda tühistamine.** Iseseisev tõend ei paku automaatselt
+  tühistamist ega introspektsiooni. Need vajavad identiteedisüsteemi
+  ja ressursiserveri tuge.
+
+Identiteedipakkujad saavad tõendeid väljastada OAuthi ja OpenID Connecti
+voogude osana. See kohalik harjutus näitab tõendite toimimist, mitte täielikku OAuthi voogu.
+
+## JWT valideerimise uurimine
+
+Kõige üldisemalt öeldes peame tegema järgmised muudatused:
+
+- **Õppima JWT-tõendi koostama** ja panema selle valmis, et saata kliendilt serverile.
+- **Valideerima JWT-tõendi**, ning selle kehtivuse korral lubama kliendile juurdepääsu meie ressurssidele.
+- **Tõendi turvaline talletamine**. Kuidas me seda tõendit talletame.
+- **Marsruutide kaitsmine**. Peame kaitsma marsruute; meie näites tuleb kaitsta nii marsruute kui ka konkreetseid MCP-funktsioone.
+- **Kaalu tõendi uuendamist**. Tootmiskeskkonna identiteedisüsteem võib väljastada ja vahetada
+  värskendustõendeid; see kohalik harjutus seda voogu ei rakenda.
+
+### -1- JWT-tõendi koostamine
+
+Kõigepealt koosneb JWT-tõend järgmistest osadest:
+
+- **päis**, kasutatav algoritm ja tõendi tüüp.
+- **sisu**, väited, näiteks sub (kasutaja või olem, keda tõend esindab. Autentimise puhul on see tavaliselt kasutaja ID), exp (aegumisaeg) role (roll)
+- **allkiri**, mis on antud saladuse või privaatvõtmega.
+
+Selleks peame koostama päise ja sisu ning nende abil kodeeritud tõendi.
+
+**Python**
+
+```python
+"""JWT mechanics only: a generated RSA key is not an OAuth authorization server."""
+
+from datetime import datetime, timedelta, timezone
+
+from cryptography.hazmat.primitives.asymmetric import rsa
 import jwt
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError
-import datetime
 
-# Salajane võti, mida kasutatakse JWT allkirjastamiseks
-secret_key = 'your-secret-key'
+ISSUER = "https://issuer.example/"
+RESOURCE = "http://127.0.0.1:8000/mcp"
 
-header = {
-    "alg": "HS256",
-    "typ": "JWT"
-}
 
-# kasutaja info, selle nõuded ja aegumisaeg
-payload = {
-    "sub": "1234567890",               # Teema (kasutaja ID)
-    "name": "User Userson",                # Kohandatud nõue
-    "admin": True,                     # Kohandatud nõue
-    "iat": datetime.datetime.utcnow(),# Väljaandmise aeg
-    "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1)  # Aegumine
-}
+def demonstrate() -> dict[str, object]:
+    """Sign and verify a short-lived, resource-bound RS256 token locally."""
+    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = datetime.now(timezone.utc)
+    token = jwt.encode(
+        {
+            "iss": ISSUER, "aud": RESOURCE, "sub": "learner", "client_id": "jwt-lab",
+            "scope": "mcp:read", "iat": now, "exp": now + timedelta(minutes=5),
+        },
+        private_key, algorithm="RS256", headers={"kid": "ephemeral-lab-key"},
+    )
+    return jwt.decode(
+        token, private_key.public_key(), algorithms=["RS256"],
+        issuer=ISSUER, audience=RESOURCE,
+        options={"require": ["iss", "aud", "sub", "iat", "exp", "client_id", "scope"]},
+    )
 
-# kodeeri see
-encoded_jwt = jwt.encode(payload, secret_key, algorithm="HS256", headers=header)
+
+if __name__ == "__main__":
+    print(demonstrate())
 ```
 
 Ülaltoodud koodis me:
 
-- Määratlesime päise, kasutades algoritmiks HS256 ja tüübiks JWT.
-- Koostasime koorma, mis sisaldab teemat või kasutaja ID-d, kasutajanime, rolli, väljastamise aega ja aegumisaega, implementeerides sellega mainitud ajaga piiratud aspekti.
+- allkirjastasime tõendi algoritmiga RS256 ja genereeritud RSA privaatvõtmega.
+- lisasime väljastaja, auditooriumi, subjekti, kliendi ID, ulatuse, väljastamisaja ja aegumise
+  väited ning kontrollisime tõendit vastava avaliku võtmega.
 
 **TypeScript**
 
-Selle jaoks vajame sõltuvusi, mis aitavad meil JWT tokeni koostada.
+JWT-tõendi koostamiseks vajame siin mõningaid sõltuvusi.
+Järgi [TypeScripti lahenduse juhendit](./solution/typescript/README.md) seadistamiseks. Selle generaator asendab
+ega väljasta tõendit `.env.token` ega muuda
+-i. `.env`Ära jaga tõendit ega lisa faili versioonihaldusse.
+POSIX-süsteemides piirab generaator uute ja olemasolevate tõendifailide õigused enne kirjutamist ainult omanikule.
+Windowsis piira faili ACL-i ise;
+POSIX-i režiimibitid ei kaitse Windowsi ACL-ide kaudu.
 
 Sõltuvused
 
@@ -574,423 +537,304 @@ npm install jsonwebtoken
 npm install --save-dev @types/jsonwebtoken
 ```
 
-Nüüd loome päise, koorma ja nende põhjal kodeeritud tokeni.
+Nüüd, kui see on paigas, loome päise ja sisu ning nende põhjal kodeeritud tõendi.
 
 ```typescript
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from "node:url";
+import { config } from "dotenv";
 
-const secretKey = 'your-secret-key'; // Kasuta tootmises keskkonnamuutujaid
+config();
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey || Buffer.byteLength(secretKey) < 32) {
+    throw new Error("Set JWT_SECRET to at least 32 random bytes for this local lesson");
+}
 
-// Määra sisu
-const payload = {
-  sub: '1234567890',
-  name: 'User usersson',
-  admin: true,
-  iat: Math.floor(Date.now() / 1000), // Väljastatud
-  exp: Math.floor(Date.now() / 1000) + 60 * 60 // Aegub 1 tunni pärast
-};
+export function createToken() {
+    // Define the payload
+    const payload = {
+        sub: '1234567890',
+        name: 'User usersson',
+        admin: true,
+        iat: Math.floor(Date.now() / 1000), // Issued at
+        exp: Math.floor(Date.now() / 1000) + 60 * 60, // Expires in 1 hour
+        scopes: ["Admin.Write", "User.Read"]
+    };
 
-// Määra päis (valikuline, jsonwebtoken seab vaikimisi)
-const header = {
-  alg: 'HS256',
-  typ: 'JWT'
-};
+    // Define the header (optional, jsonwebtoken sets defaults)
+    const header = {
+        alg: 'HS256',
+        typ: 'JWT'
+    };
 
-// Loo token
-const token = jwt.sign(payload, secretKey, {
-  algorithm: 'HS256',
-  header: header
-});
+    // Create the token
+    const token = jwt.sign(payload, secretKey, {
+        algorithm: 'HS256',
+        header: header,
+        issuer: "local-mcp-lesson",
+        audience: "http://127.0.0.1:8000/mcp"
+    });
 
-console.log('JWT:', token);
-```
+    const fd = fs.openSync(path.join(process.cwd(), '.env.token'), 'w', 0o600);
+    try {
+        if (process.platform !== "win32") fs.fchmodSync(fd, 0o600);
+        fs.writeFileSync(fd, `token=${token}\n`);
+    } finally {
+        fs.closeSync(fd);
+    }
+    console.log('Token stored in .env.token; keep this file private.');
+}
 
-See token on:
+export function verifyToken(token: string): { name: string; scopes: string[] } | null {
+    try {
+        const decoded = jwt.verify(token, secretKey, {
+            algorithms: ["HS256"],
+            issuer: "local-mcp-lesson",
+            audience: "http://127.0.0.1:8000/mcp",
+        });
+        if (typeof decoded === "string" || typeof decoded.name !== "string"
+            || !Array.isArray(decoded.scopes) || !decoded.scopes.every(scope => typeof scope === "string")) {
+            console.error("Token has invalid name or scopes");
+            return null;
+        }
+        return { name: decoded.name, scopes: decoded.scopes };
+    } catch (err) {
+        console.error('Token verification failed:', err);
+        return null;
+    }
+}
 
-Allkirjastatud HS256-ga
-Kehtib 1 tund
-Sisaldab väiteid nagu sub, name, admin, iat ja exp.
-
-### -2- Valideeri token
-
-Peame ka tokeni valideerima, mida tuleb teha serveris, et veenduda, et klient saadab meile kehtiva tokeni. Peaksime kontrollima nii selle struktuuri kui kehtivust. Soovitatav on lisada ka muud kontrollid, nt kas kasutaja on sinu süsteemis jne.
-
-Tokeni valideerimiseks peame selle dekodeerima, et lugeda ja siis kontrollida kehtivust:
-
-**Python**
-
-```python
-
-# Dekodeeri ja kontrolli JWT-d
-try:
-    decoded = jwt.decode(token, secret_key, algorithms=["HS256"])
-    print("✅ Token is valid.")
-    print("Decoded claims:")
-    for key, value in decoded.items():
-        print(f"  {key}: {value}")
-except ExpiredSignatureError:
-    print("❌ Token has expired.")
-except InvalidTokenError as e:
-    print(f"❌ Invalid token: {e}")
-
-```
-
-
-Selles koodis kutsume `jwt.decode` kasutades sisendina tokenit, salajast võtit ja valitud algoritmi. Pange tähele, et kasutame try-catch konstruktsiooni, kuna ebaõnnestunud valideerimine toob kaasa vea tekkimise.
-
-**TypeScript**
-
-Siin peame kutsuma `jwt.verify`, et saada tokeni dekrüpteeritud versioon, mida saame edasi analüüsida. Kui see väljakutse ebaõnnestub, tähendab see, et tokeni struktuur on vale või see pole enam kehtiv.
-
-```typescript
-
-try {
-  const decoded = jwt.verify(token, secretKey);
-  console.log('Decoded Payload:', decoded);
-} catch (err) {
-  console.error('Token verification failed:', err);
+// if run as script, create a token
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+    createToken();
 }
 ```
 
-MÄRKUS: nagu varem mainitud, peaksime tegema täiendavaid kontrolle, et veenduda, et see token viitab meie süsteemis olevale kasutajale ning et kasutajal on õigused, mida ta väidab omavat.
+See tõend on:
 
-Järgmisena vaatleme rollipõhist juurdepääsukontrolli, tuntud ka kui RBAC.
+allkirjastatud HS256 abil
+kehtib 1 tunni
+sisaldab väiteid nagu sub, name, admin, iat ja exp.
 
-## Rollipõhise juurdepääsukontrolli lisamine
+### -2- Tõendi valideerimine
 
-Mõte on selles, et me tahame väljendada, et erinevatel rollidel on erinevad õigused. Näiteks eeldame, et administraator saab kõike teha, tavaline kasutaja saab lugeda/kirjutada ja külaline saab ainult lugeda. Seega mõned võimalikud õigustasemed on:
+Peame tõendit ka valideerima. Seda tuleks teha serveris, et veenduda, kas kliendi saadetud tõend on tõepoolest kehtiv. Kontrollida tuleb paljusid asju, alates struktuuri valideerimisest kuni kehtivuse kontrollimiseni. Soovitatav on lisada ka kontrolle, mis kontrollivad, kas kasutaja on sinu süsteemis olemas ja muud sellist.
 
-- Admin.Write
-- User.Read
-- Guest.Read
-
-Vaatame, kuidas saame sellise kontrolli rakendada vahevara (middleware) abil. Vahevara saab lisada nii teekonna (route) kaupa kui ka kõikidele teekondadele.
+Tõendi valideerimiseks peame selle dekodeerima, et saaksime seda lugeda ja seejärel hakata kontrollima selle kehtivust:
 
 **Python**
 
 ```python
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
-import jwt
-
-# ÄRA hoia saladust koodis nagu see, see on ainult demonstratsioonieesmärkidel. Loe seda turvalisest kohast.
-SECRET_KEY = "your-secret-key" # pane see keskkonnamuutujasse
-REQUIRED_PERMISSION = "User.Read"
-
-class JWTPermissionMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request, call_next):
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return JSONResponse({"error": "Missing or invalid Authorization header"}, status_code=401)
-
-        token = auth_header.split(" ")[1]
-        try:
-            decoded = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        except jwt.ExpiredSignatureError:
-            return JSONResponse({"error": "Token expired"}, status_code=401)
-        except jwt.InvalidTokenError:
-            return JSONResponse({"error": "Invalid token"}, status_code=401)
-
-        permissions = decoded.get("permissions", [])
-        if REQUIRED_PERMISSION not in permissions:
-            return JSONResponse({"error": "Permission denied"}, status_code=403)
-
-        request.state.user = decoded
-        return await call_next(request)
-
-
+# After defining demonstrate() from the JWT lab:
+claims = demonstrate()
+print(claims)
 ```
 
-On mõned erinevad viisid, kuidas vahevara lisada järgmiselt:
+Funktsioon `demonstrate` kontrollib allkirja avaliku võtmega ja
+kontrollib seadistatud väiteid. Valideerimise ebaõnnestumisel visatakse erind.
+
+**TypeScript**
+
+Siin tuleb kutsuda funktsiooni `jwt.verify` et saada tõendi dekodeeritud versioon, mida saame edasi analüüsida. Kui see kutse ebaõnnestub, tähendab see, et tõendi struktuur on vale või see ei kehti enam. 
+
+```typescript
+const claims = verifyToken(token);
+if (!claims) throw new Error("Invalid or expired token");
+```
+
+MÄRKUS: nagu varem mainitud, peaksime tegema lisakontrolle, et veenduda, kas tõend viitab meie süsteemis olevale kasutajale ja kas kasutajal on õigused, mida tõend väidab tal olevat.
+
+Järgmisena vaatame rollipõhist juurdepääsukontrolli ehk RBAC-i.
+
+## Rollipõhise juurdepääsukontrolli lisamine
+
+Mõte on selles, et eri rollidel on erinevad õigused. Näiteks eeldame, et administraator saab teha kõike, tavakasutaja saab lugeda ja/kirjutada ning külaline saab ainult lugeda. Seega on mõned võimalikud õigustasemed järgmised:
+
+- Admin.Write 
+- User.Read
+- Guest.Read
+
+Rollid ja OAuthi ulatused pole samad: identiteedisüsteem võib rollid ulatustega siduda,
+kuid järgmised näited kontrollivad ulatusi ega rakenda sellist
+seostamist. Kogu lõpp-punkti hõlmav kontroll kehtib kõigile päringutele; täpsem
+autoriseerimine tuleb jõustada ka üksikute toimingute puhul.
+
+**Python**
+
+Varasem [verifikaatori seadistus](#-2--implement-a-middleware-for-the-server)
+kasutab `required_scopes=["Admin.Write"]` kogu lõpp-punkti jaoks. Muuda seda
+seadistust, et nõuda teistsugust ulatust. See ei kontrolli õigusi tööriistapõhiselt.
+
+Käivita server kohalikult, kontrollides Host- ja Origin-päiseid:
 
 ```python
+from mcp.server.transport_security import TransportSecuritySettings
 
-# Variant 1: lisa vahevara Starlette rakenduse loomisel
-middleware = [
-    Middleware(JWTPermissionMiddleware)
-]
-
-app = Starlette(routes=routes, middleware=middleware)
-
-# Variant 2: lisa vahevara pärast Starlette rakenduse loomist
-starlette_app.add_middleware(JWTPermissionMiddleware)
-
-# Variant 3: lisa vahevara iga marsruudi jaoks
-routes = [
-    Route(
-        "/mcp",
-        endpoint=..., # töötleja
-        middleware=[Middleware(JWTPermissionMiddleware)]
-    )
-]
+security = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*"],
+)
+server.run(
+    transport="streamable-http", host="127.0.0.1", port=8000,
+    stateless_http=True, transport_security=security,
+)
 ```
 
 **TypeScript**
 
-Võime kasutada `app.use` ja vahevara, mis jookseb kõigi päringute jaoks.
+See Node'i HTTP-käsitleja kontrollib tõendit enne iga päringu edastamist.
 
 ```typescript
-app.use((req, res, next) => {
-    console.log('Request received:', req.method, req.url, req.headers);
-    console.log('Headers:', req.headers["authorization"]);
+import { createServer } from "node:http";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { localhostHostValidation, toNodeHandler } from "@modelcontextprotocol/node";
+import { config } from "dotenv";
+import { z } from "zod";
+import { verifyToken } from "./util.js";
 
-    // 1. Kontrolli, kas autoriseerimise päis on saadetud
+config();
+const port = Number(process.env.PORT ?? 8000);
+const allowedOrigins = new Set([`http://127.0.0.1:${port}`, `http://localhost:${port}`]);
+const validHost = localhostHostValidation();
+const handler = toNodeHandler(createMcpHandler(() => {
+  const server = new McpServer({ name: "authorized-files", version: "1.0.0" });
+  server.registerTool("process-files", {
+    description: "Process the explicitly supplied filenames for this request",
+    inputSchema: z.object({ files: z.array(z.enum(["sales1.csv", "sales2.csv", "sales3.csv"])) }),
+  }, async ({ files }) => ({
+    content: [{ type: "text", text: `Files processed: ${new Set(files).size}` }],
+  }));
+  return server;
+}, { legacy: "reject" }), { onerror: console.error });
 
-    if(!req.headers["authorization"]) {
-        res.status(401).send('Unauthorized');
-        return;
-    }
-    
-    let token = req.headers["authorization"];
-
-    // 2. Kontrolli, kas token on kehtiv
-    if(!isValid(token)) {
-        res.status(403).send('Forbidden');
-        return;
-    }  
-
-    // 3. Kontrolli, kas tokeni kasutaja eksisteerib meie süsteemis
-    if(!isExistingUser(token)) {
-        res.status(403).send('Forbidden');
-        console.log("User does not exist");
-        return;
-    }
-    console.log("User exists");
-
-    // 4. Kontrolli, kas tokenil on õiged load
-    if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-    }
-
-    console.log("User has required scopes");
-
-    console.log('Middleware executed');
-    next();
-});
-
+createServer(async (req, res) => {
+  if (!validHost(req, res)) return;
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    res.writeHead(403).end("Forbidden origin"); return;
+  }
+  const authorization = req.headers.authorization;
+  const claims = authorization?.startsWith("Bearer ") ? verifyToken(authorization.slice(7)) : null;
+  if (!claims) {
+    res.writeHead(401, { "WWW-Authenticate": 'Bearer realm="local-jwt-lesson"' }).end("Unauthorized"); return;
+  }
+  if (!["user1", "User usersson"].includes(claims.name) || !claims.scopes.includes("User.Read")) {
+    res.writeHead(403).end("Forbidden: unknown user or insufficient scopes"); return;
+  }
+  if (req.url !== "/mcp") { res.writeHead(404).end("Not found"); return; }
+  await handler(req, res);
+}).listen(port, "127.0.0.1", () => console.error(`MCP listening on http://127.0.0.1:${port}/mcp`));
 ```
 
-On mitmeid asju, mida meie vahevara saab ja PEAB tegema, nimelt:
+Käitleja kasutab `verifyToken`, seejärel kontrollib väikest kõvakodeeritud õppekasutajate
+loendit ja `User.Read` ulatust. Pärisrakendus vajab usaldusväärseid identiteediandmeid
+ning iga toimingu jaoks sobivaid autoriseerimisreegleid.
 
-1. Kontrollima, kas autoriseerimise päis on olemas
-2. Kontrollima, kas token on kehtiv, kutsume `isValid` meetodit, mille me kirjutasime, et kontrollida JWT tokeni terviklikkust ja kehtivust.
-3. Kontrollima, kas kasutaja eksisteerib meie süsteemis, seda peaksime kontrollima.
-
-   ```typescript
-    // kasutajad andmebaasis
-   const users = [
-     "user1",
-     "User usersson",
-   ]
-
-   function isExistingUser(token) {
-     let decodedToken = verifyToken(token);
-
-     // TEGEMISSE, kontrolli, kas kasutaja eksisteerib andmebaasis
-     return users.includes(decodedToken?.name || "");
-   }
-   ```
-
-   Ülal oleme loonud väga lihtsa `users` nimekirja, mis peaks loomulikult olema andmebaasis.
-
-4. Lisaks peaksime kontrollima, et tokenil on õiged õigused.
-
-   ```typescript
-   if(!hasScopes(token, ["User.Read"])){
-        res.status(403).send('Forbidden - insufficient scopes');
-   }
-   ```
-
-   Ülaltoodud koodis vahevarast kontrollime, et token sisaldab User.Read õigust, kui mitte, saadame 403 vea. Allpool on `hasScopes` abimeetod.
-
-   ```typescript
-   function hasScopes(scope: string, requiredScopes: string[]) {
-     let decodedToken = verifyToken(scope);
-    return requiredScopes.every(scope => decodedToken?.scopes.includes(scope));
-  }
-   ```
-
-Have a think which additional checks you should be doing, but these are the absolute minimum of checks you should be doing.
-
-Using Express as a web framework is a common choice. There are helpers library when you use JWT so you can write less code.
-
-- `express-jwt`, helper library that provides a middleware that helps decode your token.
-- `express-jwt-permissions`, this provides a middleware `guard` that helps check if a certain permission is on the token.
-
-Here's what these libraries can look like when used:
+Klient saadab oma genereeritud JWT kohaliku käitleja juurde:
 
 ```typescript
-const express = require('express');
-const jwt = require('express-jwt');
-const guard = require('express-jwt-permissions')();
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { readGeneratedToken } from "./token-file.js";
 
-const app = express();
-const secretKey = 'your-secret-key'; // put this in env variable
-
-// Decode JWT and attach to req.user
-app.use(jwt({ secret: secretKey, algorithms: ['HS256'] }));
-
-// Check for User.Read permission
-app.use(guard.check('User.Read'));
-
-// multiple permissions
-// app.use(guard.check(['User.Read', 'Admin.Access']));
-
-app.get('/protected', (req, res) => {
-  res.json({ message: `Welcome ${req.user.name}` });
+const token = readGeneratedToken();
+const client = new Client({ name: "example-client", version: "1.0.0" }, {
+  versionNegotiation: { mode: { pin: "2026-07-28" } },
 });
-
-// Error handler
-app.use((err, req, res, next) => {
-  if (err.code === 'permission_denied') {
-    return res.status(403).send('Forbidden');
-  }
-  next(err);
-});
-
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8000/mcp"), {
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  }));
+  console.log("Available tools:", await client.listTools());
+  console.log("Result:", await client.callTool({
+    name: "process-files", arguments: { files: ["sales1.csv", "sales2.csv", "sales3.csv"] },
+  }));
+} finally {
+  await client.close();
+}
 ```
 
-Nüüd, kui olete näinud, kuidas vahevara saab kasutada nii autentimiseks kui ka autoriseerimiseks, siis kuidas on lood MCP-ga? Kas see muudab, kuidas auth toimub? Vaatame järgmises jaotises.
+Järgmisena kontrolli konkreetse MCP-tööriista autoriseerimist.
 
-### -3- Lisa RBAC MCP-le
+### -3- Lisa MCP-le RBAC
 
-Olete seni näinud, kuidas saab RBAC-i lisada vahevara kaudu, kuid MCP puhul pole lihtsat võimalust lisada RBAC-i iga MCP funktsiooni jaoks eraldi, mida me siis teeme? Peame lihtsalt lisama sellise koodi, mis kontrollib, kas klientil on õigus kutsuda konkreetset tööriista:
+Autoriseerimine võib tööriista, ressursi või viiba järgi samuti erineda. See
+näide kontrollib loa ulatust, mitte otseselt rolli. Rollipõhine süsteem vajaks
+ka usaldusväärset rollide ja õiguste vastendust. Pythoni SDK teeb
+kontrollitud pääsutõendi tööriistakäitlejas kättesaadavaks:
 
-Teil on mitu erinevat valikut, kuidas teostada RBAC iga funktsiooni kohta, siin on mõned:
+```python
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.mcpserver.exceptions import ToolError
 
-- Lisa kontroll iga tööriista, ressursi, prompti jaoks, kus on vaja kontrollida õigustaset.
+def require_scope(required: str) -> None:
+    token = get_access_token()
+    if token is None or required not in token.scopes:
+        raise ToolError("Insufficient permission")
 
-   **python**
+@server.tool()
+def admin_status() -> str:
+    require_scope("Admin.Write")
+    return "The authenticated caller has Admin.Write."
+```
 
-   ```python
-   @tool()
-   def delete_product(id: int):
-      try:
-          check_permissions(role="Admin.Write", request)
-      catch:
-        pass # klient ebaõnnestus autoriseerimisel, tõsta autoriseerimisviga
-   ```
+Ülaltoodud TypeScripti käitleja kontrollib `User.Read` kogu lõpp-punkti jaoks; see
+ei rakenda tööriistapõhist autoriseerimist. Enne mis tahes privilegeeritud toimingu
+tegemist lisa päringupõhine kontroll, selle asemel et loota ainult
+sellele lõpp-punkti kontrollile.
 
-   **typescript**
+### Kokkuvõte
 
-   ```typescript
-   server.registerTool(
-    "delete-product",
-    {
-      title: Delete a product",
-      description: "Deletes a product",
-      inputSchema: { id: z.number() }
-    },
-    async ({ id }) => {
-      
-      try {
-        checkPermissions("Admin.Write", request);
-        // teha, saata id productService'ile ja kaugreale
-      } catch(Exception e) {
-        console.log("Authorization error, you're not allowed");  
-      }
+Proovi allolevates ülesannetes autentimise ja ulatuse kontrolle rakendada.
 
-      return {
-        content: [{ type: "text", text: `Deletected product with id ${id}` }]
-      };
-    }
-   );
-   ```
+## Ülesanne 1: loo MCP-server ja klient, mis kasutavad bearer-tõendit
 
-
-- Kasuta arenenud serveri lähenemist ja päringute käitlejaid, et minimeerida kohtade arvu, kus tuleb kontroll läbi viia.
-
-   **Python**
-
-   ```python
-   
-   tool_permission = {
-      "create_product": ["User.Write", "Admin.Write"],
-      "delete_product": ["Admin.Write"]
-   }
-
-   def has_permission(user_permissions, required_permissions) -> bool:
-      # user_permissions: nimekiri kasutaja õigustest
-      # required_permissions: nimekiri tööriista jaoks vajaminevatest õigustest
-      return any(perm in user_permissions for perm in required_permissions)
-
-   @server.call_tool()
-   async def handle_call_tool(
-     name: str, arguments: dict[str, str] | None
-   ) -> list[types.TextContent]:
-    # Oletame, et request.user.permissions on nimekiri kasutaja õigustest
-     user_permissions = request.user.permissions
-     required_permissions = tool_permission.get(name, [])
-     if not has_permission(user_permissions, required_permissions):
-        # Viska viga "Teil puudub luba tööriista {name} kutsumiseks"
-        raise Exception(f"You don't have permission to call tool {name}")
-     # Jätka ja kutsu tööriista
-     # ...
-   ```   
-   
-
-   **TypeScript**
-
-   ```typescript
-   function hasPermission(userPermissions: string[], requiredPermissions: string[]): boolean {
-       if (!Array.isArray(userPermissions) || !Array.isArray(requiredPermissions)) return false;
-       // Tagasta true, kui kasutajal on vähemalt üks nõutav õigused
-       
-       return requiredPermissions.some(perm => userPermissions.includes(perm));
-   }
-  
-   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { params: { name } } = request;
-  
-      let permissions = request.user.permissions;
-  
-      if (!hasPermission(permissions, toolPermissions[name])) {
-         return new Error(`You don't have permission to call ${name}`);
-      }
-  
-      // jätka...
-   });
-   ```
-
-   Pane tähele, et sul tuleb tagada, et su vahevara omistab dekrüpteeritud tokeni päringu user atribuudile, et ülaltoodud kood oleks lihtsustatud.
-
-### Kokkuvõtteks
-
-Nüüd, kui oleme arutanud, kuidas üldiselt ja eriti MCP puhul lisada toetust RBAC-ile, on aeg proovida ise turvalisust rakendada, et veenduda, et mõisted on selged.
-
-## Ülesanne 1: Ehita MCP server ja MCP klient kasutades lihtsat autentimist
-
-Siin kasutad seda, mida oled õppinud, kuidas edastada mandaate päiste kaudu.
+Siin rakendad õpitut päistes mandaatide saatmise kohta.
 
 ## Lahendus 1
 
-[Lahendus 1](./code/basic/README.md)
+[Lahendus 1](./code/README.md)
 
-## Ülesanne 2: Täienda ülesande 1 lahendust kasutamaks JWT-d
+## Ülesanne 2: täienda 1. ülesande lahendust nii, et see kasutaks JWT-d
 
-Võta esimene lahendus, kuid seekord parendame seda.
+Võta esimene lahendus, kuid täiustame seda seekord. 
 
-Kasutame Basic Auth asemel JWT-d.
+Asenda kohalik fikseeritud bearer-tõend JWT-harjutusega.
 
 ## Lahendus 2
 
-[Lahendus 2](./solution/jwt-solution/README.md)
+[Lahendus 2](./solution/README.md)
 
 ## Väljakutse
 
-Lisa RBAC iga tööriista jaoks, nagu on kirjeldatud jaotises "Lisa RBAC MCP-le".
+Lisa tööriistapõhised ulatuse kontrollid, nagu jaotises „Lisa MCP-le RBAC“. Rollipõhise
+juurdepääsukontrolli jaoks defineeri ja jõusta ka usaldusväärne rollide ja õiguste vastendus.
 
 ## Kokkuvõte
 
-Loodetavasti oled selles peatükis palju õppinud: alustades turvata midagi, põhikaitsega, JWT-st ja kuidas see MCP-le lisada.
+Selles õppetunnis tutvustatakse autentimist, autoriseerimist, JSON Web Tokeneid ((JWT-sid)),
+ja rollipõhist juurdepääsukontrolli ((RBAC)). Kohalikud näited on õppematerjalid,
+mitte tootmiskeskkonna identiteedi- ja autoriseerimiskontrollide asendajad.
 
-Oleme loonud tugeva aluse kohandatud JWT-dega, kuid kui me skaleerume, liigume standarditel põhineva identiteedimudeli poole. Sellise IdP nagu Entra või Keycloak kasutuselevõtt võimaldab meil tokenite väljastamise, valideerimise ja elutsükli halduse usaldusväärsele platvormile üle anda — vabastades meid keskendumast rakenduse loogikale ja kasutajakogemusele.
+Oleme loonud tugeva aluse kohandatud JWT-dega, kuid süsteemi skaleerides liigume standardipõhise identiteedimudeli poole. IdP, näiteks Entra või Keycloaki kasutuselevõtt võimaldab usaldusväärsel platvormil hallata meie eest tõendite väljastamist, valideerimist ja elutsüklit — nii saame keskenduda rakenduse loogikale ja kasutajakogemusele.
 
-Selle jaoks on meil põhjalikum [edasijõudnute peatükk Entra kohta](../../05-AdvancedTopics/mcp-security-entra/README.md)
+Selle kohta leiad [täpsema Entra peatüki](../../05-AdvancedTopics/mcp-security-entra/README.md)
+
+## Kontrolli oma teadmisi
+
+1. Mis vahe on autentimisel ja autoriseerimisel?
+2. Kas tõendi omamine tähendab, et helistaja võib käivitada kõiki tööriistu?
+
+Autentimine tuvastab, kes helistaja on. Autoriseerimine määrab, mida
+see helistaja võib teha. Kontrolli autoriseerimist iga tööriista puhul; tõend üksi ei
+anna juurdepääsu kõigile toimingutele.
 
 ## Mis järgmiseks
 
-- Järgmine: [MCP hostide seadistamine](../../../../03-GettingStarted/12-mcp-hosts/README.md)
+- Järgmisena: [OAuth MCP jaoks](../../05-AdvancedTopics/mcp-oauth2-demo/README.md),
+  seejärel [Microsoft Entra turvalisus](../../05-AdvancedTopics/mcp-security-entra/README.md).
+- Valikuline: [Muude MCP hostide seadistamine](../12-mcp-hosts/README.md).
 
 ---
 

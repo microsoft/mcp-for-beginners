@@ -1,8 +1,14 @@
+# Example wey dem do for MCP Apps
+
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Afta di [MCP Apps lesson](../README.md), run di local TypeScript example:
+
 - [TypeScript](./typescript/README.md)
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
 **Disclaimer**:
-Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even though we dey try make e correct, abeg sabi say automated translation fit get mistake or no too correct. The original document for dia own language na the correct one. If na important info, make person wey sabi do human translation do am. We no go responsible for any misunderstanding or wrong meaning we fit come from this translation.
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

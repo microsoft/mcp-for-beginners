@@ -1,172 +1,140 @@
-# MCP for Work: Real-Life Case Studies
+# MCP for Action: Real-World Case Studies
 
-[![MCP for Work: Real-Life Case Studies](../../../translated_images/pcm/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
+[![MCP for Action: Real-World Case Studies](../../../translated_images/pcm/10.3262cc80b4de5071.webp)](https://youtu.be/IxshWb2Az5w)
 
-_(Click di picture wey dey top to watch video for dis lesson)_
+_(Click di image wey dey up to watch video of dis lesson)_
 
-Di Model Context Protocol (MCP) dey change how AI apps dey connect wit data, tools, and services. Dis section show real-life case studies wey show how people fit use MCP for different business levels.
+Di Model Context Protocol (MCP) dey change how AI applications dey interact wit data, tools, and services. Dis section show real-world case studies wey demonstrate practical ways to use MCP for different enterprise situations.
 
 ## Overview
 
-Dis part show real examples of MCP use, talk about how companies dey use dis protocol to solve gbege for business. If you look these case studies, you go understand better how MCP fit do different work, grow, and help for real business matter dem.
+Dis section show clear examples of MCP implementations, and highlight how organizations dey use dis protocol to solve complex business challenges. As you examine dese case studies, you go understand MCP versatility, scalability, and practical benefits for real-world situations.
 
-## Wetin You Go Learn
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+External servers fit support different revision; check whether dem compatible
+before you connect. Di local documentation example support di target revision.
 
-If you check dis case studies, you go:
+## Your route through di cases
 
-- Understand how MCP fit take solve specific business gbege
-- Learn different ways to join systems and how dem take arrange am
-- Know di beta method to use MCP for enterprise work
-- See di kind challenges and beta ways wey dem find for real life MCP work
-- Find chance to use di same ways for your own project dem
+After [module 8](../08-BestPractices/README.md), start wit di
+[documentation case](./docs-mcp/README.md): im offline exercise need Python
+but e no need cloud account. Then choose any case wey interest you. Di other cases
+na mainly design investigations; their optional live workflows need
+external services and fit cost money.
 
-## Case Studies Wey Dem Show Pass
+| Case | Wetin you go practice | Level and time |
+|---|---|---|
+| [Documentation retrieval](./docs-mcp/README.md) | Run local client and compare offline results wit live documentation. | Intermediate, 45–90 minutes |
+| [Travel agents](./travelagentsample.md) | Follow one request across application and MCP tools. | Intermediate, 20–40 minutes |
+| [Azure DevOps and YouTube](./UpdateADOItemsFromYT.md) | Design update wey get approval and revision check. | Intermediate, 20–40 minutes |
+| [API Management](./apimsample.md) | Expose REST operation as tool and consider access controls. | Intermediate, 20–40 minutes |
+| [Social publishing](./publora-social-publishing.md) | Design safeguards for tool wey dey change external data. | Intermediate, 20–40 minutes |
+| [GitHub MCP directory](#7-github-mcp-registry--accelerating-agentic-integration) | Evaluate integration before you trust am. | Intermediate, 20–40 minutes |
+
+Estimates no include installation, downloads, account setup, and cloud
+provisioning. Di index na for navigation, no be extra timed lesson.
+Before you start, complete di core server and client exercises for
+[module 3](../03-GettingStarted/README.md) and review
+[security](../02-Security/README.md). MCP *host* na di application wey
+dey use MCP client to communicate wit server; *tool* na operation wey
+server dey expose. See [core concepts](../01-CoreConcepts/README.md) to refresh your memory.
+
+## Key Learning Objectives
+
+As you explore dese case studies, you go:
+
+- Understand how dem fit use MCP to solve specific business problems
+- Learn different integration patterns and architectural approaches
+- Recognize best practices for implementing MCP for enterprise environments
+- Understand challenges and solutions wey people encounter for real-world implementations
+- Identify chances to use similar patterns for your own projects
+
+## Featured Case Studies
 
 ### 1. [Azure AI Travel Agents – Reference Implementation](./travelagentsample.md)
 
-Dis case study look Microsoft complete reference solution wey show how to build travel planning app wey get plenty AI agents, use MCP, Azure OpenAI, and Azure AI Search. Di project show:
-
-- How multiple agents dey work together wit MCP
-- How enterprise data join using Azure AI Search
-- Strong and scalable design using Azure services
-- Easy to extend with MCP reusable parts
-- User-friendly talk experience powered by Azure OpenAI
-
-Di design and how dem take build am dey give beta understanding on how to make complex multi-agent system with MCP as control center.
+Follow travel request through application orchestrator and independently
+hosted MCP tools. Di orchestrator coordinate agents; MCP provide di
+client-server boundary for tools.
 
 ### 2. [Updating Azure DevOps Items from YouTube Data](./UpdateADOItemsFromYT.md)
 
-Dis case study show wetin MCP fit do for automatic workflow process. E show how MCP tools fit:
-
-- Take data from online platform like YouTube
-- Update work items for Azure DevOps system
-- Create automation wey fit run again and again
-- Join data from different system dem
-
-Dis example show say even simple MCP use fit bring strong work speed by automating normal work and making data hold well across system.
+Plan approved update to Azure DevOps work item using YouTube view
+count. Review di source, count, timestamp, and item revision before any write.
 
 ### 3. [Real-Time Documentation Retrieval with MCP](./docs-mcp/README.md)
 
-Dis case study guide you how to connect Python console client to MCP server for bring and log Microsoft documentation wey dey real-time and smart. You go learn how:
+Run Python client against local, curated documentation server. If you like,
+compare di result wit live Microsoft Learn search using clear legacy
+compatibility.
 
-- Connect MCP server with Python client and official MCP SDK
-- Use streaming HTTP clients to collect data fast, real-time
-- Call documentation tools for server and log answers directly to console
-- Join the recent Microsoft documentation into your work without comot for terminal
+### 4. [Interactive study plan generator with MCP](./docs-mcp/README.md)
 
-The chapter get hands-on project, small working code, and link to more resources for better learning. Check di full walkthrough and code so you understand how MCP fit change documentation access and developer work for console.
-
-### 4. [Interactive Study Plan Generator Web App with MCP](./docs-mcp/README.md)
-
-Dis case study show how to build interactive web app wey use Chainlit and MCP to create personalized study plan for any topic. Users fit choose subject (like "AI-900 certification") and study time (like 8 weeks) and app go give week-by-week guide for recommended content. Chainlit dey enable chat wey person fit talk, make di experience sweet and flexible.
-
-- Chat web app powered by Chainlit
-- User dey give topic and time
-- Week by week content suggestions using MCP
-- Real-time, flexible answers for chat
-
-Di project show how conversational AI and MCP fit work together to make beta, user-driven learning tools for modern web.
+For di same documentation case, enter topic and duration to build weekly
+sections from search results. Di output no be answer wey LLM generate or
+verified certification syllabus.
 
 ### 5. [In-Editor Docs with MCP Server in VS Code](./docs-mcp/README.md)
 
-Dis case study show how to bring Microsoft Learn Docs enter your VS Code environment using MCP server – no more waka go browser tab! You go see how to:
-
-- Quick search and read docs inside VS Code using MCP panel or command palette
-- Reference docs and put links direct to your README or course markdown files
-- Use GitHub Copilot and MCP together for clean AI-powered documentation and code workflow
-- Check and improve your documentation with real-time feedback and true Microsoft info
-- Join MCP with GitHub workflow to keep documentation validation steady
-
-Di implementation get:
-
-- Sample `.vscode/mcp.json` setup for easy configuration
-- Screenshot guides of in-editor experience
-- Tips for combining Copilot and MCP for beta work
-
-Dis one good for course authors, documentation writers, and developers wey want to focus for editor while working with docs, Copilot, and validation tools—everything run by MCP.
+Di same documentation case get optional VS Code walkthrough. Configure
+di remote server, request read-only search, and check di sources.
 
 ### 6. [APIM MCP Server Creation](./apimsample.md)
 
-Dis case study give step-by-step guide on how to create MCP server using Azure API Management (APIM). E cover:
-
-- Setup MCP server inside Azure API Management
-- Show API operations as MCP tools
-- Setup policies for rate limiting and security
-- Test MCP server using Visual Studio Code and GitHub Copilot
-
-Dis example show how to use Azure power to create strong MCP server wey fit work for many apps, improving how AI systems fit join enterprise APIs.
+Choose API operation to expose as tool and consider access controls.
+One optional walkthrough dey use Azure API Management (APIM), wey fit cost money.
 
 ### 7. [GitHub MCP Registry — Accelerating Agentic Integration](https://github.com/mcp)
 
-Dis case study talk about how GitHub's MCP Registry, wey dem launch for September 2025, dey solve big gbege for AI world: scattered discovery and deployment of Model Context Protocol (MCP) servers.
+Di GitHub MCP directory dey help you find server integrations.
 
 #### Overview
-Di **MCP Registry** solve di wahala of MCP servers scatter for many repository and registry places, wey before make joining slow and error full. Di servers allow AI agents to interact with systems outside like APIs, databases, and documentation.
+Servers dey connect applications to external tools and data. Directory fit help
+you find options; e no confirm say dem safe or compatible.
 
 #### Problem Statement
-Developers wey dey build agent workflows face many gbege:
-- **Hard to find** MCP servers for different platform
-- **Repeat setup questions** for different forum and docs
-- **Security risk** from untrusted and unverified sources
-- **No standard** for server quality and how dem connect
+Servers dey differ for publisher, permissions, quality, and protocol version wey dem support.
+You need review unfamiliar integration before you connect am.
 
 #### Solution Architecture
-GitHub MCP Registry centralize trustworthy MCP servers with en beta feature dem:
-- **One-click install** with VS Code for easy setup
-- **Sort by stars, activity and community validation** to show correct choice
-- **Direct join with GitHub Copilot and other MCP tools**
-- **Open contribution model** wey community and businesses fit add to
+Check di listing, publisher source, and setup instructions. Check
+di permissions wey e request and whether e compatible wit your client before you connect.
 
-#### Business Impact
-Di registry don bring clear beta changes:
-- **Faster developer onboarding** with tools like Microsoft Learn MCP Server wey dey stream official docs inside agents
-- **Better productivity** with special servers like `github-mcp-server`, allowing natural language GitHub work (PR creation, CI reruns, code scan)
-- **Stronger community trust** through curated list and open config standards
+#### Potential benefits
+Listings fit make configuration details easier to find. Dem na starting
+points for evaluation, no be endorsements.
 
 #### Strategic Value
-For people wey sabi agent management and workflow repeat, MCP Registry dey give:
-- **Modular agent deployment** wit standard parts
-- **Registry-backed testing pipelines** for consistent checks and validation
-- **Cross-tool join** for smooth integration across AI platforms
+Write down di version and permissions wey you review so another person fit
+repeat di evaluation.
 
-Dis case study show say MCP Registry na more than directory—na important platform for scalable, real-world model join and agent system deployment.
+#### Try am: Evaluate one listing
+
+Open di [GitHub MCP directory](https://github.com/mcp), choose one listing,
+and write down di publisher, source repository, permissions wey e request, and
+protocol version wey dem document. No install am for dis exercise. If any of
+those details no dey, mark dem as unknown and check di publisher
+documentation before you connect. Directory listing na tool for discovery, no be
+proof say server safe or say e support particular protocol revision.
 
 ### 8. [Publishing to Social Networks from an Agent](./publora-social-publishing.md)
 
-Dis case study explain **write-capable remote MCP server** – server wey get tools wey fit do irreversible action for user — use social publishing as example. Agent go draft post, human go approve am, then server go schedule am for different network.
+Dis case study explore one **write-capable remote MCP server** — one wey im tools
+fit take external actions — using social publishing as practical example. E
+look at draft, human approval, and scheduling without requiring real post.
 
-Di interesting part na design limit wey publishing impose, wey go apply to any server wey dey write instead of read:
-
-- **Open discovery, authenticated execution** — `tools/list` no need token so registries and clients fit look am, but every `tools/call` need token and else go return `401` with `WWW-Authenticate` header
-- **OAuth registration without out-of-band step** — dynamic client registration now, with Client ID Metadata Documents as di way di `2026-07-28` spec dey point
-- **Tool annotations** (`readOnlyHint`, `destructiveHint`, `idempotentHint`) wey clients dey use to decide wetin to confirm – na hints no be enforcement, and na wetin connector directories dey expect for review
-- **Un-inventable identifiers**, so fake value go loud fail no go act like correct one
-- **Idempotency keys on post tools**, so retry no go cause double post
-- **No-op target for tool schema** wey test full write path but no publish anything, good for reviewers and CI
-
-Di chapter close with short checklist you fit use for server wey you dey build.
+Consider authorization, human approval, safe retries, and isolated testing.
+Tool annotations na hints, dem no enforce permission.
 
 ## Conclusion
 
-These eight full case studies show how flexible and practical Model Context Protocol be across real-life work. From complex multi-agent travel planning and enterprise API management to easy documentation workflow and strong GitHub MCP Registry, dem show how MCP provide standard, scalable way to connect AI systems with tools, data, and services to deliver beta value.
+Dese cases show different ways to use MCP: reading documentation, connecting
+existing APIs, and coordinating work wey fit change external data. Use di
+patterns as starting points, no be proof say dem ready for production.
+Verify di protocol revision, SDK, provider behavior, and authorization wey you select
+for di environment wey you plan to run each integration.
 
-Di case studies cover many part of MCP use:
-- **Enterprise Integration**: Azure API Management and Azure DevOps automation
-- **Multi-Agent Orchestration**: Travel planning with coordinated AI agents
-- **Developer Productivity**: VS Code integration and real-time documentation access
-- **Ecosystem Development**: GitHub's MCP Registry as basic platform
-- **Educational Applications**: Interactive study plan generators and conversational interfaces
-
-By learning from these, you go get beta understand of:
-- **Architectural patterns** for different scales and use cases
-- **Implementation strategies** wey balance function and maintenance
-- **Security and scalability** for production
-- **Best practices** for MCP server build and client join
-- **Ecosystem idea** for building joined AI solutions
-
-These examples show say MCP no be just theory but serious, production-ready protocol wey fit solve beta business gbege. Whether you dey build simple automation or complex multi-agent system, di patterns and ways wey dem show here go set better foundation for your own MCP project.
-
-## More Resources
+## Additional Resources
 
 - [Azure AI Travel Agents GitHub Repository](https://github.com/Azure-Samples/azure-ai-travel-agents)
 - [Azure DevOps MCP Tool](https://github.com/microsoft/azure-devops-mcp)
@@ -175,10 +143,19 @@ These examples show say MCP no be just theory but serious, production-ready prot
 - [GitHub MCP Registry — Accelerating Agentic Integration](https://github.com/mcp)
 - [MCP Community Examples](https://github.com/microsoft/mcp)
 
-## Wetin Follow Next
+## Check wetin you understand
 
-- Previous: [Module 8: Best Practices](../08-BestPractices/README.md)
-- Next: [Module 10: Streamlining AI Workflows: Building an MCP Server with AI Toolkit](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Choose one case and explain which application dey coordinate di work, which
+operation na MCP tool, and wetin permission di tool need. For example, for
+di documentation case, Python client dey call read-only search tool; di
+server no dey coordinate study plan.
+
+## Wetin dey next
+
+- Previous: [Module 8: Best practices](../08-BestPractices/README.md)
+- Start: [Documentation retrieval](./docs-mcp/README.md)
+- After di cases: [Module 5: Advanced topics](../05-AdvancedTopics/README.md)
+- Optional later lab: [Module 10: AI workflows](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
 
 ---
 

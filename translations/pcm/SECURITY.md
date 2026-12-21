@@ -1,44 +1,46 @@
+<!-- BEGIN MICROSOFT SECURITY.MD V0.0.9 BLOCK -->
+
 ## Security
 
-Microsoft dey take di security of dia software products and services serious, wey include all di source code repositories wey dem dey manage through dia GitHub organizations, wey include [Microsoft](https://github.com/Microsoft), [Azure](https://github.com/Azure), [DotNet](https://github.com/dotnet), [AspNet](https://github.com/aspnet) and [Xamarin](https://github.com/xamarin).
+Microsoft dey take security of im software products and services serious, and dis one include all source code repositories wey dem manage through im GitHub organizations.
 
-If you feel say you don see security wahala for any Microsoft-owned repository wey match [Microsoft's definition of a security vulnerability](https://aka.ms/security.md/definition), abeg report am to us as we go explain below.
+If you tink say you don find security vulnerability for any repository wey Microsoft own wey meet [wetin Microsoft define as security vulnerability](https://aka.ms/security.md/definition), abeg report am to us as dem describe below.
 
-## How to Report Security Wahala
+## How to Report Security Issues
 
-**Abeg no report security wahala through public GitHub issues.**
+**Abeg no report security vulnerabilities through public GitHub issues.**
 
-Instead, abeg report am to di Microsoft Security Response Center (MSRC) for [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
+Instead, abeg report dem to Microsoft Security Response Center (MSRC) for [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report).
 
-If you wan submit without logging in, send email go [secure@microsoft.com](mailto:secure@microsoft.com). If e possible, encrypt your message with our PGP key; abeg download am from di [Microsoft Security Response Center PGP Key page](https://aka.ms/security.md/msrc/pgp).
+You suppose receive reply within 24 hours. If you no receive am for any reason, abeg follow up with the messaging feature wey dey bottom of the Activity tab for your vulnerability report on [https://msrc.microsoft.com/report/vulnerability](https://msrc.microsoft.com/report/vulnerability/) or send email as the instructions for the bottom of [https://msrc.microsoft.com/create-report](https://aka.ms/security.md/msrc/create-report). You fit find more information for [microsoft.com/msrc](https://www.microsoft.com/msrc) or for MSRC [FAQ page about how to report an issue](https://www.microsoft.com/en-us/msrc/faqs-report-an-issue).
 
-You suppose get response within 24 hours. If for any reason you no get, abeg follow up with email to make sure say we receive your first message. You fit find more info for [microsoft.com/msrc](https://www.microsoft.com/msrc). 
+Abeg include the information wey dem ask for below (as much as you fit provide) so we fit understand the kind and extent of the possible issue better:
 
-Abeg include di info wey we list below (as much as you fit provide) to help us understand di nature and scope of di possible wahala:
-
-  * Di kind wahala (e.g. buffer overflow, SQL injection, cross-site scripting, etc.)
-  * Full paths of di source file(s) wey relate to di wahala
-  * Di location of di affected source code (tag/branch/commit or direct URL)
-  * Any special configuration wey you need to reproduce di wahala
-  * Step-by-step instructions to reproduce di wahala
+  * Kind of issue (for example, buffer overflow, SQL injection, cross-site scripting, and so on)
+  * Full path dem for source file(s) wey relate to how the issue show
+  * The place for the affected source code (tag/branch/commit or direct URL)
+  * Any special configuration wey dem need to reproduce the issue
+  * Step-by-step instructions to reproduce the issue
   * Proof-of-concept or exploit code (if e possible)
-  * Di impact of di wahala, including how attacker fit take exploit di wahala
+  * Wetin the issue fit cause, including how attacker fit exploit am
 
-Dis info go help us triage your report quick-quick.
+Dis information go help us check your report faster.
 
-If you dey report for bug bounty, di more complete your report be, di higher your bounty award fit be. Abeg visit our [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) page for more details about di programs wey dey active.
+If you dey report am for bug bounty, more complete reports fit help you get bigger bounty. Abeg visit our [Microsoft Bug Bounty Program](https://aka.ms/security.md/msrc/bounty) page to get more details about our active programs.
 
-## Preferred Languages
+## Languages We Prefer
 
-We go like make all communication dey for English.
+We prefer make all communication dey for English.
 
 ## Policy
 
-Microsoft dey follow di principle of [Coordinated Vulnerability Disclosure](https://aka.ms/security.md/cvd).
+Microsoft dey follow the principle of [Coordinated Vulnerability Disclosure](https://aka.ms/security.md/cvd).
+
+<!-- END MICROSOFT SECURITY.MD BLOCK -->
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transle-shon service [Co-op Translator](https://github.com/Azure/co-op-translator) do di transle-shon. Even as we dey try make am correct, abeg sabi say transle-shon wey machine do fit get mistake or no dey accurate well. Di original dokyument for im native language na di one wey you go take as di correct source. For important mata, e good make professional human transle-shon dey do am. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis transle-shon.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

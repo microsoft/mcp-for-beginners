@@ -1,228 +1,119 @@
-# Scalability and High-Performance MCP
+# Scale one MCP application wey no dey keep state
 
-For enterprise deployments, MCP implementations go need fit handle plenty requests wit small delay.
+Dis lesson dey focus on [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Examples wey you fit run dey use Python **3.13.17**, `mcp` **2.3.0**, and the module
+[dependencies wey dem pin down](../../../../05-AdvancedTopics/requirements.txt).
 
-## Introduction
+**Stage 5 · Advanced · Time wey e go take na 60–120 minutes**, no count setup, downloads,
+and cloud provisioning. Complete [Module 09](../../09-CaseStudy/README.md)
+and prepare the [local test environment](../README.md#run-and-validate).
+Scaling dey increase capacity by adding resources or more copies of the service (replicas).
+For example, p95 latency na the response time wey 95% of the
+requests wey dem measure finish within
+Time to live (TTL) na the time wey cached result fit dey reused.
+You fit repeat idempotent operation without e causing another effect.
+Events wey server send (SSE) carry server events through HTTP. JSON-RPC na the
+message format wey dem use for requests and responses.
 
-For dis lesson, we go look strategies wey fit help MCP servers scale well to handle big workloads. We go talk about horizontal and vertical scaling, how to manage resources well, and distributed architectures.
+## Wetin you go learn
 
-## Learning Objectives
+- Scale replicas without depending on MCP connection state.
+- Set limit for CPU, I/O, concurrency, and provider cost.
+- Use cache hints without crossing authorization boundaries.
+- Plan how to handle failures and measure throughput and tail latency.
 
-By di end of dis lesson, you go sabi:
+## Start with the real protocol
 
-- Use horizontal scaling wit load balancing and distributed caching.
-- Make MCP servers better for vertical scaling and resource management.
-- Design distributed MCP architectures wey go get high availability and fault tolerance.
-- Use advanced tools and techniques for performance monitoring and optimization.
-- Follow best practices to scale MCP servers for production environments.
+Use [http_server.py](../../../../05-AdvancedTopics/samples/http_server.py). E get one arithmetic
+tool, e use Streamable HTTP, and e
+bind only to loopback with Host and Origin checks.
 
-## Scalability Strategies
+From `05-AdvancedTopics`:
 
-Plenty strategies dey wey fit help MCP servers scale well:
-
-- **Horizontal Scaling**: Put many MCP server instances behind load balancer to share di incoming requests equally.
-- **Vertical Scaling**: Make one MCP server instance better to handle more requests by adding resources (CPU, memory) and adjusting configurations.
-- **Resource Optimization**: Use better algorithms, caching, and asynchronous processing to reduce resource use and make response time faster.
-- **Distributed Architecture**: Build system wey go get many MCP nodes wey go work together, share di load, and provide backup.
-
-## Horizontal Scaling
-
-Horizontal scaling na di process wey involve putting many MCP server instances and using load balancer to share di incoming requests. Dis method go help you handle more requests at di same time and e go provide fault tolerance.
-
-Make we see example of how to configure horizontal scaling for MCP.
-
-### [.NET](../../../../05-AdvancedTopics/mcp-scaling)
-
-```csharp
-// ASP.NET Core MCP load balancing configuration
-public class McpLoadBalancedStartup
-{
-    public void ConfigureServices(IServiceCollection services)
-    {
-        // Configure distributed cache for session state
-        services.AddStackExchangeRedisCache(options =>
-        {
-            options.Configuration = Configuration.GetConnectionString("RedisConnection");
-            options.InstanceName = "MCP_";
-        });
-        
-        // Configure MCP with distributed caching
-        services.AddMcpServer(options =>
-        {
-            options.ServerName = "Scalable MCP Server";
-            options.ServerVersion = "1.0.0";
-            options.EnableDistributedCaching = true;
-            options.CacheExpirationMinutes = 60;
-        });
-        
-        // Register tools
-        services.AddMcpTool<HighPerformanceTool>();
-    }
-}
+```powershell
+python samples\http_server.py
 ```
 
-For di code wey dey above:
+The server dey listen on `http://127.0.0.1:8000` and e go keep running until you
+press Ctrl+C. Process wey dey run no show by itself say e dey scale. If the
+port don already dey use, stop the other local service or choose free port inside
+one copy of the example before you try again.
 
-- We don configure distributed cache wit Redis to store session state and tool data.
-- We don enable distributed caching for MCP server configuration.
-- We don register high-performance tool wey fit work for many MCP instances.
+Na public-data **local fixture**, no be authenticated deployment.
+For workloads wey need protection, start with the
+[OAuth sample](../mcp-oauth2-demo/README.md) and
+[security requirements](../mcp-security/README.md) before you expose service.
 
----
+## Horizontal and vertical scaling
 
-## Vertical Scaling and Resource Optimization
+Each request wey dey current carry protocol version and client capabilities;
+no initialization handshake dey or `Mcp-Session-Id`. Replicas wey no dey keep state
+fit handle separate requests. Discovery no dey create sticky session, and catalog lists no dey change from one connection to another.
+Create session
 
-Vertical scaling na di process wey focus on making one MCP server instance better to handle more requests well. You fit do am by adjusting configurations, using better algorithms, and managing resources well. For example, you fit adjust thread pools, request timeouts, and memory limits to make performance better.
+Keep application state inside authorized shared service, and refer to am with
+handles wey server mint explicitly. The
+[context fixture](../../../../05-AdvancedTopics/samples/advanced_server.py) deliberately keep its
+handles wey no last long for one process: e dey show ownership and expiry,
+**no be** distributed store. If you move am behind load balancer without
+replacing that storage, other replicas no go get the handles.
 
-Make we see example of how to make MCP server better for vertical scaling and resource management.
+For vertical scaling, reuse provider connections, make I/O cancellation-aware,
+no block the event loop, and limit the work for each call. The search server
+dey reuse one HTTP client; `stream_observations` e only accept 1-10 records.
+Use worker pool wey get limit for CPU-heavy work instead of creating unlimited
+tasks.
 
-# [Java](../../../../05-AdvancedTopics/mcp-scaling)
+## Caching
 
-```java
-// Java MCP server with resource optimization
-public class OptimizedMcpServer {
-    public static McpServer createOptimizedServer() {
-        // Configure thread pool for optimal performance
-        int processors = Runtime.getRuntime().availableProcessors();
-        int optimalThreads = processors * 2; // Common heuristic for I/O-bound tasks
-        
-        ExecutorService executorService = new ThreadPoolExecutor(
-            processors,       // Core pool size
-            optimalThreads,   // Maximum pool size 
-            60L,              // Keep-alive time
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1000), // Request queue size
-            new ThreadPoolExecutor.CallerRunsPolicy() // Backpressure strategy
-        );
-        
-        // Configure and build MCP server with resource constraints
-        return new McpServer.Builder()
-            .setName("High-Performance MCP Server")
-            .setVersion("1.0.0")
-            .setPort(5000)
-            .setExecutor(executorService)
-            .setMaxRequestSize(1024 * 1024) // 1MB
-            .setMaxConcurrentRequests(100)
-            .setRequestTimeoutMs(5000) // 5 seconds
-            .build();
-    }
-}
+Discovery, lists, and resource reads include `ttlMs` and `cacheScope`.
+Follow zero TTL and the difference between public and private cache data.
+Cache keys for protected content must include the authorization context and
+relevant parameters; URI by itself no dey enough.
+
+Return tools in steady order and invalidate cached data on purpose.
+Never cache upstream timeout or authorization failure as empty
+successful result. Respect provider freshness and licensing rules.
+
+## Reliability and observability
+
+Set end-to-end deadlines and per-provider timeouts. Limit retries, add jitter
+where e make sense, and require application idempotency for side
+effects wey you retry. Response wey disconnect no prove say operation no run.
+SSE event IDs and `Last-Event-ID` redelivery no dey part of the current
+transport; send suitable request again with new JSON-RPC ID.
+
+Measure request rate, error rate, queue depth, resource use, and p50/p95/p99
+latency. No put tokens and private tool data inside telemetry. Separate
+admission failures, provider failures, and protocol errors.
+
+## Test am and gather evidence
+
+```powershell
+python -m pytest tests\test_advanced.py tests\test_search.py -q
 ```
 
-For di code wey dey above:
+These na functional checks, no be capacity benchmark. Plan load test
+with fixed workload, concurrency limit, target latency, and failure budget.
+Run am against two protected replicas and shared context store. The local
+checks no prove distributed load, autoscaling, or cloud failover; those things
+need deployment wey don provision and measurements.
 
-- We don configure thread pool wit di best number of threads based on di number of processors wey dey available.
-- We don set resource limits like maximum request size, maximum concurrent requests, and request timeout.
-- We don use backpressure strategy to handle overload situations well.
+## Check and recap
 
----
+Two replicas fit safely share the context handles for this fixture as e be? No.
+The handles dey inside one process. Deployment with many replicas need
+authorized shared store, checks for every use, and measured capacity instead of
+assuming say functional tests prove throughput target.
 
-## Distributed Architecture
+## Wetin come next
 
-Distributed architectures na system wey get many MCP nodes wey dey work together to handle requests, share resources, and provide backup. Dis method dey improve scalability and fault tolerance because di nodes go dey communicate and work together for di distributed system.
-
-Make we see example of how to build distributed MCP server architecture wit Redis for coordination.
-
-# [Python](../../../../05-AdvancedTopics/mcp-scaling)
-
-```python
-# Python MCP server in distributed architecture
-from mcp_server import AsyncMcpServer
-import asyncio
-import aioredis
-import uuid
-
-class DistributedMcpServer:
-    def __init__(self, node_id=None):
-        self.node_id = node_id or str(uuid.uuid4())
-        self.redis = None
-        self.server = None
-    
-    async def initialize(self):
-        # Connect to Redis for coordination
-        self.redis = await aioredis.create_redis_pool("redis://redis-master:6379")
-        
-        # Register this node with the cluster
-        await self.redis.sadd("mcp:nodes", self.node_id)
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "starting")
-        
-        # Create the MCP server
-        self.server = AsyncMcpServer(
-            name=f"MCP Node {self.node_id[:8]}",
-            version="1.0.0",
-            port=5000,
-            max_concurrent_requests=50
-        )
-        
-        # Register tools - each node might specialize in certain tools
-        self.register_tools()
-        
-        # Start heartbeat mechanism
-        asyncio.create_task(self._heartbeat())
-        
-        # Start server
-        await self.server.start()
-        
-        # Update node status
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "running")
-        print(f"MCP Node {self.node_id[:8]} running on port 5000")
-    
-    def register_tools(self):
-        # Register common tools across all nodes
-        self.server.register_tool(CommonTool1())
-        self.server.register_tool(CommonTool2())
-        
-        # Register specialized tools for this node (could be based on node_id or config)
-        if int(self.node_id[-1], 16) % 3 == 0:  # Simple way to distribute specialized tools
-            self.server.register_tool(SpecializedTool1())
-        elif int(self.node_id[-1], 16) % 3 == 1:
-            self.server.register_tool(SpecializedTool2())
-        else:
-            self.server.register_tool(SpecializedTool3())
-    
-    async def _heartbeat(self):
-        """Periodic heartbeat to indicate node health"""
-        while True:
-            try:
-                await self.redis.hset(
-                    f"mcp:node:{self.node_id}", 
-                    mapping={
-                        "lastHeartbeat": int(time.time()),
-                        "load": len(self.server.active_requests),
-                        "maxLoad": self.server.max_concurrent_requests
-                    }
-                )
-                await asyncio.sleep(5)  # Heartbeat every 5 seconds
-            except Exception as e:
-                print(f"Heartbeat error: {e}")
-                await asyncio.sleep(1)
-    
-    async def shutdown(self):
-        await self.redis.hset(f"mcp:node:{self.node_id}", "status", "stopping")
-        await self.server.stop()
-        await self.redis.srem("mcp:nodes", self.node_id)
-        await self.redis.delete(f"mcp:node:{self.node_id}")
-        self.redis.close()
-        await self.redis.wait_closed()
-```
-
-For di code wey dey above:
-
-- We don create distributed MCP server wey dey register itself wit Redis instance for coordination.
-- We don implement heartbeat mechanism to update di node status and load for Redis.
-- We don register tools wey fit specialize based on di node ID, so di load go dey share across di nodes.
-- We don provide shutdown method to clean resources and remove di node from di cluster.
-- We don use asynchronous programming to handle requests well and keep di system responsive.
-- We don use Redis for coordination and state management across di distributed nodes.
-
----
-
-## What's next
-
-- [5.8 Security](../mcp-security/README.md)
+**Previous:** [call a model directly](../mcp-sampling/README.md) ·
+**Next:** [security](../mcp-security/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even though we dey try make am accurate, abeg make you sabi say automated translations fit get mistake or no dey correct well. Di original dokyument for di native language na di main source wey you go trust. For important information, e better make professional human translation dey use. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

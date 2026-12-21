@@ -1,151 +1,224 @@
-## Testing an Debugging
+# Testing and debugging
 
-Before you start to test your MCP server, e important make you understand di tools wey dey available an di better way dem for debug. Good testing go make sure say your server dey do wetin e suppose do an go help you quick find an fix wahala dem. Di next part go show di best way dem wey you fit use check your MCP work well.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Intermediate. **Estimated planning time:** 45–90 minutes, no include setup.
+**Wetin you need know first:** [Inspector](../13-mcp-inspector/README.md) and security
+wey dem describe for [di learning path](../README.md#your-learning-path).
+
+**Journey:**
+[Previous: Entra](../../05-AdvancedTopics/mcp-security-entra/README.md) |
+[Next: Deployment](../09-deployment/README.md).
+
+Before you start testing your MCP server, e important make you understand di tools wey dey available and di best ways to debug. Good testing make sure say your server dey behave as expected and e help you quickly find and fix problems. Di next section explain di recommended ways to check say your MCP implementation dey work well.
 
 ## Overview
 
-Dis lesson go show how you go choose di correct testing way an di best testing tool.
+Dis lesson cover how to choose di right testing approach and di most effective testing tool.
 
-## Wetin You Go Learn
+Di [upstream gate wey dem pin](../../.github/conformance/README.md) now dey test
+both roles: 37 required server scenarios and 32 required Python SDK client
+scenarios, with negative controls and saved wire evidence. Server job wey pass
+with baseline still dey report di failures wey e already know about; e no be clean
+conformance pass. Di client gate no get failure baseline, and di documented
+legacy-mock exception no be July wire evidence.
 
-By di time you finish dis lesson, you go fit:
+## Learning Objectives
 
-- Talk about different ways for test.
+By di time wey you finish dis lesson, you go fit:
+
+- Explain different ways to test.
 - Use different tools to test your code well.
 
 
 ## Testing MCP Servers
 
-MCP get tools wey fit help you test an debug your servers:
+MCP get tools wey go help you test and debug your servers:
 
-- **MCP Inspector**: Na command line tool wey you fit run as CLI tool an as visual tool.
-- **Manual testing**: You fit use tool like curl to run web requests, but any tool wey fit run HTTP go work.
-- **Unit testing**: E possible to use your preferred testing framework to test features of both server an client.
+- **MCP Inspector**: Na command line tool wey you fit run as CLI tool and as visual tool.
+- **Manual testing**: You fit use tool like curl to send web requests, but any tool wey fit run HTTP go work.
+- **Unit testing**: You fit use any testing framework wey you prefer to test features for both server and client.
 
-### How To Use MCP Inspector
+### Using MCP Inspector
 
-We don yarn about how to use dis tool for past lessons but make we talk small about am for high level. E be tool wey dem build for Node.js an you fit use am by calling di `npx` command wey go download an install di tool for small time an e go wipe after e don finish your request.
+Dem build Inspector with Node.js. Di `npx` command fit download one package
+if e never dey available for your computer; npm fit keep di downloaded package for cache.
 
-Di [MCP Inspector](https://github.com/modelcontextprotocol/inspector) fit help you:
+Di [MCP Inspector](https://github.com/modelcontextprotocol/inspector) fit help you to:
 
-- **Discover Server Capabilities**: E go automaticly find resources, tools, an prompts wey dey available
-- **Test Tool Execution**: Try different parameters an see response for real-time
-- **View Server Metadata**: Check server info, schemas, an configurations
+- **Find out server capabilities**: Automatically find available resources, tools, and prompts
+- **Test tool execution**: Try different parameters and see responses as dem happen
+- **View server metadata**: Check server info, schemas, and configurations
 
-Normal way to run di tool be like dis:
+Build di [first TypeScript server](../01-first-server/solution/typescript/README.md)
+and run di following command from di server directory:
 
 ```bash
-npx @modelcontextprotocol/inspector node build/index.js
+npx @modelcontextprotocol/inspector@2.18.0 node build/index.js
 ```
 
-Di command wey dey above go start MCP an e visual interface an e go open local web interface for your browser. You fit expect to see dashboard wey show di MCP servers wey you don register, di tools wey dem get, resources an prompts. Di interface go let you test tool execution, check server metadata, an see response for real-time to help you validate an debug your MCP server work.
+Di command go start Inspector and di local server wey you select. Follow di
+link wey show up go di web interface, select di modern protocol era, then
+connect to inspect di server tools, resources, and prompts.
 
-Dis na how e fit look like: ![Inspector](../../../../translated_images/pcm/connect.141db0b2bd05f096.webp)
+Di image wey follow show Inspector 0.10.2 before e connect to local server;
+di interface fit don change by now.
 
-You fit run dis tool as CLI mode by adding `--cli` attribute. Example to run am for "CLI" mode wey go list all di tools wey dey server:
+![Earlier Inspector showing a disconnected Node stdio server.](../../../../translated_images/pcm/connect.141db0b2bd05f096.webp)
+
+You fit also run dis tool for CLI mode. For dat case, add `--cli` attribute. Na example of how to run di tool for "CLI" mode to list all di tools wey dey for di server:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node build/index.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
+
+If your npm registry no fit find Inspector 2.18.0, use di
+[instructions to build from source](../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+as another option wey only dey use CLI.
 
 ### Manual Testing
 
-Besides running di inspector tool to test server capabilities, another way na to run client wey fit use HTTP like curl for example.
+Apart from running di inspector tool to test server capabilities, another similar way na to run client wey fit use HTTP, like curl for example.
 
-With curl, you fit test MCP servers directly with HTTP requests:
+Modern HTTP requests no depend on each other. No initialization handshake or
+protocol session ID dey. Start di [basic TypeScript server wey need authentication](../11-simple-auth/code/basic/typescript/README.md)
+for `http://127.0.0.1:8000/mcp`, and set `MCP_TOKEN` to one secret wey you generate locally
+for both shells. Di Bash example wey follow dey use curl; for PowerShell,
+use `curl.exe` and di matching environment-variable syntax.
 
 ```bash
-# Example: Test server metadata
-curl http://localhost:3000/v1/metadata
-
-# Example: Run tool
-curl -X POST http://localhost:3000/v1/tools/execute \
+# Discovery, including the mandatory per-request metadata.
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "calculator", "parameters": {"expression": "2+2"}}'
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: server/discover" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/list" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
+
+curl --fail-with-body http://127.0.0.1:8000/mcp \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2026-07-28" \
+  -H "Mcp-Method: tools/call" \
+  -H "Mcp-Name: get-current-time" \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get-current-time","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1.0.0"}}}}'
 ```
 
-From di curl example wey dey above, you use POST request to run tool by sending tool name an parameters inside payload. Use di way wey go suit you well. CLI tools normally fast an fit run inside script wey go help for CI/CD environment.
+Successful wire results get `resultType: "complete"`. Discovery and lists
+get cache metadata too, like `ttlMs` and `cacheScope`. Inspector and SDK
+convenience methods fit remove or change dese fields: inspect raw responses
+when you dey check di wire contract. Revisions wey no dey supported return error
+`-32022`. If credentials dey miss, e return HTTP 401; if Hosts and Origins get rejected,
+e return 403. Di example no provide standalone GET stream.
+
+Use di [automated JS/TS protocol suite](../tests/javascript/README.md) to
+check dese contracts again and again without cloud credentials.
 
 ### Unit Testing
 
-Make unit tests for your tools an resources to make sure dem dey work well. Here na some example testing code.
+Create unit tests for your tools and resources to make sure say dem dey work as expected. Na some example testing code be dis.
+Install di [shared Python test requirements](../tests/python/README.md),
+save dis example as `test_example.py`, and run am for di same environment:
 
-```python
-import pytest
-
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.memory import (
-    create_connected_server_and_client_session as create_session,
-)
-
-# Mark di whole module for async tests
-pytestmark = pytest.mark.anyio
-
-
-async def test_list_tools_cursor_parameter():
-    """Test that the cursor parameter is accepted for list_tools.
-
-    Note: FastMCP doesn't currently implement pagination, so this test
-    only verifies that the cursor parameter is accepted by the client.
-    """
-
- server = FastMCP("test")
-
-    # Create some test tools
-    @server.tool(name="test_tool_1")
-    async def test_tool_1() -> str:
-        """First test tool"""
-        return "Result 1"
-
-    @server.tool(name="test_tool_2")
-    async def test_tool_2() -> str:
-        """Second test tool"""
-        return "Result 2"
-
-    async with create_session(server._mcp_server) as client_session:
-        # Test without cursor parameter (no add)
-        result1 = await client_session.list_tools()
-        assert len(result1.tools) == 2
-
-        # Test with cursor=None
-        result2 = await client_session.list_tools(cursor=None)
-        assert len(result2.tools) == 2
-
-        # Test wit cursor as string
-        result3 = await client_session.list_tools(cursor="some_cursor_value")
-        assert len(result3.tools) == 2
-
-        # Test wit empty string cursor
-        result4 = await client_session.list_tools(cursor="")
-        assert len(result4.tools) == 2
-    
+```sh
+python -m pytest -q test_example.py
 ```
 
-Di code wey pass like dis na wetin e dey do:
+If e pass, e go report one test.
 
-- E use pytest framework wey let you create tests as functions an use assert statements.
-- E create MCP Server with two different tools.
-- E use `assert` statement to check say certain conditions dey true.
+```python
+from mcp.types import DiscoverResult
+import pytest
+from mcp import Client
+from mcp.server import MCPServer
 
-Make you check di [full file here](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py)
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
 
-With di file wey dem talk about, you fit test your own server to make sure say capabilities dey created as e suppose be.
+@pytest.mark.anyio
+async def test_modern_tools():
+    server = MCPServer("test")
 
-All big SDKs get similar testing section so you fit adjust to your runtime.
+    @server.tool()
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    async with Client(server, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        assert "2026-07-28" in discovery.supported_versions
+        first = await client.list_tools()
+        second = await client.list_tools()
+        assert [tool.name for tool in first.tools] == ["add"]
+        assert first.model_dump() == second.model_dump()
+        result = await client.call_tool("add", {"a": 2, "b": 3})
+        assert not result.is_error
+        assert result.structured_content == {"result": 5}
+        assert (await client.call_tool("add", {"a": "invalid", "b": 3})).is_error
+```
+
+Di code wey come before dey do dis:
+
+- E use pytest framework wey let you create tests as functions and use assert statements.
+- E create MCP server wey get one `add` tool.
+- E use `assert` statement to check say certain conditions don meet.
+
+For more examples, see di [Python SDK list-method tests](https://github.com/modelcontextprotocol/python-sdk/blob/main/tests/client/test_list_methods_cursor.py).
+
+With di file above, you fit test your own server to make sure say e dey create capabilities as e suppose.
+
+All major SDKs get similar testing sections, so you fit adjust am for di runtime wey you choose.
+
+### Three tools, three questions
+
+One green result from one tool no answer di question of another tool:
+
+| Evidence | Di question wey e answer | Wetin e no prove |
+| --- | --- | --- |
+| One successful call with Inspector 2.18.0 | Dis client fit reach dis server and get result one time? | Wich protocol revision run, or how di server handle bad input |
+| One package restore | Di pinned SDK version install? | Say di code dey use di modern API or negotiate `2026-07-28` |
+| One passing upstream conformance scenario | Di server meet one named spec requirement? | Say your tools dey correct, or say scenarios wey you never run go pass |
+
+Dis repository dey run one upstream conformance gate wey dem pin for CI. Di
+[guide for di conformance gate](../../.github/conformance/README.md) name di exact
+package version, commit, and scenarios, and e include one server wey dem break on purpose
+wey must make di job fail. Use am as model for your own CI: pin di
+suite, record di scenarios wey run, and keep one negative fixture.
+
+## Check wetin you don understand
+
+Why test invalid tool argument? E check say invalid input go produce one
+error instead of making person think say na successful result.
+
+## Summary
+
+Use Inspector to explore interactively, raw HTTP to check wire details, and
+automated tests to run checks wey you fit repeat.
 
 ## Samples 
 
 - [Java Calculator](../samples/java/calculator/README.md)
-- [.Net Calculator](../../../../03-GettingStarted/samples/csharp)
+- [.NET Calculator](../samples/csharp/README.md)
 - [JavaScript Calculator](../samples/javascript/README.md)
 - [TypeScript Calculator](../samples/typescript/README.md)
-- [Python Calculator](../../../../03-GettingStarted/samples/python) 
+- [Python Calculator](../samples/python/README.md)
 
-## Additional Resources
+## Extra Resources
 
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
-## Wetin Dey Next
+## Wetin Next
 
 - Next: [Deployment](../09-deployment/README.md)
 

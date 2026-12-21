@@ -1,193 +1,88 @@
-# Run sample
+# Low-level tool handlers
 
-## Install dependencies
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+Run local server wey get typed tool registry and low-level request handlers.
+
+## Wetin you go learn
+
+List tools and check say dem get correct arguments before you call handler.
+
+## Wetin you need before you start
+
+Use Node.js 26.14.0 LTS and modular SDK 2.4.0. Dis example keep typed
+tool registry and install low-level string-method handlers for `tools/list`
+and `tools/call` via `McpServer.server`. Zod dey check arguments before
+callbacks run; SDK dey add the modern request and response envelope.
+Read di [advanced server lesson](../../README.md) first.
+
+## Install, build, and run
+
+From dis directory:
 
 ```sh
-npm install
-```
-
-## Build am
-
-```sh
+npm ci
 npm run build
-```
-
-## Run am
-
-```sh
 npm start
 ```
 
-You go see dis text:
+Di server dey write startup diagnostics go stderr and wait for JSON-RPC for
+stdin. If stdout no get anything, e no mean say e fail. Stop am wit **Ctrl+C**.
 
-```text
-Registering tools...
-Starting server...
-```
-
-Nice one, e mean say e don start correct.
-
-## Test di server
-
-Test wetin e fit do wit dis command:
+## Test
 
 ```sh
-npx @modelcontextprotocol/inspector node build/app.js
+npm test
 ```
 
-Dis one go start di web interface for di inspector tool.
+Di test dey build di sample, check arithmetic callbacks and JSON schemas,
+and call both tools through the official SDK client wey dem pin to `2026-07-28`.
 
-### Test am for CLI mode
+Wit Inspector 2.18.0:
 
 ```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/list
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/app.js \
+  --protocol-era modern --method tools/call --tool-name add --tool-arg a=1 b=2
 ```
 
-You go see dis output:
+Di list get `add` and `subtract`, and each one need numeric `a` and `b`.
+Di call dey return text result wey contain di callback answer `3`.
+Di tool result still get di arguments wey you supply; use values wey no sensitive
+when you dey try di example.
 
-```json
-{
-  "tools": [
-    {
-      "name": "add",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    },
-    {
-      "name": "subtract",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "a": {
-            "type": "number"
-          },
-          "b": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "a",
-          "b"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "rawSchema": {
-        "_def": {
-          "unknownKeys": "strip",
-          "catchall": {
-            "_def": {
-              "typeName": "ZodNever"
-            },
-            "~standard": {
-              "version": 1,
-              "vendor": "zod"
-            }
-          },
-          "typeName": "ZodObject"
-        },
-        "~standard": {
-          "version": 1,
-          "vendor": "zod"
-        },
-        "_cached": null
-      }
-    }
-  ]
-}
-```
+Use `--tool-name add2` to try tool wey no dey, or `--tool-arg a=1 c=2`
+to leave out required `b`. Inspector fit reject names wey no dey before dispatch;
+direct call go reach server `isError: true` result. If
+arguments no correct, e go return tool error wit di Zod diagnostic, no be successful
+arithmetic result.
 
-Run one tool:
+See di [shared protocol suite](../../../tests/javascript/README.md) for
+raw wire checks and di official-source Inspector fallback wen registry
+no get di pinned release.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg b=2
-```
+## Troubleshooting
 
-You go see response wey be like dis:
+If command no fit find built file or package, run `npm ci` and
+`npm run build` for dis directory before you try again.
 
-```text
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "Tool add called with arguments: {\"a\":1,\"b\":2}, result: {\"content\":[{\"type\":\"text\",\"text\":\"3\"}]}"
-    }
-  ]
-```
+## Check wetin you don understand
 
-Try test one tool wey no dey exist like "add2" wit dis command:
+Wetin go happen if caller no include required argument? Di validator go report
+tool error instead of returning arithmetic result.
 
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add2 --tool-arg a=1 --tool-arg b=2
-```
+## Summary
 
-You go see dis message wey show say your validation dey work:
+Di registry dey describe tools and check dia arguments before dispatch.
 
-```text
-{
-  "content": [],
-  "error": {
-    "code": "tool_not_found",
-    "message": "Tool add2 not found."
-  }
-```
+## Wetin to do next
 
-Also try send one parameter `c` wey suppose reject by di schema like dis:
-
-```sh
-npx @modelcontextprotocol/inspector --cli node ./build/app.js --method tools/call --tool-name add --tool-arg a=1 --tool-arg c=2
-```
-
-You go see "invalid arguments" error:
-
-```text
-{
-  "content": [],
-  "error": {
-    "code": "invalid_arguments",
-    "message": "Invalid arguments for tool add: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"b\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
-  }
-}
-```
+Go back to di [advanced server lesson](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis dokyument don use AI transle-shon service [Co-op Translator](https://github.com/Azure/co-op-translator) do di transle-shon. Even as we dey try make am accurate, abeg make you sabi say transle-shon wey machine do fit get mistake or no dey correct well. Di original dokyument for im native language na di one wey you go take as di main source. For important mata, e good make you use professional human transle-shon. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis transle-shon.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

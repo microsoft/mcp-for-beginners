@@ -1,637 +1,338 @@
-# நேரடி தரவு ஸ்ட்ரீமிங் க்கான மாதிரி சூழல் ஒப்பந்தம்
+# MCP மூலம் நிகழ்நேரத் தரவைச் செயலாக்குதல்
 
-## மேலோட்டம்
+> இந்தப் பாடம் இலக்காகக் கொள்வது [MCP விவரக்குறிப்பு 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-நேற்று தரப்பட்ட உலகில் நிறுவனங்கள் மற்றும் பயன்பாடுகள் உடனடி தகவல்களைக் கையளிப்பதற்கு அவசியமான நேரடி தரவு ஸ்ட்ரீமிங் மிகவும் முக்கியமானதாக மாறியுள்ளன. மாதிரி சூழல் ஒப்பந்தம் (MCP) இவை நேரடி ஸ்ட்ரீமிங் செயல்முறைகளை மேம்படுத்த, தரவு செயலாக்கத்தின் திறனைக் கூடியபடுத்த, சூழல் முழுமையை பராமரித்து, மொத்த அமைப்பின் செயல்திறனை மேம்படுத்த ஒரு முக்கிய முன்னெடுப்பை வழங்குகிறது.
+இயக்கக்கூடிய எடுத்துக்காட்டுகள் Python-ஐப் பயன்படுத்துகின்றன **3.13.17** மற்றும் `mcp` **2.3.0** இலிருந்து
+[requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-இந்த தொகுப்பு MCP எவ்வாறு AI மாதிரிகள், ஸ்ட்ரீமிங் தளங்கள் மற்றும் பயன்பாடுகளுக்கு இடையில் ஒரு தரமான சூழல் மேலாண்மையை வழங்குவதாக நேரடி தரவு ஸ்ட்ரீமிங் முறையை மாற்றுகிறது என்பதை ஆராய்கிறது.
+**நிலை 5 · மேம்பட்டது · மதிப்பிடப்பட்ட நேரம் 60–120 நிமிடங்கள்**, அமைப்பு, பதிவிறக்கங்கள்,
+மற்றும் கிளவுட் வழங்கலைத் தவிர்த்து. முடிக்கவும் [தொகுதி 09](../../09-CaseStudy/README.md)
+மற்றும் தயார் செய்யவும் [உள்ளூர் சோதனைச் சூழலை](../README.md#run-and-validate).
+புரோக்கர் என்பது பயன்பாடுகளுக்கு இடையே நிகழ்வுகளைப் பெற்று விநியோகிக்கும் ஒரு சேவையாகும்.
+Pulsar சந்தா, நுகர்வோர் செய்திகளை எவ்வாறு பகிர்ந்து கொண்டு உறுதிப்படுத்துகிறார்கள் என்பதை வரையறுக்கிறது.
+சர்வர் அனுப்பும் நிகழ்வுகள் (SSE) ஒரு சர்வர் HTTP வழியாக நிகழ்வுகளை அனுப்புவதற்கான வழியாகும்.
 
-## நேரடி தரவு ஸ்ட்ரீமிங்கின் அறிமுகம்
+## கற்றல் நோக்கங்கள்
 
-நேரடி தரவு ஸ்ட்ரீமிங் என்பது தரவு உருவானவுடன் அதனை தொடர்ச்சியாக மாற்றி, செயலாக்கி, பகுப்பாய்வு செய்யும் தொழில்நுட்பம் ஆகும். இது புதிய தகவல்களுக்கு உடனடியாக பதில் அளிக்கக் கூடியதாகும். பக்கேட் செயலாக்கத்துடன் மாறுபாடாக, இது நிலையான தரவுத்தொகுதிகளில் செயல்படுவதில்லை; அதற்கு பதிலாக இயக்கத்தில் உள்ள தரவுகளை செயலாக்கி நிமிடச் செயல் பிழையை குறைக்கின்றது.
+- புரோக்கர் தரவு ஸ்ட்ரீமிங்கையும் MCP பதில் ஸ்ட்ரீமிங்கையும் வேறுபடுத்துதல்.
+- கோரிக்கை சார்ந்த முன்னேற்றத்துடன் வரையறுக்கப்பட்ட நிகழ்வுத் தொகுதியைச் செயலாக்குதல்.
+- பின்னழுத்தம், ரத்துசெய்தல், வரிசைப்படுத்தல் மற்றும் மறுஇயக்கக் கொள்கைகளைப் பயன்படுத்துதல்.
+- பணி கைப்பிடி, சந்தா, கோரிக்கை முன்னேற்றம் ஆகியவற்றில் ஒன்றைத் தேர்ந்தெடுத்து,
+  ஒவ்வொன்றின் தோல்வியிலிருந்தும் மீளுதல்.
+- Kafka/Pulsar ஒருங்கிணைப்பை இயங்குதன்மை கொண்ட MCP முடிவுப்புள்ளிக்குப் பின்னால் வடிவமைத்தல்.
 
-### நேரடி தரவு ஸ்ட்ரீமிங்கின் முக்கியக் கருத்துக்கள்:
+## எடுத்துக்காட்டை இயக்குதல்
 
-- **தொடர்ச்சி தரவு ஓட்டம்**: தரவு நிகழ்வுகள் அல்லது பதிவுகளாக நீடித்தும், முடிவற்றதும் செயலாக்கப்படுகிறது.
-- **குறைந்த தாமத செயலாக்கம்**: தரவு உருவாக்கம் மற்றும் செயலாக்கத்திற்கு இடையேயான நேரத்தை குறைக்க அமைப்பு வடிவமைக்கப்பட்டுள்ளது.
-- **விரிவாக்கத்திறன்**: ஸ்ட்ரீமிங் கட்டமைப்புக்கள் மாற்றத்தார்ந்த தரவு அளவுகள் மற்றும் வேகத்தை கையாள வேண்டும்.
-- **பிழையற்ற சகிப்புத்தன்மை**: தவறுகளுக்கு எதிராக தகவலின் இடையூறு இல்லாத ஓட்டத்தை உறுதி செய்ய வேண்டும்.
-- **நிலையான செயலாக்கம்**: நிகழ்வுகளுக்கு இடையேயான சூழலை பராமரிப்பது முக்கியமான பகுப்பாய்வுக்காக அவசியம்.
+இதிலிருந்து தொடங்கவும் `stream_observations` இல்
+[advanced_server.py](../../../../05-AdvancedTopics/samples/advanced_server.py). இது 1-10
+செயற்கை அவதானிப்புகளைச் செயலாக்கி, ஒவ்வொன்றுக்குப் பிறகும் முன்னேற்றத்தைத் தெரிவித்து, இறுதியில்
+கட்டமைக்கப்பட்ட முடிவைத் தருகிறது. செயற்கை மதிப்புகள் வெளிப்படையான சோதனைத் தரவுகள்; அவை
+புரோக்கர் செயலிழக்கும்போது பயன்படுத்தப்படும் தயாரிப்பு மாற்று வழி அல்ல.
 
-### மாதிரி சூழல் ஒப்பந்தம் மற்றும் நேரடி ஸ்ட்ரீமிங்
+இதிலிருந்து `05-AdvancedTopics`:
 
-மாதிரி சூழல் ஒப்பந்தம் (MCP) நேரடி ஸ்ட்ரீமிங் சூழலில் பல முக்கிய சவால்களை கையாள்கிறது:
-
-1. **சூழல் தொடர்ச்சி**: கணினித் தொகுதிகள் இடையே சூழல் பராமரிப்பை MCP தரமாக்குகிறது, AI மாதிரிகள் மற்றும் செயலாக்க முனையில் சம்பந்தப்பட்ட வரலாற்று மற்றும் சூழல் தகவல்களுக்கு அணுகலை உறுதி செய்கிறது.
-
-2. **திறமையான நிலை மேலாண்மை**: சூழல் பரிமாற்றத்திற்கு கட்டமைக்கப்பட்ட முறைகளை வழங்குவதால் MCP ஸ்ட்ரீமிங் குழாய்களில் நிலை மேலாண்மையின் மேலதிகச் சுமையை குறைக்கிறது.
-
-3. **இணக்குநாட்டுநிலை**: MCP வித்தியாசமான ஸ்ட்ரீமிங் தொழில்நுட்பங்கள் மற்றும் AI மாதிரிகளுக்கு இடையே சூழல் பகிர்வு மொழியை உருவாக்குகிறது, இதனால் கட்டமைப்புகள் மேலும் நெகிழ்வானதும் விரிவாக்கக்கூடியதும் ஆகின்றன.
-
-4. **ஸ்ட்ரீமிங்-உறுதிப்படுத்தப்பட்ட சூழல்**: MCP அமலாக்கங்கள் நேரடி முடிவெடுப்புக்கான மிகவும் பொருத்தமான சூழல் உறுப்புகளை முன்னுரிமை அளிக்க முடியும்; இது செயல்திறன் மற்றும் துல்லியத்திற்கும் மேற்பார்வை செலுத்துகிறது.
-
-5. **தனுச்செயலி செயலாக்கம்**: MCP வழியாக சரியான சூழல் மேலாண்மையுடன், தரவு மாற்றங்களின் மாறிக்கொண்டிருக்கும் நிலைகளையும் வடிவங்களையும் அடிப்படையாகக் கொண்டு ஸ்ட்ரீமிங் சாதின்கள் தானாக செயல்பாடுகளை சரிசெய்யலாம்.
-
-இன்றைய பயன்பாடுகள், IoT சென்சார் வலையமைப்புகளிலிருந்து நிதி வர்த்தக தளங்களுக்குச் செல்லும்போது, MCP இனை ஸ்ட்ரீமிங் தொழில்நுட்பங்களுடன் ஒருங்கிணைப்பது மேலும் நுண்ணறிவு, சூழல் அறிவுடைய செயலாக்கத்தைக் கூடிய துல்லியத்துடன் இயக்கு விடுகிறது.
-
-## கற்றல் குறிக்கோள்கள்
-
-இந்த பாடம் முடிவில் நீங்கள்:
-
-- நேரடி தரவு ஸ்ட்ரீமிங்கின் அடிப்படைகள் மற்றும் சவால்களை புரிந்து கொள்வீர்கள்
-- மாதிரி சூழல் ஒப்பந்தம் (MCP) நேரடி ஸ்ட்ரீமிங்கை எவ்வாறு மேம்படுத்துகிறது என்பதை விளக்க முடியும்
-- காஃப்கா மற்றும் புல்ஸர் போன்ற பிரபலமான கட்டமைப்புகளைப் பயன்படுத்தி MCP அடிப்படையிலான ஸ்ட்ரீமிங் தீர்வுகளை செயல்படுத்த முடியும்
-- MCP மூலம் பிழையற்ற மற்றும் உயர் செயல்திறன் கொண்ட ஸ்ட்ரீமிங் கட்டமைப்புகளை வடிவமைக்கவும் நிரலிடவும் முடியும்
-- IoT, நிதி வர்த்தகம் மற்றும் AI-ஏற்றுக்கொள்ளப்பட்ட பகுப்பாய்வு பயன்பாடுகளுக்கு MCP கருத்துக்களை பயன்படுத்த முடியும்
-- MCP அடிப்படையிலான ஸ்ட்ரீமிங் தொழில்நுட்பங்களில் வளர்ச்சியடையும் போக்குகளை மற்றும் எதிர்கால புதுமைகளைக் கணிக்க முடியும்
-
-### வரையறை மற்றும் முக்கியத்துவம்
-
-நேரடி தரவு ஸ்ட்ரீமிங் என்பது குறைந்த தாமதத்துடன் தொடர்ச்சியாக தரவு உருவாக்கம், செயலாக்கம் மற்றும் பதிவேற்றத்தை உள்ளடக்கியது. பழைய தொகுதி செயலாக்கத்தின் மாறுபாடு இது, அதில் தரவு தொகுதிகளாக சேகரித்து செயல் படுத்தப்படுகிறதைவிட, நேரடியாக தரவு வருகிறவுடன் குறுக்கீடு செய்ய உதவுகிறது.
-
-நேரடி தரவு ஸ்ட்ரீமிங்கின் முக்கிய அம்சங்கள்:
-
-- **குறைந்த தாமதம்**: சில மில்லி வினாடிகளிலிருந்து விநாடிகளுக்குள் தரவு செயலாக்கம் மற்றும் பகுப்பாய்வு
-- **தொடர்ச்சி ஓட்டம்**: பல்வேறு மூலங்களிலிருந்து தெரியவிரையாத தரவு ஓட்டங்கள்
-- **உடன்திறன் செயலாக்கம்**: தொகுதிகளாக அல்லாமல் வந்தவுடன் தரவை பகுப்பாய்வு செய்தல்
-- **நிகழ்வு சார்ந்த கட்டமைப்பு**: நிகழ்வுகள் நடக்கும் போதெல்லாம் பதில் அளித்தல்
-
-### பாரம்பரிய தரவு ஸ்ட்ரீமிங் சவால்கள்
-
-பாரம்பரிய தரவு ஸ்ட்ரீமிங் முறைகள் பல வரையறைகளை எதிர்கொள்கின்றன:
-
-1. **சூழலை இழப்பு**: பிரிக்கப்பட்ட கணினி முறைமைகளுக்கு இடையில் சூழலை பராமரிக்க சிரமம்
-2. **விரிவாக்க சிக்கல்கள்**: அதிக அளவு மற்றும் வேகத்தில் தரவை கையாளுவதில் சிரமம்
-3. **இணக்குநாடு சிக்கல்கள்**: வெவ்வேறு முறைமைகளுக்கு இடையேயான ஒருங்கிணைப்பு சிக்கல்கள்
-4. **தாமத மேலாண்மை**: உற்பத்தி நேரத்துடன் செயலாக்க நேரத்தை சமநிலை செய்தல்
-5. **தரவு தொடர்ச்சி**: ஓட்டத்தில் தரவு துல்லியத்தன்மையும் முழுமையையும் உறுதி செய்தல்
-
-## மாதிரி சூழல் ஒப்பந்தத்தை (MCP) அறிவோம்
-
-### MCP என்பது என்ன?
-
-மாதிரி சூழல் ஒப்பந்தம் (MCP) என்பது AI மாதிரிகள் மற்றும் பயன்பாடுகள் இடையேயான திறமையான தொடர்பை எளிதாக்க உருவாக்கப்பட்ட தரமான தொடர்பு ஒப்பந்தம் ஆகும். நேரடி தரவு ஸ்ட்ரீமிங்கில், MCP வழங்கும் கட்டமைப்பு:
-
-- தரவு குழாயின் முழுக் காலத்தும் சூழலை பாதுகாக்கும்
-- தரவு பரிமாற்ற வடிவங்களை ஒப்புக் கொள்வது
-- பெரிய தரவுத்தொகுதிகளை மாற்றுவதற்கான சிறந்த முறைகள்
-- மாதிரி இடையேயும், மாதிரி மற்றும் பயன்பாட்டுக்கிடையேயும் தொடர்பை மேம்படுத்துதல்
-
-### அடிப்படைக் கூறுகள் மற்றும் கட்டமைப்பு
-
-நேரடி ஸ்ட்ரீமிங்குக்கான MCP கட்டமைப்பு முக்கிய கூறுகளை கொண்டது:
-
-1. **சூழல் மேலாளர்கள்**: ஸ்ட்ரீமிங் குழாயின் முழுவதும் சூழலை பராமரித்து நிர்வகிக்கிறார்கள்
-2. **ஸ்ட்ரீம் செயலாக்கிகள்**: சூழல் அறிவுடன் வரும் தரவு ஓட்டங்களை செயலாக்குகிறார்கள்
-3. **ஒப்பந்த மாற்றிகள்**: சூழலை பாதுகாத்து, வெவ்வேறு ஸ்ட்ரீமிங் ஒப்பந்தங்களுக்குள் மாற்றுகிறார்கள்
-4. **சூழல் சேமிப்பு**: சூழல் தகவலை திறமையான முறையில் சேமித்து மீட்டெடுக்கிறது
-5. **ஸ்ட்ரீமிங் இணைப்பாளர்கள்**: காஃப்கா, புல்ஸர், கிணிசிஸ் போன்ற பல்வேறு ஸ்ட்ரீமிங் தளங்களில் இணைக்கின்றனர்
-
-```mermaid
-graph TD
-    subgraph "தரவு மூலங்கள்"
-        IoT[IoT சாதனங்கள்]
-        APIs[APIக்கள்]
-        DB[தரவுத்தளங்கள்]
-        Apps[விண்ணப்பங்கள்]
-    end
-
-    subgraph "MCP ஸ்ட்ரீமிங் நிலை"
-        SC[ஸ்ட்ரீமிங் இணைப்பு]
-        PA[பிரோ்டோக்கால் மாற்றிகள்]
-        CH[தன்மை கையாளிகள்]
-        SP[ஸ்ட்ரீம் செயலிகள்]
-        CS[தன்மை கடை]
-    end
-
-    subgraph "செயலாக்கம் & பகுப்பாய்வு"
-        RT[உண்மையிலான பகுப்பாய்வு]
-        ML[இயந்திரக் கற்றல் மாதிரிகள்]
-        CEP[சிக்கலான நிகழ்வு செயலாக்கம்]
-        Viz[காட்சிப்படுத்தல்]
-    end
-
-    subgraph "விண்ணப்பங்கள் & சேவைகள்"
-        DA[முடிவெடுக்கும் தானியங்கி]
-        Alerts[எச்சரிக்கை அமைப்புகள்]
-        DL[தரவு ஏரி/களஞ்சியம்]
-        API[API சேவைகள்]
-    end
-
-    IoT -->|தரவு| SC
-    APIs -->|தரவு| SC
-    DB -->|மாற்றங்கள்| SC
-    Apps -->|நிகழ்வுகள்| SC
-    
-    SC -->|அசல் ஸ்ட்ரீம்கள்| PA
-    PA -->|சாதாரணப்படுத்தப்பட்ட ஸ்ட்ரீம்கள்| CH
-    CH <-->|தன்மை செயல்கள்| CS
-    CH -->|தன்மை-பேசப்பட்ட தரவு| SP
-    SP -->|செயலாக்கப்பட்ட ஸ்ட்ரீம்கள்| RT
-    SP -->|அம்சங்கள்| ML
-    SP -->|நிகழ்வுகள்| CEP
-    
-    RT -->|ஆழ்ந்த அறிவுகள்| Viz
-    ML -->|முன்காணிப்புகள்| DA
-    CEP -->|சிக்கலான நிகழ்வுகள்| Alerts
-    Viz -->|டாஷ் போர்டுகள்| Users((பயனாளர்கள்))
-    
-    RT -.->|வரலாற்று தரவு| DL
-    ML -.->|மாதிரி முடிவுகள்| DL
-    CEP -.->|நிகழ்வு பதிவுகள்| DL
-    
-    DA -->|செயல்கள்| API
-    Alerts -->|அறிவிப்புகள்| API
-    DL <-->|தரவு அணுகல்| API
-    
-    classDef sources fill:#f9f,stroke:#333,stroke-width:2px
-    classDef mcp fill:#bbf,stroke:#333,stroke-width:2px
-    classDef processing fill:#bfb,stroke:#333,stroke-width:2px
-    classDef apps fill:#fbb,stroke:#333,stroke-width:2px
-    
-    class IoT,APIs,DB,Apps sources
-    class SC,PA,CH,SP,CS mcp
-    class RT,ML,CEP,Viz processing
-    class DA,Alerts,DL,API apps
+```powershell
+python samples\advanced_client.py
+python -m pytest tests\test_advanced.py -q
 ```
 
-### MCP நேரடி தரவு கையாள்வதை எப்படி மேம்படுத்துகிறது
+சோதனை அதிகாரப்பூர்வ SDK வழியாக அழைப்புகளைச் செய்து, அவதானிப்புகளின் வரிசையையும்
+மூன்று முன்னேற்றப் புதுப்பிப்புகளையும் சரிபார்த்து, இறுதி முடிவையும் சோதிக்கிறது `resultType: "complete"`.
+கிளையன்ட் வெளியீட்டில், மூன்று அவதானிப்புகளைக் கொண்ட முடிவையும்
+வரிசை மதிப்புகளையும் `0`, `1`, மற்றும் `2`ஆகியவற்றையும் தேடவும். Python இறக்குமதி தோல்வியடைந்தால்,
+சூழலை [தொகுதி அமைப்பிலிருந்து](../README.md#run-and-validate).
+செயல்படுத்தவும் [வரிசை அடாப்டர்](../../../../05-AdvancedTopics/samples/queue_transport.py) வரையறுக்கப்பட்ட
+ஒற்றைச் செய்தி வரிசைகளையும், நிர்ணயிக்கப்பட்ட போக்குவரத்து சுத்திகரிப்பையும் காட்டுகிறது.
 
-MCP பாரம்பரிய ஸ்ட்ரீமிங் சவால்களைச் சந்திக்கிறது:
+## மூன்று வெவ்வேறு ஸ்ட்ரீம்கள்
 
-- **சூழல் முழுமை**: குழாயின் முழுவதும் தரவுத்துளைகளுக்கிடையில் தொடர்புகளை பராமரித்தல்
-- **தரவு பரிமாற்றத்தில் திறமையான கட்டுப்பாடு**: அறிவார்ந்த சூழல் மேலாண்மையால் தரவுப் பரிமாற்றத்தில் மீண்டும் செய்யுதலை குறைத்தல்
-- **ஒப்பந்த செய்யப்பட்ட இடைமுகங்கள்**: ஸ்ட்ரீமிங் கூறுகளுக்கான சீரான API-களை வழங்குதல்
-- **குறைந்த தாமதம்**: திறமையான சூழல் கையாள்வின் மூலம் செயலாக்கச் சுமையை குறைத்தல்
-- **மேம்பட்ட விரிவாக்க திறன்**: சூழலை பராமரிக்கப்பெறும் போது அகாந்த விரிவாக்கத்தை ஆதரித்தல்
+| ஸ்ட்ரீம் | நோக்கம் | கால அளவு |
+| --- | --- | --- |
+| புரோக்கர் தலைப்பு | நீடித்த நிகழ்வுகளும் சோதனைச் சுட்டிகளும் | MCP-யிலிருந்து சுயாதீனமானது |
+| கருவிப் பதில்/முன்னேற்றம் | ஒரு செயல்பாட்டுக்கான பணியைப் பற்றித் தெரிவித்தல் | அந்தக் கோரிக்கை |
+| `subscriptions/listen` | விருப்பத்துடன் செயல்படுத்தப்படும் மாற்ற அறிவிப்புகள் | ஒரு POST ஸ்ட்ரீம் |
 
-## ஒருங்கிணைப்பு மற்றும் செயல்படுத்தல்
+தன்னிச்சையான தொலைஅளவீட்டுத் தரவை MCP வள-மாற்ற அறிவிப்புகளாக அனுப்பவோ,
+பொதுவான புரோக்கர் சந்தாவாகக் கருவிக் கோரிக்கையை முடிவின்றித் திறந்துவைக்கவோ வேண்டாம். வரையறுக்கப்பட்ட
+வினவல்கள், ஸ்னாப்ஷாட்கள் அல்லது பயன்பாட்டிற்கு ஏற்ற சர்வர் உருவாக்கிய கர்சர் கைப்பிடிகளை வெளிப்படுத்தவும்.
+கைப்பிடிகள் காலாவதியாக வேண்டும், ரத்துசெய்யப்படக்கூடியதாக இருக்க வேண்டும்; ஒவ்வொரு பயன்பாட்டின்போதும் அங்கீகரிக்கப்பட வேண்டும்.
 
-நேரடி தரவு ஸ்ட்ரீமிங் அமைப்புகள் செயல்திறன் மற்றும் சூழல் முழுமையை பராமரிக்க கவனமான கட்டமைப்பு வடிவமைப்பு மற்றும் செயல்படுத்தல் தேவை. மாதிரி சூழல் ஒப்பந்தம் AI மாதிரிகள் மற்றும் ஸ்ட்ரீமிங் தொழில்நுட்பங்களை ஒருங்கிணைக்க ஒரு தரநிலைத்தன்மையான அணுகுமுறையை வழங்குகிறது, இது மேலும் மேம்பட்ட, சூழல் அறிவுடைய செயலாக்க குழாய்களை உருவாக்க அனுமதிக்கிறது.
+MCP-யில் இணைப்பு முழுவதற்குமான தொடக்கநிலையாக்கமோ நெறிமுறை அமர்வோ இல்லை. துண்டிக்கப்பட்ட
+பதில் ஸ்ட்ரீம், நடப்பிலுள்ள கோரிக்கையை இழக்கச் செய்கிறது; தற்போதைய Streamable HTTP,
+SSE நிகழ்வு ID-கள் வழியாகவோ `Last-Event-ID`மூலமாகவோ தொடராது. பயன்பாட்டு கர்சர்
+திட்டமிட்ட மறுஇயக்கத்தை ஆதரிக்கலாம்; ஆனால் அது போக்குவரத்து மீள்தொடர்திறன் அல்ல.
 
-### ஸ்ட்ரீமிங் கட்டமைப்புகளில் MCP ஒருங்கிணைப்பு சுருக்கம்
+## பிறகு மீண்டும் கேள், மாறும்போது தெரிவி, அல்லது அதன் நிலையைச் சொல்
 
-நேரடி ஸ்ட்ரீமிங் சூழலில் MCP செயல்படுத்தும் போது கவனிக்க வேண்டியவை:
+ஒரு பதிலுக்காகக் காத்திருக்க முடியாதபோது, கிளையன்ட் மூன்று கேள்விகளில் ஒன்றைக்
+கேட்கிறது. MCP 2026-07-28 ஒவ்வொன்றுக்கும் வெவ்வேறு பொறிமுறையால் பதிலளிக்கிறது; ஒவ்வொன்றும்
+வெவ்வேறு விதமாகத் தோல்வியடைகிறது. “ஸ்ட்ரீமிங்” என்ற சொல்லைப் பார்த்துத் தேர்வு செய்யாமல், நீங்கள் கேட்கும்
+கேள்வியின் அடிப்படையில் தேர்ந்தெடுக்கவும்:
 
-1. **சூழல் தொடர்ச்சி மற்றும் பரிமாற்றம்**: MCP தொடர்ச்சியான சூழல் தகவலை ஸ்ட்ரீமிங் தரவு தொகுதிகளில் குறியாக்கம் செய்ய மூலோபாயங்களை வழங்குகிறது; அவை தரவு செயலாக்க குழாயில் அவசியமான சூழலை சமர்த்தியுடன் தொடரச் செய்கின்றன. இதில் ஸ்ட்ரீமிங் பரிமாற்றத்திற்கு சிறந்த தரநிலை குறியாக்க வடிவங்கள் உள்ளடக்கப்படுகின்றன.
+| முறை | MCP பொறிமுறை | அது பயன்படுத்தும் ஸ்ட்ரீம் | யார் தொடங்குவது | தோல்வியின்போது என்ன நடக்கும் | அடுத்து கிளையன்ட் என்ன செய்யும் | பயிற்சி |
+| --- | --- | --- | --- | --- | --- | --- |
+| **பிறகு மீண்டும் கேள்** | Tasks விரிவாக்கம், `io.modelcontextprotocol/tasks`. இது விருப்பமாகச் செயல்படுத்தப்படும் Beta விரிவாக்கம்; மைய நெறிமுறை அல்ல. ஒரு அழைப்பு பணி கைப்பிடியைத் தரும்; பின்னர் நீங்கள் பயன்படுத்துவது `tasks/get`, `tasks/update`, மற்றும் `tasks/cancel`. | எதுவும் திறந்த நிலையில் வைக்கப்படாது. ஒவ்வொரு வாக்கெடுப்பும் தனிப்பட்ட பதிலைக் கொண்ட குறுகிய கோரிக்கையாகும். | கிளையன்ட் விரிவாக்கத்தை அறிவிக்கிறது. ஒவ்வொரு கோரிக்கையிலும் கைப்பிடியைத் தருவதா என்பதைச் சர்வர் தீர்மானிக்கிறது. | மற்றொரு அழைப்பாளரின் `tasks/get` பெறுவது `-32602`. ஒரு `tasks/cancel` பணி இன்னும் `working`. | நிலையிலிருக்கும்போதே உறுதிப்படுத்தப்படுகிறது. பணி இறுதி நிலையை அடையும் வரை, பணி ID-ஐ நீடித்த சேமிப்பகத்தில் வைத்து `pollIntervalMs` வாக்கெடுப்பு செய்யவும். | [Tasks பயிற்சி](../mcp-tasks/README.md#run-the-lab) |
+| **பட்டியல் மாறும்போது தெரிவி** | மைய `subscriptions/listen`, போன்ற வடிப்பான்களுடன் `toolsListChanged` அல்லது `resourceSubscriptions`, உறுதிப்படுத்தலுடனும் சந்தா ID குறிக்கப்பட்ட அறிவிப்புகளுடனும். | கேட்புக் கோரிக்கையின் நீண்டகாலப் பதில் ஸ்ட்ரீம். | தேவையான அறிவிப்பு வகைகளைக் குறிப்பிடுவதன் மூலம் கிளையன்ட். | ஸ்ட்ரீம் முடிவடைகிறது; ஆனால் `subscriptions/listen` முடிவு இல்லை. அது செயலிழந்திருந்தபோது ஏற்பட்ட மாற்றம் மீண்டும் வழங்கப்படாது. | புதிய கோரிக்கை ID-யுடன் மீண்டும் கேட்கவும்; புதிய உறுதிப்படுத்தலுக்காகக் காத்திருந்து, நீங்கள் சார்ந்துள்ளதை மீண்டும் வாசிக்கவும். | [சந்தாக்கள் பயிற்சி](../../03-GettingStarted/19-subscriptions/README.md#handle-every-way-a-stream-ends) |
+| **இந்தக் கோரிக்கையின் நிலையைச் சொல்** | மைய `notifications/progress`, கோரிக்கை அனுப்பிய `progressToken` உடன் பொருந்துகிறது `_meta`. | அந்த ஒரு கோரிக்கையின் பதில் ஸ்ட்ரீம். | ஒரு `progressToken`அனுப்புவதன் மூலம் கிளையன்ட். அறிக்கை அளிப்பதா என்பதைச் சர்வர் தேர்ந்தெடுக்கிறது. | 2-இல் 2 முன்னேற்றத்தை அடைந்த பிறகு பதில் தொலைந்துவிடுகிறது. ஸ்ட்ரீமைத் தொடரவோ பதிலை மீண்டும் வழங்கவோ எதுவும் இல்லை. | முடிவை அறிய மீண்டும் வாசிக்கவும், அல்லது புதிய கோரிக்கை ID-யுடன் புதிய கோரிக்கையை அனுப்பவும். எழுதும் செயலுக்கு ஒரு செயல்பாட்டு விசையையும் அனுப்பவும். | [சந்தாக்கள் பயிற்சி, அழைப்பு ஸ்ட்ரீம்](../../03-GettingStarted/19-subscriptions/README.md#retry-a-lost-write-without-duplicating-it) |
 
-2. **நிலைத்த ஸ்ட்ரீம் செயலாக்கம்**: MCP செயலாக்க முனைகளுக்கு இடையில் தொடர்ச்சியான சூழல் பிரதிநிதித்துவத்தை பராமரித்து அறிவார்ந்த நிலைத்த செயலாக்கத்தைத் தருகிறது. இது பாரம்பரியமாக சிக்கலான நிலை மேலாண்மையை கொண்டிருக்கும் பிரிக்கப்பட்ட ஸ்ட்ரீமிங் கட்டமைப்புகளுக்கு மிகவும் பயனுள்ளதாக அமைகிறது.
+இவற்றை ஒன்றாகப் பயன்படுத்தலாம். சந்தாக்கள் பயிற்சி கேட்புக் ஸ்ட்ரீமைத் திறந்த நிலையில் வைத்திருக்கும்
+அதே நேரத்தில் முன்னேற்றத்தைத் தெரிவிக்கும் கருவியை அழைக்கும்; கிளையன்ட் இரண்டையும்
+இவற்றின் மூலம் வேறுபடுத்துகிறது `subscriptionId` மற்றும் `progressToken`.
 
-3. **நிகழ்வு நேரம் மாறிவரை vs செயலாக்க நேரம்**: நிகழ்வுகள் எப்போது நடந்தன என்பதையும் அவை எப்போது செயலாக்கப்படுகின்றன என்பதையும் வேறுபடுத்தவதும் MCP செயல்பாடுகளில் அடங்கியிருக்க வேண்டும். செயற்பாட்டு ஒப்பந்தத்தில் நிகழ்வு நேர முனைக்கான காலத்தையும் சேர்க்கலாம்.
+### தடங்களைப் பதிவுசெய்து சரிபார்த்தல்
 
-4. **பின்வட்ட அழுத்த மேலாண்மை**: SCP மூலம் சூழல் கையாள்வை தரநிலையாக்கியதால், தகவல் ஓட்டத்தில் பின்வட்ட அழுத்தத்தைக் கண்காணித்து, கூறுகள் தங்களது செயலாக்க திறனை பரிமாறிக் கொண்டு ஓட்டத்தை சரிசெய்யலாம்.
+கீழே உள்ள ஒவ்வொரு தோல்வித் தடமும், ஆய்வகங்களின் சொந்த சர்வர் குறியீட்டின் உண்மையான இயக்கத்திலிருந்து வருகிறது;
+கையால் எழுதப்பட்ட எடுத்துக்காட்டு அல்ல. [capture_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/capture_traces.py) ஒவ்வொரு சூழலையும் தனித்த Python செயல்முறையில்
+இயக்கி, ஒவ்வொரு செய்தியையும் பதிவுசெய்து, ஒரு தோல்வியை ஏற்படுத்துகிறது. இதிலிருந்து
+, இயக்கவும்: `05-AdvancedTopics/mcp-realtimestreaming/traces`இயக்கவும்:
 
-5. **சூழல் சாளர அளவீடு மற்றும் கூட்டு செயல்பாடு**: MCP கால பரப்பாலும் தொடர்பு சூழல் வடிவங்களையும் கட்டமைக்கப்பட்ட முறையில் வழங்கி, நிகழ்வு ஓட்டங்களில் குறிப்பான கூட்டு செயல்பாடுகளை மேம்படுத்தும்.
-
-6. **தரவும்-ஒன்றும் செயலாக்கம்**: ஒருமுறை சொந்தமாக செயல்பட வேண்டிய ஸ்ட்ரீமிங் தனிக்கேள்விகளில் MCP செயலாக்க நிலை பரிந்துரைகளை கீழ்காணக் கூடிய முறையில் சேர்க்கிறது.
-
-பல்வேறு ஸ்ட்ரீமிங் தொழில்நுட்பங்களில் MCP செயல்படுத்தல் சூழல் மேலாண்மைக்கு ஒருங்கிணைந்த அணுகுமுறையை உருவாக்கி, தனிப்பயன் ஒருங்கிணைப்பு குறியீட்டு தேவையை குறைத்து, தரவு குழாய்ச்சியில் அவசியமான சூழலைத் தருகின்றது.
-
-### MCP பல்வேறு தரவு ஸ்ட்ரீமிங் கட்டமைப்புகளில்
-
-இவை தற்போது உள்ள MCP குறிப்பீடுகளுக்கு அமைந்து JSON-RPC அடித்தளத்தில், வெவ்வேறு பரிசாக இயக்கக்கூடிய முறைகளை கொண்டவை. குறியீடு எப்படி தனிப்பயனான பரிசுக்களை உருவாக்கி காஃப்கா, புல்ஸர் போன்ற ஸ்ட்ரீமிங் தளங்களை MCP உடன் இணைக்கக் கூடியதாக உள்ளது என்பதை காட்டுகிறது.
-
-இந்த எடுத்துக்காட்டுகள் MCP இன் நடுநிலை நிலையை (ஜூன் 2025) சரியாக பிரதிபலிக்கும் வகையில் குறியிடப்பட்டுள்ளன.
-
-MCP பிரபலமான ஸ்ட்ரீமிங் கட்டமைப்புகளுடன் ஒருங்கிணைக்கப்படலாம்:
-
-#### ஆப்பாசி காஃப்கா ஒருங்கிணைப்பு
-
-```python
-import asyncio
-import json
-from typing import Dict, Any, Optional
-from confluent_kafka import Consumer, Producer, KafkaError
-from mcp.client import Client, ClientCapabilities
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-
-# MCP மற்றும் Kafka ஐ இணைக்க தனிப்பயன் போக்குவரத்து வகுப்பு
-class KafkaMCPTransport(Transport):
-    def __init__(self, bootstrap_servers: str, input_topic: str, output_topic: str):
-        self.bootstrap_servers = bootstrap_servers
-        self.input_topic = input_topic
-        self.output_topic = output_topic
-        self.producer = Producer({'bootstrap.servers': bootstrap_servers})
-        self.consumer = Consumer({
-            'bootstrap.servers': bootstrap_servers,
-            'group.id': 'mcp-client-group',
-            'auto.offset.reset': 'earliest'
-        })
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-        
-    async def connect(self):
-        """Connect to Kafka and start consuming messages"""
-        self.consumer.subscribe([self.input_topic])
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-        
-    async def _consume_messages(self):
-        """Background task to consume messages from Kafka and queue them for processing"""
-        while self.running:
-            try:
-                msg = self.consumer.poll(1.0)
-                if msg is None:
-                    await asyncio.sleep(0.1)
-                    continue
-                
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    print(f"Consumer error: {msg.error()}")
-                    continue
-                
-                # செய்தி மதிப்பை JSON-RPC ஆக பகுக்கவும்
-                try:
-                    message_str = msg.value().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                except Exception as e:
-                    print(f"Error parsing message: {e}")
-            except Exception as e:
-                print(f"Error in consumer loop: {e}")
-                await asyncio.sleep(1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Kafka output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.produce(
-                self.output_topic,
-                message_json.encode('utf-8'),
-                callback=self._delivery_report
-            )
-            self.producer.poll(0)  # பின்ன کال்களை தூண்டவும்
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    def _delivery_report(self, err, msg):
-        """Kafka producer delivery callback"""
-        if err is not None:
-            print(f'Message delivery failed: {err}')
-        else:
-            print(f'Message delivered to {msg.topic()} [{msg.partition()}]')
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.flush()
-
-# Kafka MCP போக்குவரத்துக்கான உதாரண பயன்பாடு
-async def kafka_mcp_example():
-    # Kafka போக்குவரத்துடன் MCP கிளையண்ட் உருவாக்கவும்
-    client = Client(
-        {"name": "kafka-mcp-client", "version": "1.0.0"},
-        ClientCapabilities({})
-    )
-    
-    # Kafka போக்குவரத்தை உருவாக்கி இணைக்கவும்
-    transport = KafkaMCPTransport(
-        bootstrap_servers="localhost:9092",
-        input_topic="mcp-responses",
-        output_topic="mcp-requests"
-    )
-    
-    await client.connect(transport)
-    
-    try:
-        # MCP அமர்வை துவக்கவும்
-        await client.initialize()
-        
-        # MCP மூலம் ஒரு கருவியை இயக்கு உதாரணம்
-        response = await client.execute_tool(
-            "process_data",
-            {
-                "data": "sample data",
-                "metadata": {
-                    "source": "sensor-1",
-                    "timestamp": "2025-06-12T10:30:00Z"
-                }
-            }
-        )
-        
-        print(f"Tool execution response: {response}")
-        
-        # சுத்தமான மூடு
-        await client.shutdown()
-    finally:
-        await transport.close()
-
-# உதாரணம் இயக்கவும்
-if __name__ == "__main__":
-    asyncio.run(kafka_mcp_example())
+```powershell
+python -m pip install -r requirements.txt
+python -W error capture_traces.py --check
+python -W error -m unittest -v test_traces
 ```
 
-#### ஆப்பாசி புல்ஸர் செயல்படுத்தல்
+`--check` இரு ஆய்வகங்களையும் மீண்டும் இயக்கி, புதிதாகப் பதிவுசெய்ததைச் சேமித்துள்ளவற்றுடன் ஒப்பிடுகிறது
+சோதனைத் தரவுகள். இது `Checked 3 fixtures: a fresh capture of each lab matches.`
+இல்லாமல் ஸ்கிரிப்டை இயக்கினால் `--check` ஆய்வகம் மாறியபின் சோதனைத் தரவுகள் மீண்டும் எழுதப்படும்.
+[test_traces.py](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/test_traces.py) சேமித்துள்ள சோதனைத் தரவுகளை மட்டுமே வாசிப்பதால், அதற்கு
+நெட்வொர்க் தேவையில்லை. இது `Ran 19 tests` மற்றும் `OK`என முடிவடைகிறது; ஒவ்வொரு சோதனையும்
+அது சரிபார்க்கும் கூற்றின் பெயரால் குறிக்கப்படுகிறது; எடுத்துக்காட்டாக
+`test_relisten_uses_a_new_id_and_gets_a_new_acknowledgement`.
 
-```python
-import asyncio
-import json
-import pulsar
-from typing import Dict, Any, Optional
-from mcp.core.message import JsonRpcMessage
-from mcp.core.transports import Transport
-from mcp.server import Server, ServerOptions
-from mcp.server.tools import Tool, ToolExecutionContext, ToolMetadata
+ஒவ்வொரு பகுதியும் ஒரு செய்திக்கு ஒரு வரி என்ற வகையில் சுருக்கப்பட்டுள்ளது:
 
-# புல்சர் பயன்படுத்தும் தனிப்பயன் MCP போக்குவரத்தை உருவாக்கவும்
-class PulsarMCPTransport(Transport):
-    def __init__(self, service_url: str, request_topic: str, response_topic: str):
-        self.service_url = service_url
-        self.request_topic = request_topic
-        self.response_topic = response_topic
-        self.client = pulsar.Client(service_url)
-        self.producer = self.client.create_producer(response_topic)
-        self.consumer = self.client.subscribe(
-            request_topic,
-            "mcp-server-subscription",
-            consumer_type=pulsar.ConsumerType.Shared
-        )
-        self.message_queue = asyncio.Queue()
-        self.running = False
-        self.consumer_task = None
-    
-    async def connect(self):
-        """Connect to Pulsar and start consuming messages"""
-        self.running = True
-        self.consumer_task = asyncio.create_task(self._consume_messages())
-        return self
-    
-    async def _consume_messages(self):
-        """Background task to consume messages from Pulsar and queue them for processing"""
-        while self.running:
-            try:
-                # நேரம் முடிவோடு தடைப்படாத பெறுதல்
-                msg = self.consumer.receive(timeout_millis=500)
-                
-                # செய்தியை செயலாக்கவும்
-                try:
-                    message_str = msg.data().decode('utf-8')
-                    message_data = json.loads(message_str)
-                    mcp_message = JsonRpcMessage.from_dict(message_data)
-                    await self.message_queue.put(mcp_message)
-                    
-                    # செய்தியினை உறுதிப்படுத்தவும்
-                    self.consumer.acknowledge(msg)
-                except Exception as e:
-                    print(f"Error processing message: {e}")
-                    # பிழை இருந்தால் எதிர்மறை உறுதி செய்தி
-                    self.consumer.negative_acknowledge(msg)
-            except Exception as e:
-                # நேரம் முடிவு அல்லது பிற исключения கையாளவும்
-                await asyncio.sleep(0.1)
-    
-    async def read(self) -> Optional[JsonRpcMessage]:
-        """Read the next message from the queue"""
-        try:
-            message = await self.message_queue.get()
-            return message
-        except Exception as e:
-            print(f"Error reading message: {e}")
-            return None
-    
-    async def write(self, message: JsonRpcMessage) -> None:
-        """Write a message to the Pulsar output topic"""
-        try:
-            message_json = json.dumps(message.to_dict())
-            self.producer.send(message_json.encode('utf-8'))
-        except Exception as e:
-            print(f"Error writing message: {e}")
-    
-    async def close(self) -> None:
-        """Close the transport"""
-        self.running = False
-        if self.consumer_task:
-            self.consumer_task.cancel()
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
-        self.consumer.close()
-        self.producer.close()
-        self.client.close()
+- `->` என்பது கிளையன்டிலிருந்து சர்வருக்கு, `<-` என்பது சர்வரிலிருந்து கிளையன்டுக்கு, மேலும் `XX` என்பது சர்வர்
+  சோதனை ரிலே கைவிட்ட செய்தி.
+- `#` வரிகள், கிளையன்ட் பயன்பாடு கண்டதையோ அல்லது ஆய்வகம் செய்த படியையோ காட்டுகின்றன.
+- பகுதிகளில் விடுபட்டவை: `jsonrpc`, ஒவ்வொரு கோரிக்கைக்குமான `_meta` (நெறிமுறைப் பதிப்பு,
+  கிளையன்ட் தகவல் மற்றும் திறன்கள்), தற்காலிகச் சேமிப்பு குறிப்புகள், TTL-கள், பணி நேரமுத்திரைகள்,
+  `isError: false`, உள்ளடக்கம் `type`, மற்றும் ஒரு வளத்தின் `uri` மற்றும் `mimeType` உள்ள
+  வாசிப்பு முடிவுகள். இவை மேலும் `server/discover` மற்றும் `tools/list`
+  பரிமாற்றங்களையும் விடுகின்றன. இவை வைத்திருப்பவை: `progressToken` மற்றும் சந்தா ID. சோதனைத் தரவுகள்
+  ஒவ்வொரு செய்தியையும் கொண்டுள்ளன; மேலும் `test_readme_excerpts_come_from_the_fixtures`
+  பகுதியில் உள்ள ஒவ்வொரு வரியையும் அவற்றுடன் ஒப்பிட்டுச் சரிபார்க்கிறது.
 
-# ஸ்ட்ரீமிங் தரவை செயலாக்கும் மாதிரி MCP கருவியை வரையறுக்கவும்
-@Tool(
-    name="process_streaming_data",
-    description="Process streaming data with context preservation",
-    metadata=ToolMetadata(
-        required_capabilities=["streaming"]
-    )
-)
-async def process_streaming_data(
-    ctx: ToolExecutionContext,
-    data: str,
-    source: str,
-    priority: str = "medium"
-) -> Dict[str, Any]:
-    """
-    Process streaming data while preserving context
-    
-    Args:
-        ctx: Tool execution context
-        data: The data to process
-        source: The source of the data
-        priority: Priority level (low, medium, high)
-        
-    Returns:
-        Dict containing processed results and context information
-    """
-    # MCP சூழலை பயன்படுத்தும் செயலாக்க உதாரணம்
-    print(f"Processing data from {source} with priority {priority}")
-    
-    # MCP இல் இருந்து உரையாடல் சூழலை அணுகவும்
-    conversation_id = ctx.conversation_id if hasattr(ctx, 'conversation_id') else "unknown"
-    
-    # மேம்பட்ட சூழலைக் கொண்டு முடிவுகளை வழங்கவும்
-    return {
-        "processed_data": f"Processed: {data}",
-        "context": {
-            "conversation_id": conversation_id,
-            "source": source,
-            "priority": priority,
-            "processing_timestamp": ctx.get_current_time_iso()
-        }
-    }
+### தோல்வித் தடம்: பிறகு மீண்டும் கேள்
 
-# புல்சர் போக்குவரத்தை பயன்படுத்தும் MCP சேவையகத்தின் உதாரண செயலாக்கம்
-async def run_mcp_server_with_pulsar():
-    # MCP சேவையகத்தை உருவாக்கவும்
-    server = Server(
-        {"name": "pulsar-mcp-server", "version": "1.0.0"},
-        ServerOptions(
-            capabilities={"streaming": True}
-        )
-    )
-    
-    # எங்கள் கருவியை பதிவு செய்யவும்
-    server.register_tool(process_streaming_data)
-    
-    # புல்சர் போக்குவரத்தை உருவாக்கி இணைக்கவும்
-    transport = PulsarMCPTransport(
-        service_url="pulsar://localhost:6650",
-        request_topic="mcp-requests",
-        response_topic="mcp-responses"
-    )
-    
-    try:
-        # புல்சர் போக்குவரத்துடன் சேவையகத்தை தொடங்கு
-        await server.run(transport)
-    finally:
-        await transport.close()
+மூலம்: [tasks-ask-again-later.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/tasks-ask-again-later.json),
+இதிலிருந்து பதிவுசெய்யப்பட்டது [Python Tasks பயிற்சி](../mcp-tasks/solution/python/README.md)
+நினைவகத்திலுள்ள Streamable HTTP வழியாக. ஒவ்வொரு `->` மற்றும் `<-` இணையும் ஒரு POST-உம் அதன்
+HTTP பதிலும் ஆகும். Alice மற்றும் Bob ஆகியோர் தனித்தனி bearer
+குறியீடுகளைக் கொண்ட தனித்தனி கிளையன்டுகள். எனவே ஒவ்வொருவரும் கோரிக்கை ID 1-இல் தொடங்குகின்றனர்; `server/discover`. `<taskId>`
+சீரற்ற பணி ID-ஐ மாற்றுகிறது; சோதனைத் தரவு ஒருபோதும் பதிவுசெய்யாதது `Authorization`
+தலைப்பை.
 
-# சேவையகத்தை இயக்கு
-if __name__ == "__main__":
-    asyncio.run(run_mcp_server_with_pulsar())
+```text
+alice -> {"id":2,"method":"tools/call","params":{"name":"generate_report","arguments":{"topic":"quarterly incidents"}}}
+alice <- {"id":2,"result":{"resultType":"task","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+bob   -> {"id":2,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+bob   <- {"id":2,"error":{"code":-32602,"message":"Failed to retrieve task: Task not found"}}
+bob   #  HTTP 400
+alice -> {"id":3,"method":"tasks/cancel","params":{"taskId":"<taskId>"}}
+alice <- {"id":3,"result":{"resultType":"complete"}}
+alice -> {"id":4,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":4,"result":{"resultType":"complete","taskId":"<taskId>","status":"working","statusMessage":"Gathering sources.","pollIntervalMs":250}}
+lab   #  advance the fake clock 1000 ms: the worker reaches its next step and sees the cancel
+alice -> {"id":5,"method":"tasks/get","params":{"taskId":"<taskId>"}}
+alice <- {"id":5,"result":{"resultType":"complete","taskId":"<taskId>","status":"cancelled","statusMessage":"Cancelled at the client's request."}}
 ```
 
-### கடந்து செயல்படுத்தும் சிறந்த நடைமுறைகள்
+**இது காட்டுவது:** ஒரு பணி கைப்பிடி அங்கீகாரச் சான்று அல்ல; ரத்துசெய்தல்
+உறுதிப்படுத்தல் என்பது வேலை முடிந்துவிட்டது என்பதல்ல. Bob மறுக்கப்படுகிறார்; Alice-இன் பணி
+நிலையிலேயே இருக்கும் `working` பின்னர் ஒரு வாக்கெடுப்பு `cancelled`.
 
-MCP ஐ நேரடி ஸ்ட்ரீமிங்கில் செயல்படுத்தும் போது:
+நிலையைக் காட்டும் வரை `tasks/get` பதிலில், `resultType: "complete"` பதில் தன்னையே விவரிக்கிறது;
+மற்றும் `status` பணி விவரிக்கப்படுகிறது. இந்த விதிகள்
+[Tasks விவரக்குறிப்பிலிருந்து வருகின்றன](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md):
 
-1. **பிழை சகிப்புத்தன்மைக்காக வடிவமைக்கவும்**:
-   - சரியான பிழை கையாள்வை நடைமுறைப்படுத்தவும்
-   - தோல்வியான செய்திகளுக்காக dead-letter தரிசைகள் பயன்படுத்தவும்
-   - இடும்படையில்லா செயலிகள் வடிவமைக்கவும்
+- [பணி ரத்துசெய்தல்](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-cancellation):
+  “வெற்றியடைந்தால், சர்வர் கோரிக்கையை வெற்று **உடன்** முடிவாக உறுதிப்படுத்த வேண்டும்.” பணியின் காணக்கூடிய நிலை
+  ஆக "**இருக்கலாம்** அல்லது `working` (போன்ற
+  இறுதி அல்லாத வேறு நிலையாக) உறுதிப்படுத்தலுக்குப் பிறகும் இருக்கலாம்.” “ரத்துசெய்தல் என்பது
+  **ஒத்துழைப்புடன் நடைபெறுவது**: கோரிக்கை நோக்கத்தைத் தெரிவிக்கிறது; அதை ஏற்கலாமா,
+  எப்போது ஏற்கலாம் என்பதையும் சர்வரே தீர்மானிக்கிறது.”
+- [பாதுகாப்புக் கருத்தாய்வுகள்](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#security-considerations):
+  “சர்வர்கள் **கட்டாயம்** ஒவ்வொரு
+  பணி சார்ந்த கோரிக்கையிலும் அங்கீகாரம் மற்றும் அனுமதிச் சோதனைகளைச் செய்து, பணி அணுகுவதற்கான அனுமதி கிளையன்டுக்கு இருப்பதை உறுதிசெய்ய வேண்டும்.”
+  ”
+- [பணி வாக்கெடுப்பு](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#task-polling):
+  “கிளையன்டுகள் **வேண்டும்** செயலிழப்பு அல்லது மறுதொடக்கத்துக்குப் பிறகு வாக்கெடுப்பைத் தொடர, பணி ID-களை நீடித்த சேமிப்பகத்தில்
+  சேமிக்க வேண்டும்.”
 
-2. **செயல்திறனுக்காக மேம்படுத்தவும்**:
-   - படிக அளவுகளைச் சரி செய்யவும்
-   - தேவையான இடங்களில் தொகுக்கல் பயன்படுத்தவும்
-   - பின்வட்ட அழுத்த முறைகளை நடைமுறைப்படுத்தவும்
+“தவறான அல்லது இல்லாத `taskId`” பிழைக்கு, விவரக்குறிப்பின்
+[நெறிமுறைப் பிழைகள்](https://github.com/modelcontextprotocol/ext-tasks/blob/cc9aaac1047a9440b07486e38f37060bbebeef4c/specification/2026-07-28/tasks.md#protocol-errors)
+படி, “சர்வர்கள் **கட்டாயம்** இந்தப் பிழையைத் திருப்பித் தர வேண்டும் `tasks/get`”, அதாவது `-32602`. மற்றொரு அழைப்பாளரின் பணிக்கான பிழையை
+விவரக்குறிப்பு வரையறுக்கவில்லை. அதே
+`-32602` பிழையைத் திருப்பித் தருவது ஆய்வகத்தின்
+[நடைமுறை](../mcp-tasks/README.md#practice-in-this-lab)ஆகும்; இதனால் அழைப்பாளர் வேறொருவரின் பணி உள்ளதா என்பதை அறிய முடியாது. கிளையன்ட்
+அழைத்தவுடன் வாக்கெடுப்பை நிறுத்தலாம் என்றும் விவரக்குறிப்பு அனுமதிக்கிறது
+என்பதை. முடிவு உங்களுக்கு முக்கியமானதாக இருந்தால், தொடர்ந்து `tasks/cancel`வாக்கெடுப்பு செய்யவும்: வேலை இன்னும்
+என முடிவடையலாம் `completed`.
 
-3. **கண்காணிப்பு மற்றும் ஆய்வு செய்வது**:
-   - ஸ்ட்ரீம் செயலாக்க அளவுகோல்களை கண்காணிக்கவும்
-   - சூழல் பரவல் கண்காணிக்கவும்
-   - வித்தியாசங்களுக்கு அறிவிப்புகளை அமைக்கவும்
+### தோல்வித் தடம்: பட்டியல் மாறும்போது தெரிவி
 
-4. **உங்கள் ஸ்ட்ரீம்களை பாதுகாக்கவும்**:
-   - உணர்ச்சி மிக்க தரவுக்கு குறியாக்கம் பயன்படுத்தவும்
-   - ஆவணப்படுத்தல் மற்றும் அங்கீகாரத்தை பயன்படுத்தவும்
-   - சரியான அணுகல் கட்டுப்பாடுகளை செயல்படுத்தவும்
+மூலம்:
+[subscriptions-catalog-changes.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/subscriptions-catalog-changes.json),
+இதிலிருந்து பதிவுசெய்யப்பட்டது [சந்தாக்கள் பயிற்சி](../../03-GettingStarted/19-subscriptions/README.md)
+அதிகாரப்பூர்வ SDK-யின் நினைவகத்திலுள்ள ஸ்ட்ரீம்கள் வழியாக; இவை
+stdio-விலுள்ள அதே செய்திகளைக் கொண்டுசெல்கின்றன. `A`, `writer`, மற்றும் `B` ஒரே சர்வருக்கும்
+ஒரே பலகைக்கும் உள்ள மூன்று கிளையன்ட் இணைப்புகள். கோரிக்கை ID-கள் SDK-யினுடையவை; எதுவும் மறைக்கப்படவில்லை.
 
-
-### MCP IoT மற்றும் எட்ஜ் கணின்துறையிலும்
-
-MCP இல் வெளிநகரக் கணினித்துறையில் முன்னேற்றம்:
-
-- சாதன சூழமைப்பை செயலாக்க குழாயின் முழுவதும் பாதுகாத்தல்
-- எட்ஜ் இருந்து மேகம் வரை திறமையான தரவு ஸ்ட்ரீமிங்கை இயக்கு
-- IoT தரவு ஸ்ட்ரீமுகளில் நேரடி பகுப்பாய்வை ஆதரிக்க
-- சூழல் அறிவுடன் சாதனங்களுக்கு இடையிடை தொடர்பை எளிதாக்குதல்
-
-உதாரணம்: ஸ்மார்ட் நகர சென்சார் வலைகள்
+```text
+A      -> {"id":"listen-1","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+A      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+A      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 0, \"tasks\": []}"}],"resultType":"complete"}}
+A      #  server-to-client stream closed before any subscriptions/listen result
+A      #  app sees SubscriptionLost: subscription 'listen-1' ended without the server's graceful close; re-listen and refetch
+writer -> {"id":1,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Missed during disconnect"}}}
+writer <- {"id":1,"result":{"content":[{"text":"Added task 1: Missed during disconnect"}],"resultType":"complete"}}
+B      -> {"id":"listen-2","method":"subscriptions/listen","params":{"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      <- {"method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{"resourceSubscriptions":["board://tasks"]}}}
+B      -> {"id":1,"method":"resources/read","params":{"uri":"board://tasks"}}
+B      <- {"id":1,"result":{"contents":[{"text":"{\"revision\": 1, \"tasks\": [\"Missed during disconnect\"]}"}],"resultType":"complete"}}
+B      -> {"id":2,"method":"tools/call","params":{"name":"drain_subscriptions","arguments":{}}}
+B      <- {"id":2,"result":{"content":[{"text":"Asked every open subscription stream to close gracefully"}],"resultType":"complete"}}
+B      <- {"id":"listen-2","result":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"resultType":"complete"}}
+B      #  app sees no events before the graceful close
 ```
-Sensors → Edge Gateways → MCP Stream Processors → Real-time Analytics → Automated Responses
+
+**இது காட்டுவது:** புதிய கேட்புக் ஸ்ட்ரீமுக்கு புதிய ID-யும் புதிய
+உறுதிப்படுத்தலும் கிடைக்கின்றன; ஆனால் அது தவறவிட்ட மாற்றம் கிடைக்காது. கிளையன்ட்
+`Missed during disconnect` மீண்டும் பலகையை வாசிப்பதன் மூலம் மட்டுமே அறிகிறது; பலகை
+திருத்தம் 0-இலிருந்து திருத்தம் 1-க்கு மாறியுள்ளது.
+
+இந்த விதிகள்
+[சந்தாக்கள்](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions)
+பக்கத்திலிருந்து வருகின்றன:
+
+- [உறுதிப்படுத்தல்](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#acknowledgment):
+  “சர்வர் **கட்டாயம்** அனுப்ப வேண்டும் `notifications/subscriptions/acknowledged` சந்தாவின் ID-ஐக் கொண்ட முதல் செய்தியாக
+  உள்ள `_meta` இன் கீழ்
+  `io.modelcontextprotocol/subscriptionId`".
+- [சீரான மூடல்](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions#graceful-closure):
+  முடிவுச் செய்தியின்றி மூடப்படும் போக்குவரத்து, “எதிர்பாராத
+  துண்டிப்பைக் குறிக்கிறது; இதை கிளையன்ட் **கருதலாம்** மீண்டும்
+  இணைவதற்கான தூண்டுதலாக.” stdio-வில், “கிளையன்ட் **கட்டாயம்** மீண்டும் அனுப்ப வேண்டும் `subscriptions/listen` இதனை
+  தனது சந்தாக்களை மீண்டும் நிறுவுவதற்கு — மீண்டும் இணைப்புகளுக்கிடையே சர்வர் சந்தா நிலையைப்
+  பராமரிப்பதில்லை.”
+
+புதிய ஸ்ட்ரீமில் தவறவிட்ட மாற்றம் மீண்டும் வழங்கப்படாது; எனவே புதிய
+உறுதிப்படுத்தலுக்குப் பிறகு மீண்டும் வாசிப்பதன் மூலம் கிளையன்ட் புதுப்பித்துக் கொள்கிறது. ஆய்வகம் ஒரு
+வளத்தின் புதுப்பிப்புகளுக்குச் சந்தா செய்கிறது. இதன் `toolsListChanged`, `promptsListChanged`, மற்றும்
+`resourcesListChanged` வடிப்பான்களும் அதே கேட்புக் ஸ்ட்ரீம், உறுதிப்படுத்தல், மற்றும்
+மீட்பு வழிமுறையைப் பயன்படுத்துகின்றன; ஆனால் இந்தத் தடம் அவற்றைச் சோதிக்கவில்லை.
+
+### தோல்வித் தடம்: இந்தக் கோரிக்கையின் நிலையைச் சொல்
+
+மூலம்: [progress-request-status.json](../../../../05-AdvancedTopics/mcp-realtimestreaming/traces/progress-request-status.json),
+சந்தாக்கள் பயிற்சியின் `import_tasks` மற்றும் `add_task` கருவிகளிலிருந்து பதிவுசெய்யப்பட்டது; இவை
+அதே நினைவகத்திலுள்ள ஸ்ட்ரீம்களைப் பயன்படுத்துகின்றன. இணைப்பு `C` ஏற்கெனவே கேட்புக் ஸ்ட்ரீமைத்
+`listen-1` திறந்த நிலையில் கொண்டுள்ளது. ரிலே இரண்டு பதில்களைக் கைவிடுகிறது: `import_tasks` இரு முன்னேற்ற அறிவிப்புகளுக்குப் பிறகான முடிவு,
+மற்றும் விசையுடன் கூடிய `add_task`பதிலுக்கான பதில். SDK-யின்
+ஒரு விநாடி காலக்கெடு பின்னர் `-32001`.
+
+```text
+C -> {"id":1,"method":"tools/call","params":{"name":"import_tasks","arguments":{"titles":["Plan","Build"]},"_meta":{"progressToken":1}}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2,"message":"Imported Plan"}}
+C <- {"method":"notifications/progress","params":{"progressToken":1,"progress":2,"total":2,"message":"Imported Build"}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":1,"result":{"content":[{"text":"Imported 2 tasks"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":1,"reason":"timed out after 1s"}}
+C -> {"id":2,"method":"resources/read","params":{"uri":"board://tasks"}}
+C <- {"id":2,"result":{"contents":[{"text":"{\"revision\": 2, \"tasks\": [\"Plan\", \"Build\"]}"}],"resultType":"complete"}}
+C -> {"id":3,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"method":"notifications/resources/updated","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"uri":"board://tasks"}}
+C XX {"id":3,"result":{"content":[{"text":"Added task 3: Ship"}],"resultType":"complete"}}
+C #  app sees MCPError -32001: Request 'tools/call' timed out
+C -> {"method":"notifications/cancelled","params":{"requestId":3,"reason":"timed out after 1s"}}
+C -> {"id":4,"method":"tools/call","params":{"name":"add_task","arguments":{"title":"Ship","operation_key":"op-ship-0001"}}}
+C <- {"id":4,"result":{"content":[{"text":"Already applied: Added task 3: Ship"}],"resultType":"complete"}}
 ```
 
-### நிதி பரிவர்த்தனைகளில் மற்றும் உயர்நிலை வர்த்தகத்தில் பங்கு
+**இது காட்டுவது:** முன்னேற்றம் 2-இல் 2-ஐ எட்டியது; ஆனால் பதில் ஒருபோதும் வரவில்லை; ஆகவே
+முன்னேற்றம், வேலை நடைபெறுகிறது என்று வாடிக்கையாளருக்குத் தெரிவித்தது; அது எவ்வாறு முடிந்தது என்பதை அல்ல. வாடிக்கையாளர்
+இறக்குமதியின் முடிவை வாசிப்பதன் மூலம் அறிந்துகொள்கிறார்; அதே செயல்பாட்டு விசையுடன் எழுதும் முயற்சியைப் புதிய கோரிக்கையாக மீண்டும் செய்கிறார்
+((ID 4, 3 அல்ல)) அதை சேவையகம்
+இருமுறைப் பயன்படுத்தாத வகையில்.
 
-நிதி தரவு ஸ்ட்ரீமிங்கில் MCP முக்கிய நன்மைகள்:
+இந்த விதிகள் விவரக்குறிப்பிலிருந்து வருகின்றன:
 
-- வர்த்தக முடிவுகளுக்கு மிக குறைந்த தாமத செயலாக்கம்
-- செயலாக்க முழுவதும் பரிவர்த்தனை சூழலை பராமரித்தல்
-- சூழல் அறிவுடன் கூடிய சிக்கலான நிகழ்வு செயலாக்கத்திற்கு ஆதரவு
-- பிரிக்கப்பட்ட வர்த்தக முறைமைகளில் தரவு தொடர்ச்சியை உறுதி செய்தல்
+- [மாற்றப் பதிவு, முக்கிய மாற்றம் 4](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "போன்ற கோரிக்கை-வரம்புக்குட்பட்ட அறிவிப்புகள் `notifications/progress` மற்றும்
+  `notifications/message` ஆகியவை, அவை தொடர்புடைய
+  கோரிக்கையின் பதில் ஸ்ட்ரீமில்தான் தொடர்ந்து அனுப்பப்படும்; அந்த `subscriptions/listen` ஸ்ட்ரீமில் அல்ல".
+- [மாற்றப் பதிவு, முக்கிய மாற்றம் 9](https://modelcontextprotocol.io/specification/2026-07-28/changelog#major-changes):
+  "பதிலளிப்பு ஸ்ட்ரீம் துண்டிக்கப்பட்டால், நடப்பிலுள்ள கோரிக்கை இழக்கப்படும்; வாடிக்கையாளர்கள் அதை **கட்டாயம்**
+  புதிய கோரிக்கை ID-யுடன் புதிய கோரிக்கையாக மீண்டும் அனுப்ப வேண்டும்".
+- [முன்னேற்றம்](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress#implementation-notes):
+  "முன்னேற்ற அறிவிப்புகள் **கட்டாயம்** செயல்பாடு முடிந்ததும் நிறுத்தப்பட வேண்டும்".
+- [ரத்துசெய்தல்](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation#transport-specific-cancellation):
+  stdio-வில், "வாடிக்கையாளர் **கட்டாயம்** ஒரு `notifications/cancelled`
+  கோரிக்கை ID-ஐக் குறிப்பிடும் அறிவிப்பை அனுப்ப வேண்டும்." Streamable HTTP-வில், "
+  SSE பதில் ஸ்ட்ரீமை மூடுவதே ரத்துசெய்தல் சமிக்ஞை".
 
-### AI இயக்கிய தரவு பகுப்பாய்விலுள்ள மேம்பாட்டு முன்னேற்றங்கள்
+இந்த நினைவகத்திலுள்ள ஸ்ட்ரீம்களில், stdio-வைப் போலவே, கேட்பு புதுப்பிப்பும் முன்னேற்றமும்
+ஒரே சேனலைப் பகிர்கின்றன; `subscriptionId` மற்றும் `progressToken` அவற்றைத் தனித்தனியாக வைத்திருக்கின்றன. இவற்றில்
+Streamable HTTP-வில், முன்னேற்றம் `tools/call` POST-இன் சொந்த SSE
+பதில் ஸ்ட்ரீம் வழியாகச் செல்லும். `-32001` என்பது Python SDK-இன் நேரக்கெடு குறியீடு; விவரக்குறிப்பு பிழை அல்ல:
+மாற்றப் பதிவு `-32000` என்பதை `-32019` செயலாக்கம் தீர்மானிக்கும் என விட்டுவிடுகிறது. இந்த
+`operation_key` வாதம் நெறிமுறையின் அம்சமல்ல; ஆய்வகத்தின் பொறியியல் நடைமுறையாகும்
+; பார்க்கவும் [நம்பகத்தன்மை துணைச் சேவைகள்](../../08-BestPractices/reliability-sidecars/README.md).
 
-MCP ஸ்ட்ரீமிங் பகுப்பாய்வுக்கு புதிய வாய்ப்புகளை ஏற்படுத்துகிறது:
+## ஒரு கருவிக்குப் பின்னால் Kafka அல்லது Pulsar-ஐ இணைத்தல்
 
-- நேரடி மாதிரி பயிற்சி மற்றும் முன்னறிவிப்பு
-- ஸ்ட்ரீமிங் தரவுகளிலிருந்து தொடர்ந்த கற்றல்
-- சூழல் அறிவுடன் செயல்படும் அம்ச எடுப்பு
-- பாதுகாக்கப்பட்ட சூழலுடன் பன்மூல மாதிரி முன்னறிவிப்பு குழாய்கள்
+நிலையான MCP சேவையகத்தைப் பொதுமுகப்பாக வைத்திருந்து, உள்ளகமாக ஒரு தரகர்
+தலைப்பு//பகிர்வு அங்கீகாரம்,
+நுகர்வோர்-குழு உரிமை, ஆஃப்செட் உறுதிப்படுத்தல்கள், நகல் நிகழ்வுகளைக் கையாளுதல் ஆகியவற்றை வரையறுக்கவும். Pulsar-க்கு,
+சந்தா வகை, ஒப்புகைகள், எதிர்மறை ஒப்புகைகள், மீளனுப்பல் கொள்கை ஆகியவற்றை
+வரையறுக்கவும். அனுமதிப்பட்டியலைத் தவிர்க்க மாதிரி வழங்கும் தலைப்பு அல்லது சந்தாவைப்
+பயன்படுத்தாதீர்கள்.
 
-## எதிர்கால போக்குகள் மற்றும் புதுமைகள்
+உள்ளக வரிசைகளுக்கு வரம்பு விதித்து, வரம்பற்ற நினைவகத்தைப் பயன்படுத்துவதற்குப் பதிலாக பின்னழுத்தத்தைப் பயன்படுத்தவும்.
+காலக்கெடுகளையும் ரத்துசெய்தலையும் தொடர்ச்சியாகப் பரப்பி, வாழ்க்கைச்சுழற்சி
+துப்புரவின்போது நுகர்வோரை மூடவும். பெறப்பட்டதற்கான ஒப்புகையை வெற்றிகரமான செயலாக்கத்திலிருந்து தனியாக வைத்திருக்கவும்.
+உங்கள் பயன்பாட்டின் மாறாத நிபந்தனை நிறைவேறிய பிறகே பாதுகாப்பான சோதனைநிலையைப் பதிவு செய்யவும்.
+MCP-யோ தரகரோ பக்கவிளைவுகள் துல்லியமாக ஒருமுறை மட்டுமே நிகழ்வதைத் தானாக உறுதிசெய்யாது.
 
-### நேரடி சூழலில் MCP வளர்ச்சி
+IoT-க்காக, நிகழ்வு நேரத்தைப் பயன்படுத்தி தாமதமாக வரும் அளவீடுகளையும் ஏற்றுக்கொள்ளவும். நிதி அல்லது செயல்பாட்டு
+முடிவுகளுக்காக, குறைந்த தாமதத்தைச் சரியானதற்குச் சமமாகக் கருதாதீர்கள்; பழைய தரவு மற்றும்
+வரிசையற்ற நிகழ்வுகளுக்கான கொள்கைகளை வரையறுக்கவும். பகுப்பாய்வுக்காக, மீள்செயலாக்கம் மற்றும்/பின்நிரப்பல் பணிச்சுமைகளை
+ஊடாடும் கோரிக்கைகளிலிருந்து பிரித்து, பகிரப்பட்ட ஒதுக்கீடுகளைப் பாதுகாக்கவும்.
 
-எதிர்காலத்தில் MCP குறித்து:
+## வரம்புகளைச் சோதித்து ஆதாரமளித்தல்
 
-- **குவாண்டம் கணினி ஒருங்கிணைப்பு**: குவாண்டம் அடிப்படையிலான ஸ்ட்ரீமிங் அமைப்புகள் தயாரித்தல்
-- **எட்ஜ்-பூர்வ செயலாக்கம்**: அதிகமான சூழல் அறிவுடைய செயலாக்கத்தை எட்ஜ் சாதனங்களுக்கு மாற்றுதல்
-- **தானாக மேம்படும் ஸ்ட்ரீமிங் நிரலாக்கம்**: தானாகவே செயல்திறன் உயரும் குழாய்கள்
-- **மக்கள் ஒன்று கூடி செயலாக்கம்**: தனியுரிமையை பராமரித்த பங்கு செயலாக்கம்
+செயற்கை கண்காணிப்பு தயாரிப்பாளருக்குப் பதிலாக நீங்கள் கட்டுப்படுத்தும் தரகரைப் பயன்படுத்தி,
+வரம்பிடப்பட்ட கருவி இடைமுகத்தைத் தக்கவைக்கவும். நகல் மற்றும் வரிசையற்ற நிகழ்வுகள், நுகர்வோர்
+தோல்வி, காலாவதியான கர்சர், ரத்துசெய்தல், முழுமையான உள்ளக வரிசை ஆகியவற்றைச் சோதிக்கவும். கோரிக்கை தாமதத்துடன்,
+முடிவிலிருந்து முடிவுவரையான நிகழ்வு வயதையும் அளவிடவும்.
 
-### தொழில்நுட்ப முன்னேற்றங்கள்
+உள்ளக எடுத்துக்காட்டு MCP எல்லையைச் சோதிக்கிறது; இது நேரடி
+Kafka//Pulsar இணைப்பு, நிலையான மீள்செயலாக்கம், மேகப் பயன்பாடு, செயல்திறன் அல்லது முழுமையான
+நிகழ்வு செயலாக்கத் தளத்தை நிறுவுவதில்லை. ஒதுக்கப்பட்ட தரகர்களைக் கொண்டு அவற்றைச் சோதிக்கவும்.
 
-MCP ஸ்ட்ரீமிங்கை வடிவமைக்கும் மறுமொழி தொழில்நுட்பங்கள்:
+தோல்விக் காட்சிப்பதிவுகள் நினைவகப் போக்குவரத்துகளையும் போலிக் கடிகாரத்தையும் பயன்படுத்துகின்றன. அவை
+உண்மையான பிணையத் துண்டிப்பையோ, Streamable HTTP பதில் ஸ்ட்ரீம் முன்னேற்றத்தின் நடுவில்
+துண்டிக்கப்படுவதையோ, C# Tasks ஆய்வகத்தையோ காட்டுவதில்லை.
 
-1. **AI-திறமையுடைய ஸ்ட்ரீமிங் ஒப்பந்தங்கள்**: AI பண்புகளுக்கான தனிப்பயன் ஒப்பந்தங்கள்
-2. **நியூரோமார்பிக் கணினி ஒருங்கிணைப்பு**: தம்பதியினைப் போல செயல்படும் கணினித் தொழில்நுட்பம்
-3. **சேவையற்ற ஸ்ட்ரீமிங்**: கட்டமைப்பு மேலாண்மையின்றி நிகழ்வு சார்ந்த ஸ்ட்ரீமிங்
-4. **பிரிக்கப்பட்ட சூழல் சேமிப்புக்கள்**: உலகளாவிய அளவில் பகிரப்பட்ட ஆனால் உயர்ந்த தொடர்ச்சியுடைய சூழல் மேலாண்மை
+## சரிபார்த்து மீள்பார்க்கவும்
 
-## செயல்பாட்டு பயிற்சிகள்
+ஒரு கருவி அழைப்பின் முன்னேற்ற ஸ்ட்ரீம் நிலையான தரகர் சந்தாவா?
+இல்லை. அது அந்தக் கோரிக்கைக்குச் சொந்தமானது; நிலையான மீள்பதிவும் சோதனைநிலைகளும் தனியான
+பயன்பாடு மற்றும் தரகர் சார்ந்த கவலைகள். உள்ளக எடுத்துக்காட்டு வரம்பிடப்பட்ட
+செயற்கை தொகுதியைச் செயலாக்குகிறது; நேரடி நிகழ்வுகளை அல்ல.
 
-### பயிற்சி 1: அடிப்படையான MCP ஸ்ட்ரீமிங் குழாயை அமைத்தல்
+ஒரு சேவையகம் உங்கள் `tasks/cancel`-ஐ ஒப்புக்கொண்டுள்ளது. வேலை நின்றுவிட்டதா? அவசியம்
+இல்லை. ரத்துசெய்தல் ஒத்துழைப்பின் அடிப்படையிலானது; எனவே முடிவு
+முக்கியமானதாக இருந்தால் தொடர்ந்து வினவுங்கள். உங்கள் கேட்பு ஸ்ட்ரீம் துண்டிக்கப்பட்டால், மீண்டும் கேட்டு மீள்வாசிப்பு செய்யுங்கள்: புதிய
+ஸ்ட்ரீம் நீங்கள் தவறவிட்டதை மீண்டும் அனுப்பாது.
 
-இந்த பயிற்சியில், நீங்கள் எப்படி:
-- அடிப்படையாக MCP ஸ்ட்ரீமிங் சூழலை கட்டமைப்பது
-- ஸ்ட்ரீம் செயலாக்கத்தில் சூழல் மேலாளர்களை செயல்படுத்துவது
-- சூழல் பாதுகாப்பை சோதித்து உறுதிசெய்வது என்பதை கற்றுக்கொள்வீர்கள்
+## அடுத்து என்ன
 
-### பயிற்சி 2: நேரடி பகுப்பாய்வு டாஷ்போர்ட்டை உருவாக்குதல்
-
-முழுமையான பயன்பாட்டை உருவாக்குங்கள்:
-- MCP பயன்படுத்தி ஸ்ட்ரீமிங் தரவை ஏற்றுதல்
-- சூழலை பராமரிக்கவும் ஸ்ட்ரீமிங் செயலாற்றல் செய்தல்
-- முடிவுகளை நேரடியாக காட்சிப்படுத்தல்
-
-### பயிற்சி 3: MCP உடன் சிக்கலான நிகழ்வு செயலாக்கம்
-
-மேம்பட்ட பயிற்சி:
-- ஸ்ட்ரீம்களில் எடுத்துக்காட்டுகளை கண்டறிதல்
-- பல ஸ்ட்ரீம்களுக்கிடையே சூழல் ஒப்பீடு
-- பாதுகாக்கப்பட்ட சூழலுடன் சிக்கலான நிகழ்வுகளை உருவாக்குதல்
-
-## கூடுதல் வளங்கள்
-
-- [Model Context Protocol Specification](https://modelcontextprotocol.io) - அதிகாரப்பூர்வ MCP குறிப்புரை மற்றும் ஆவணங்கள்
-- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) - ஸ்ட்ரீம் செயலாக்கத்திற்கு காஃப்காவைப் பற்றி கற்றுக்கொள்ளவும்
-- [Apache Pulsar](https://pulsar.apache.org/) - ஒருங்கிணைந்த செய்தி மற்றும் ஸ்ட்ரீமிங் தளம்
-- [Streaming Systems: The What, Where, When, and How of Large-Scale Data Processing](https://www.oreilly.com/library/view/streaming-systems/9781491983867/) - ஸ்ட்ரீமிங் கட்டமைப்புகளுக்கான விரிவான புத்தகம்
-- [Microsoft Azure Event Hubs](https://learn.microsoft.com/azure/event-hubs/event-hubs-about) - நிர்வகிக்கப்படும் நிகழ்வுக் குவியல் சேவை
-- [MLflow Documentation](https://mlflow.org/docs/latest/index.html) - இயந்திர கற்றல் மாதிரி கண்காணிப்பு மற்றும் செயல்படுத்தல்
-- [Real-Time Analytics with Apache Storm](https://storm.apache.org/releases/current/index.html) - நேரடி கணிதக்கூறுகளுக்கான செயலாக்க கட்டமைப்பு
-- [Flink ML](https://nightlies.apache.org/flink/flink-ml-docs-master/) - ஆப்பாசி ஃப்லிங்க் க்கான இயந்திர கற்றல் நூலகம்
-- [LangChain Documentation](https://python.langchain.com/docs/get_started/introduction) - LLM களைப் பயன்படுத்தி பயன்பாடுகளை உருவாக்குதல்
-
-
-## கற்றல் விளைவுகள்
-
-இந்த தொகுப்பை முடித்தவுடன், நீங்கள்:
-
-- நேரடி தரவு ஸ்ட்ரீமிங்கின் அடிப்படைகள் மற்றும் சவால்களை புரிந்து கொள்வீர்கள்
-- மாதிரி சூழல் ஒப்பந்தம் (MCP) நேரடி ஸ்ட்ரீமிங்கை எவ்வாறு மேம்படுத்துகிறது என்பதைக் கூற முடியும்
-- காஃப்கா மற்றும் புல்ஸர் போன்ற பிரபலமான கட்டமைப்புகளைப் பயன்படுத்தி MCP அடிப்படையிலான ஸ்ட்ரீமிங் தீர்வுகளை செயல்படுத்த முடியும்
-- MCP மூலம் பிழையற்ற மற்றும் உயர் செயல்திறன் கொண்ட ஸ்ட்ரீமிங் கட்டமைப்புகளை வடிவமைக்கவதும், நேர்த்தியாக அமல்படுத்தவதும் முடியும்
-- IoT, நிதி வர்த்தகம் மற்றும் AI இயக்கப்பட்ட பகுப்பாய்வு பயன்பாடுகளுக்கு MCP கருத்துக்களை பயன்படுத்த முடியும்
-- MCP அடிப்படையிலான ஸ்ட்ரீமிங் தொழில்நுட்பங்களில் வளர்ச்சியடையும் போக்குகளை மற்றும் எதிர்கால புதுமைகளைக் கணிக்க முடியும்
-
-## அடுத்தது என்ன
-
-- [5.11 நேரடி தேடல்](../mcp-realtimesearch/README.md)
+**முந்தையது:** [இணையத் தேடல்](../web-search-mcp/README.md) ·
+**அடுத்து:** [நிகழ்நேர இணையத் தேடல்](../mcp-realtimesearch/README.md).
 
 ---
 

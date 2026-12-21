@@ -1,120 +1,139 @@
-## How to Start  
+# Bẹrẹ́ sí í
+
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
 [![Build Your First MCP Server](../../../translated_images/pcm/04.0ea920069efd979a.webp)](https://youtu.be/sNDZO9N4m9Y)
 
-_(Click di image wey dey above make you fit watch video of dis lesson)_
+_(Click di image wey dey up to watch video of dis lesson)_
 
-Dis section get plenti lessons: 
+## Wetin you go learn
 
-- **1 Your first server**, for dis first lesson, you go learn how to create your first server and check am wit inspector tool, beta way to test and debug your server, [go di lesson](01-first-server/README.md)
+First, finish [di main concepts](../01-CoreConcepts/README.md). Den follow dese
+lessons for dis order. A **server** dey provide tools or data; a **client** dey connect
+to am. Large language model (LLM) no compulsory for di first two lessons.
+Stdio mean standard input and output: di streams wey host dey use take exchange
+messages wit local server process.
 
-- **2 Client**, for dis lesson, you go learn how to write client wey fit connect to your server, [go di lesson](02-client/README.md)
+1. [Build your first server](01-first-server/README.md).
+2. [Create a client](02-client/README.md).
+3. [Add LLM to your client](03-llm-client/README.md).
+4. [Use server for Visual Studio Code](04-vscode/README.md).
+5. [Use local stdio transport](05-stdio-server/README.md).
+6. [Use Streamable HTTP](06-http-streaming/README.md).
+7. [Check and debug server](13-mcp-inspector/README.md).
 
-- **3 Client wit LLM**, beta way to write client na to add LLM so e fit "talk" wit your server wetin e go do, [go di lesson](03-llm-client/README.md)
+Next, study [MCP security](../02-Security/README.md), den
+[simple authentication](11-simple-auth/README.md),
+[OAuth](../05-AdvancedTopics/mcp-oauth2-demo/README.md), and
+[Microsoft Entra security](../05-AdvancedTopics/mcp-security-entra/README.md).
+Come back here for [testing](08-testing/README.md) and
+[deployment](09-deployment/README.md), den continue to
+[practical implementation](../04-PracticalImplementation/README.md).
 
-- **4 Consuming a server GitHub Copilot Agent mode for Visual Studio Code**. Here, we dey look how to run our MCP Server inside Visual Studio Code, [go di lesson](04-vscode/README.md)
+### Other ways to learn
 
-- **5 stdio Transport Server** stdio transport na di recommended standard for local MCP server-to-client communication, wey dey give secure subprocess-based communication wit process isolation inside [go di lesson](05-stdio-server/README.md)
+Explore [Microsoft Foundry Toolkit](07-aitk/README.md) or
+[other MCP hosts](12-mcp-hosts/README.md) after you fit run local server.
+After di main learning path, try [advanced server usage](10-advanced/README.md),
+[stateless requests and explicit handles](17-stateless-core/README.md),
+[multi-round-trip user input](18-multi-round-trip/README.md) (wey include
+URL mode: ask for browser witout exposing credentials),
+[subscriptions and change events](19-subscriptions/README.md),
+[migrate a November peer and prove which protocol run](20-migrate-legacy-peer/README.md), or
+[MCP Apps](15-mcp-apps/README.md). Dese dey beyond beginner path.
 
-- **6 HTTP Streaming wit MCP (Streamable HTTP)**. Learn about di standard
-	remote transport for [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http),
-	plus di old session-based way wey dem still dey use for di lesson.
-	[go di lesson](06-http-streaming/README.md)
+Dem don remove di standalone Sampling demos. See
+[where lesson 3.14 move go](14-sampling/README.md): ask user for 3.18, or call
+model direct for 5.6.
 
-- **7 Using AI Toolkit for VSCode** to consume and test your MCP Clients and Servers [go di lesson](07-aitk/README.md)
+**Optional – cloud dey required:** [Wetin be Foundry Toolbox?](16-foundry-toolbox/README.md)
+dey list di tools wey dey inside Microsoft Foundry toolbox. E need Azure (paid resources)
+and e no dey inside di free beginner track.
 
-- **8 Testing**. Here we go focus well well on how we fit test our server and client different way, [go di lesson](08-testing/README.md)
+Di Model Context Protocol (MCP) na open protocol wey dey standardize how applications dey provide context to LLMs. Think of MCP like USB-C port for AI applications—it dey provide standard way to connect AI models to different data sources and tools.
 
-- **9 Deployment**. Dis chapter go show different ways to deploy your MCP solutions, [go di lesson](09-deployment/README.md)
+## Learning Objectives
 
-- **10 Advanced server usage**. Dis chapter go cover advanced server usage, [go di lesson](./10-advanced/README.md)
-
-- **11 Auth**. Dis chapter go show how to add simple auth, from Basic Auth to JWT and RBAC. E beta to start here then check Advanced Topics for Chapter 5 and do more strong security like dem talk for Chapter 2, [go di lesson](./11-simple-auth/README.md)
-
-- **12 MCP Hosts**. Configure and use popular MCP host clients like Claude Desktop, Cursor, Cline, and Windsurf. Learn transport types and troubleshooting, [go di lesson](../../../03-GettingStarted/12-mcp-hosts/README.md)
-
-- **13 MCP Inspector**. Debug and test your MCP servers sharp sharp wit MCP Inspector tool. Learn how to troubleshoot tools, resources, and protocol messages, [go di lesson](./13-mcp-inspector/README.md)
-
-- **14 Sampling**. Learn the old Sampling style for `2025-11-25` and
-	how to switch to new design wey direct connect LLM provider. Sampling don
-	stop for MCP `2026-07-28`. [go di lesson](./14-sampling/README.md)
-
-- **15 MCP Apps**. Build MCP Servers wey fit reply with UI instructions, [go di lesson](./15-mcp-apps/README.md)
-
-Di Model Context Protocol (MCP) na open protocol wey dey make am standard how apps dey provide context to LLMs. Think am like USB-C port for AI apps - e dey give common way to connect AI models to different data sources and tools.
-
-## Wetin You Go Learn
-
-By di end of dis lesson, you go fit:
+By di time you finish dis lesson, you go fit:
 
 - Set up development environments for MCP for C#, Java, Python, TypeScript, and JavaScript
 - Build and deploy basic MCP servers wit custom features (resources, prompts, and tools)
-- Create host apps wey connect to MCP servers
+- Create host applications wey connect to MCP servers
 - Test and debug MCP implementations
-- Understand common setup wahalas and how to solve dem
+- Understand common setup challenges and dia solutions
 - Connect your MCP implementations to popular LLM services
 
-## How to Set Up Your MCP Environment
+## Setting Up Your MCP Environment
 
-Before you start to work wit MCP, e important to ready your development environment and sabi di basic workflow. Dis section go guide you for di first steps to make your MCP start smooth.
+Before you start to work wit MCP, e important make you prepare your development environment and understand di basic workflow. Dis section go guide you through di first setup steps to make sure say you start wit MCP smoothly.
 
-### Wetin You Need Before You Start
+### Prerequisites
 
-Before you put hand for MCP development, make sure say you get:
+Before you start MCP development, make sure say you get:
 
 - **Development Environment**: For di language wey you choose (C#, Java, Python, TypeScript, or JavaScript)
 - **IDE/Editor**: Visual Studio, Visual Studio Code, IntelliJ, Eclipse, PyCharm, or any modern code editor
 - **Package Managers**: NuGet, Maven/Gradle, pip, or npm/yarn
-- **API Keys**: For any AI service wey you wan use for your host apps
+- **API keys**: Na only for examples wey dey call external AI service; di first
+  local server and client no need am. No put keys for source control.
 
 
 ### Official SDKs
 
-For di chapters wey dey come, you go see solutions wey dem build wit Python, TypeScript,
-Java and .NET. These na di official SDKs.
+For di chapters wey dey come, you go see solutions wey use Python, TypeScript,
+Java and .NET. Na here official SDKs dey.
 
-SDK support for MCP `2026-07-28` dey come one by one for every language.
-Before you run example, check package version and SDK release notes
-for di protocol versions wey e support. See di
+SDK support for MCP `2026-07-28` dey roll out separately for each language.
+Before you run example, check di package version and di SDK release notes
+for protocol revisions wey dem support. See di
 [official SDK list](https://modelcontextprotocol.io/docs/sdk):
-- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Maintained wit Microsoft
-- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Maintained wit Spring AI
-- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Official TypeScript implementation
-- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Official Python implementation (FastMCP)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Official Kotlin implementation
-- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Maintained wit Loopwork AI
-- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Official Rust implementation
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Official Go implementation
+- [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) - Dem dey maintain am together wit Microsoft
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk) - Dem dey maintain am together wit Spring AI
+- [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Di official TypeScript implementation
+- [Python SDK](https://github.com/modelcontextprotocol/python-sdk) - Di official Python implementation (`MCPServer`, wey dem call `FastMCP` before SDK 2.x)
+- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk) - Di official Kotlin implementation
+- [Swift SDK](https://github.com/modelcontextprotocol/swift-sdk) - Dem dey maintain am together wit Loopwork AI
+- [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk) - Di official Rust implementation
+- [Go SDK](https://github.com/modelcontextprotocol/go-sdk) - Di official Go implementation
+
+## Check wetin you don understand
+
+1. Wetin be di difference between MCP client and MCP server?
+2. Which transport dey start local server as subprocess?
+3. Wetin you suppose study before you expose server to other users?
+
+MCP client dey connect to server, wey dey provide capabilities like tools.
+Di stdio transport dey use local subprocess. Study di security stage before
+you make server available to other people.
 
 ## Main Points
 
-- Setting up MCP development environment na easy tin wit language SDKs
-- Building MCP servers na to create tools and register dem wit clear schemas
-- MCP clients connect to servers and models to use beta features dem
-- Testing and debugging na key for reliable MCP development
-- Deployment fit be local development or cloud solutions
+- E easy to set up MCP development environment wit SDKs for each language
+- To build MCP servers, you go create and register tools wit clear schemas
+- MCP clients dey connect to servers and models to use extra capabilities
+- Testing and debugging dey important to make MCP implementations reliable
+- Deployment options dey start from local development reach cloud-based solutions
 
 ## Practice
 
-We get some samples wey dey complement di exercises for all chapters for dis section. Each chapter get their own exercises and assignments too.
+We get samples wey dey add to di exercises wey you go see for all chapters for dis section. Also, each chapter get im own exercises and assignments
 
 - [Java Calculator](./samples/java/calculator/README.md)
-- [.NET Calculator](../../../03-GettingStarted/samples/csharp)
+- [.NET Calculator](./samples/csharp/README.md)
 - [JavaScript Calculator](./samples/javascript/README.md)
 - [TypeScript Calculator](./samples/typescript/README.md)
-- [Python Calculator](../../../03-GettingStarted/samples/python)
+- [Python Calculator](./samples/python/README.md)
 
-## More Resources
+## Extra Resources
 
 - [Build Agents using Model Context Protocol on Azure](https://learn.microsoft.com/azure/developer/ai/intro-agents-mcp)
-- [Remote MCP with Azure Container Apps (Node.js/TypeScript/JavaScript)](https://learn.microsoft.com/samples/azure-samples/mcp-container-ts/mcp-container-ts/)
-- [.NET OpenAI MCP Agent](https://learn.microsoft.com/samples/azure-samples/openai-mcp-agent-dotnet/openai-mcp-agent-dotnet/)
 
-## Wetin Next
+## Wetin come next
 
 Start wit di first lesson: [Creating your first MCP Server](01-first-server/README.md)
 
-After you don finish dis module, continue to: [Module 4: Practical Implementation](../04-PracticalImplementation/README.md)
+After Inspector, follow di security and testing stages for
+[your learning path](#your-learning-path) before you continue to Module 4.
 
 ---
 

@@ -1,660 +1,127 @@
-> [பழையது: 2026-07-28 வெளியீடு வேட்பாளர்](https://blog.modelcontextprotocol.io/posts/2026-07-28-release-candidate/#roots-sampling-and-logging-are-deprecated)
+# வெளிப்படையான சூழலும் சேவையகம் உருவாக்கிய கைப்பிடிகளும்
 
-# MCP ரூட் கன்டெக்ஸ்ட்கள்
+இந்தப் பாடம் இலக்காகக் கொள்வது [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+எடுத்துக்காட்டில் Python பயன்படுத்தப்படுகிறது **3.13.17** மற்றும் அதிகாரப்பூர்வமான `mcp` SDK **2.3.0**.
 
-> **பழையது அறிவிப்பு:** `2026-07-28` MCP குறிப்பீட்டு வெளியீடு வேட்பாளர் ரூட்‌களை கருவி பரிமாற்றிகள், வள URIகள் அல்லது சர்வர் கட்டமைப்பிற்கு பதிலாக பழையதாகக் குறிக்கிறது. ரூட்‌கள் `2025-11-25` மற்றும் எந்தவொரு சீர்திருத்தப்பட்ட கால அடுத்த ஒரு வருடத்திற்கு காமோட்டமாக செயல்படுகின்றன, எனவே இந்த பாடத்தில் உள்ள அனைத்தும் செல்லுபடியாகும் - ஆனால் புதிய சர்வர் வடிவமைப்புகள் மாற்று முறைமையை மதிப்பாய்வு செய்ய வேண்டும். பார்க்க [MCP இல் என்ன மாற்றமாவது: 2026-07-28 வெளியீடு வேட்பாளர்](../../01-CoreConcepts/mcp-2026-07-28-release-candidate.md).
-
-ரூட் கன்டெக்ஸ்ட்கள் Model Context Protocol இல் அடிப்படையான கொள்கை ஆகும், இது பல கோரிக்கைகள் மற்றும் அமர்வுகளுக்கு இடையில் உரையாடல் வரலாறு மற்றும் பகிர்ந்து கொள்ளப்பட்ட நிலையை நிலைத்திருக்கும் படியளவாக ஒரு நிலையான அடுக்கை வழங்குகிறது.
-
-## அறிமுகம்
-
-இந்த பாடத்தில், நாம் MCP இல் ரூட் கன்டெக்ஸ்ட்களை உருவாக்குவது, நிர்வகித்தல் மற்றும் பயன்படுத்துவது எப்படி என்பதை ஆராய்வோம்.
+**நிலை 5 · மேம்பட்டது · மதிப்பிடப்பட்ட நேரம் 60–120 நிமிடங்கள்**, அமைப்பு, பதிவிறக்கங்கள்,
+மற்றும் கிளவுட் வழங்கல் ஆகியவற்றைத் தவிர்த்து. முடிக்கவும் [Module 09](../../09-CaseStudy/README.md)
+மேலும் தயார் செய்யவும் [உள்ளூர் சோதனைச் சூழலை](../README.md#run-and-validate).
+கைப்பிடி என்பது சேவையகத்தில் வைக்கப்பட்டுள்ள நிலையைச் சுட்டிக்காட்டப் பயன்படும், பொருள் புரியாத அடையாளங்காட்டி. OS என்பது
+இயங்குதளம்.
 
 ## கற்றல் நோக்கங்கள்
 
-இந்தப் பாடத்தின் முடிவில், நீங்கள் முடியும்:
+- கருவி மதிப்புருக்களின் வழியாகச் சூழலை வெளிப்படையாக அனுப்பவும்.
+- சூழலைத் தேர்ந்தெடுப்பதையும் தரவை அணுக அனுமதி இருப்பதையும் வேறுபடுத்திப் புரிந்துகொள்ளவும்.
+- பொருள் புரியாத சூழல் கைப்பிடியை உருவாக்கவும், பயன்படுத்தவும், காலாவதியாகச் செய்யவும், ரத்து செய்யவும்.
+- நெறிமுறை அமர்வுகள் இல்லாமல் அழைப்புகளுக்கு இடையிலான நிலையை வடிவமைக்கவும்.
 
-- ரூட் கன்டெக்ஸ்ட்களின் நோக்கம் மற்றும் அமைப்பை புரிந்துகொள்ளவும்
-- MCP கிளையண்ட் நூலகங்களைப் பயன்படுத்தி ரூட் கன்டெக்ஸ்ட்களை உருவாக்கவும், நிர்வகிக்கவும்
-- .NET, ஜாவா, ஜாவாஸ்கிரிப்ட் மற்றும் பைதான் பயன்பாடுகளில் ரூட் கன்டெக்ஸ்ட்களை செயல்படுத்தவும்
-- பல-துருப்புள்ள உரையாடல்களுக்கும் நிலை நிர்வகிப்புக்கும் ரூட் கன்டெக்ஸ்ட்களை பயன்படுத்தவும்
-- ரூட் கன்டெக்ச்ட் நிர்வகிப்புக்கான சிறந்த நடைமுறைகளை நடைமுறைப்படுத்தவும்
+## இது Roots-ஐ ஏன் மாற்றுகிறது
 
-## ரூட் கன்டெக்ஸ்ட்களைப் புரிந்துகொள்வது
+ஒரே ஆவணத்தைக் குறிப்பிடுவதற்கு ஒரு பயன்பாட்டிற்கு அடிக்கடி பல அழைப்புகள் தேவைப்படும். அதற்கு
+கோப்பு முறைமையின் ரூட்களை அறிவிக்கக் கிளையண்ட் தேவையில்லை; தொடங்கப்பட்ட இணைப்பைச் சேவையகம் நினைவில் வைத்திருக்கவும்
+வேண்டியதில்லை. தற்போது பயன்பாட்டில் உள்ள மூன்று முறைகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்:
 
-ரூட் கன்டெக்ஸ்ட்கள் தொடர்புடைய தொடர்ச்சியான தொடர்புகளுக்கான வரலாறு மற்றும் நிலையை கையாளும் கொண்டெய்னர்களாக செயல்படுகின்றன. அவை கீழ்வருமாறு உதவுகின்றன:
+| தேவை | முறை |
+| --- | --- |
+| சிறிய சூழல் | அனுமதிப்பட்டியலில் உள்ள ஆவணப் பெயரை வாதமாக அனுப்பவும் |
+| முகவரியிடக்கூடிய உள்ளடக்கம் | படி `lesson://documents/weather` |
+| அழைப்புகளுக்கு இடையிலான நிலை | சேவையகம் உருவாக்கிய பொருள் புரியாத கைப்பிடியை வாதமாக அனுப்பவும் |
 
-- **உரையாடல் நிலைத்தன்மை**: தொடர்பிருந்த பல-துரு உரையாடல்களை பராமரித்தல்
-- **நினைவக நிர்வாகம்**: தொடர்புகளுக்கு இடையில் தகவலை சேமித்தல் மற்றும் மீட்டெடுத்தல்
-- **நிலை நிர்வாகம்**: சிக்கலான பணிச்சுற்றங்களில் முன்னேற்றத்தை கண்காணித்தல்
-- **கன்டெக்ஸ்ட் பகிர்வு**: பல கிளையண்ட்கள் ஒரே உரையாடல் நிலைக்கு அணுக தீர்வுகொடுத்தல்
+URI-யோ கைப்பிடியோ அனுமதி வழங்கும் முடிவல்ல. வழங்கப்படும் கோப்பு முறைமைப்
+பாதை, அந்தப் பாதையைப் படிக்க அனுமதி வழங்காது.
 
-MCP இல், ரூட் கன்டெக்ஸ்ட்களுக்கு உள்ள முக்கிய அம்சங்கள்:
+## எடுத்துக்காட்டை இயக்கவும்
 
-- ஒவ்வொரு ரூட் கன்டெக்ஸ்டுக்கும் தனித்துவமான அடையாளம் உண்டு.
-- அவை உரையாடல் வரலாறு, பயனர் விருப்பங்கள் மற்றும் பிற மெட்டாடேட்டாவை கொண்டிருக்க முடியும்.
-- அவற்றை தேவையானபோது உருவாக்கவும், அணுகவும், காப்பகப்படுத்தவும் முடியும்.
-- அவை நுட்பமான அணுகல் கட்டுப்பாடு மற்றும் அனுமதிகளை ஆதரிக்கின்றன.
+இலிருந்து `05-AdvancedTopics`, நிறுவவும் [குறிப்பிட்ட பதிப்புகளைக் கொண்ட தேவையான தொகுப்புகளை](../../../../05-AdvancedTopics/requirements.txt)
+மெய்நிகர் சூழலில், பின்னர் இயக்கவும்:
 
-## ரூட் கன்டெக்ஸ் வாழ்நாள் சுழல்
-
-```mermaid
-flowchart TD
-    A[ரூட் சூழலை உருவாக்கவும்] --> B[மெட்டாடேட்டாவுடன் தொடங்கவும்]
-    B --> C[சூழல் ஐடியுடன் கோரிக்கைகள் அனுப்பவும்]
-    C --> D[முடிவுகளுடன் சூழலை புதுப்பிக்கவும்]
-    D --> C
-    D --> E[செயல்முறை நிறைந்தபோது சூழலை ஆவணப்படுத்தவும்]
+```powershell
+python samples\advanced_client.py
 ```
 
-## ரூட் கன்டெக்ஸ்ட்களுடன் வேலை செய்யுதல்
+இந்த [சேவையகம்](../../../../05-AdvancedTopics/samples/advanced_server.py) தன்னிச்சையான கோப்பு முறைமைப் பாதைகளை ஏற்றுக்கொள்வதற்குப் பதிலாக, சிறிய பொது ஆவண
+அனுமதிப்பட்டியலைப் பயன்படுத்துகிறது. இந்த
+[கிளையண்ட்](../../../../05-AdvancedTopics/samples/advanced_client.py) திறக்கிறது `weather`, திரும்பப் பெறப்பட்ட கைப்பிடியை அனுப்புகிறது
+க்கு `read_context`மூடுகிறது; இது ஒரு `finally` தொகுதியைப் பயன்படுத்துகிறது. இது
+`Client(..., mode="2026-07-28")`பயன்படுத்துகிறது; தொடக்கக் கைகுலுக்கல் எதுவும் இல்லை.
 
-ரூட் கன்டெக்ஸ்ட்களை உருவாக்கி, நிர்வகிப்பது எப்படி என்பதை ஒரு உதாரணம் கீழே கொடுக்கப்பட்டுள்ளது.
+இந்த `ContextStore` ஒவ்வொரு கைப்பிடியையும் உள்ளூர் OS முதன்மையுடன் இணைத்து, அதை 60 வினாடிகளுக்குப் பிறகு காலாவதியாக்குகிறது
+மேலும் ஒவ்வொரு வாசிப்பின்போதும் ஆவண அனுமதிப்பட்டியலை மீண்டும் சரிபார்க்கிறது. ரத்துசெய்தல்
+கைப்பிடியை நீக்குகிறது. தெரியாத, காலாவதியான, உரிமையாளர் பொருந்தாத, ரத்துசெய்யப்பட்ட கைப்பிடிகள் அனைத்தும்
+ஒரே பிழையைத் தருகின்றன; இதனால் அழைப்பாளர்கள் மற்றொரு பயனரின் கைப்பிடியை வேறுபடுத்திக் கண்டறிய முடியாது.
 
-### C# செயல்படுத்தல்
+இது ஒரு **stdio-மட்டும் கொண்ட சூழல் எடுத்துக்காட்டு**. இதன் OS பயனர் இணைப்பு பொருத்தமானது
+உள்ளூரில் தொடங்கப்படும் துணைச் செயல்முறைக்கு; பகிரப்பட்ட தொலை HTTP சேவையகத்துக்கு அல்ல. பயன்பாட்டில்
+வைக்கும் பதிப்பு, முதன்மையைச் சரிபார்க்கப்பட்ட அங்கீகார மிடில்வேரிலிருந்து பெற வேண்டும்;
+கருவி வாதத்திலிருந்தோ, கிளையண்ட் மெட்டாடேட்டாவிலிருந்தோ, தன்னிச்சையான கோரிக்கைத் தலைப்பிலிருந்தோ அல்ல.
+பல பிரதிகளுக்கு கைப்பிடிகள் தேவைப்பட்டால், அவற்றை அங்கீகரிக்கப்பட்ட பகிரப்பட்ட பின்தளத்தில் சேமிக்கவும்.
+கைப்பிடியை மறைகுறியாக்க ரீதியாகக் கணிக்க முடியாததாக இருந்தாலும், காலாவதியாகும் நேரத்தையும் ஒவ்வொரு செயல்பாட்டுக்குமான
+அனுமதிச் சரிபார்ப்புகளையும் வைத்திருக்கவும்.
 
-```csharp
-// .NET Example: Root Context Management
-using Microsoft.Mcp.Client;
-using System;
-using System.Threading.Tasks;
-using System.Collections.Generic;
+## அழைப்பாளர் A-வின் கைப்பிடி அழைப்பாளர் B-க்கு மறுக்கப்படுவதை நிரூபிக்கவும்
 
-public class RootContextExample
-{
-    private readonly IMcpClient _client;
-    private readonly IRootContextManager _contextManager;
-    
-    public RootContextExample(IMcpClient client, IRootContextManager contextManager)
-    {
-        _client = client;
-        _contextManager = contextManager;
-    }
-    
-    public async Task DemonstrateRootContextAsync()
-    {
-        // 1. Create a new root context
-        var contextResult = await _contextManager.CreateRootContextAsync(new RootContextCreateOptions
-        {
-            Name = "Customer Support Session",
-            Metadata = new Dictionary<string, string>
-            {
-                ["CustomerName"] = "Acme Corporation",
-                ["PriorityLevel"] = "High",
-                ["Domain"] = "Cloud Services"
-            }
-        });
-        
-        string contextId = contextResult.ContextId;
-        Console.WriteLine($"Created root context with ID: {contextId}");
-        
-        // 2. First interaction using the context
-        var response1 = await _client.SendPromptAsync(
-            "I'm having issues scaling my web service deployment in the cloud.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"First response: {response1.GeneratedText}");
-        
-        // Second interaction - the model will have access to the previous conversation
-        var response2 = await _client.SendPromptAsync(
-            "Yes, we're using containerized deployments with Kubernetes.", 
-            new SendPromptOptions { RootContextId = contextId }
-        );
-        
-        Console.WriteLine($"Second response: {response2.GeneratedText}");
-        
-        // 3. Add metadata to the context based on conversation
-        await _contextManager.UpdateContextMetadataAsync(contextId, new Dictionary<string, string>
-        {
-            ["TechnicalEnvironment"] = "Kubernetes",
-            ["IssueType"] = "Scaling"
-        });
-        
-        // 4. Get context information
-        var contextInfo = await _contextManager.GetRootContextInfoAsync(contextId);
-        
-        Console.WriteLine("Context Information:");
-        Console.WriteLine($"- Name: {contextInfo.Name}");
-        Console.WriteLine($"- Created: {contextInfo.CreatedAt}");
-        Console.WriteLine($"- Messages: {contextInfo.MessageCount}");
-        
-        // 5. When the conversation is complete, archive the context
-        await _contextManager.ArchiveRootContextAsync(contextId);
-        Console.WriteLine($"Archived context {contextId}");
-    }
-}
+`test_caller_a_handle_is_denied_to_caller_b_over_mcp` இல்
+[`tests/test_advanced.py`](../../../../05-AdvancedTopics/tests/test_advanced.py) ஒரே பகிரப்பட்ட
+க்கு எதிராக, ஒரே செயல்முறையில் இயங்கும் இரண்டு `ContextStore`கிளையண்டுகளை இயக்குகிறது; முதன்மைகள் `alice` மற்றும் `bob`,
+ஆகியவற்றுடன் பேச்சுவார்த்தை நடத்துகிறது `2026-07-28`. Alice ஒரு சூழலைத் திறந்து கைப்பிடியைப் பெறுகிறார். Bob
+அதே கைப்பிடியை மீண்டும் அனுப்பி, இதே `Context unavailable` பிழையைப் பெறுகிறார்
+போலியாக உருவாக்கப்பட்ட கைப்பிடியைப் போலவே; எனவே அந்தப் பிழை கைப்பிடி இருப்பதை வெளிப்படுத்தாது. Bob-இன்
+`close_context` சோதனையும் தோல்வியடைகிறது; அதன் பிறகும் Alice-ஆல் படிக்க முடிகிறது. இதிலுள்ள
+`entry.principal != principal` சரிபார்ப்பை நீக்கவும் `ContextStore.read` ; அப்போது இந்தச் சோதனை
+தோல்வியடையும். கைப்பிடி ஒரு நிலையைச் சுட்டும்; அது அழைப்பாளருக்கு ஒருபோதும் அனுமதி வழங்காது.
+
+## MRTR என்பது அமர்வு அல்ல
+
+ஒரு கருவிக்கு மேலும் உணர்திறன் இல்லாத உள்ளீடு தேவைப்பட்டால், ஒரு `InputRequiredResult`
+ஐத் திருப்பி அளித்து, அசல் செயல்பாட்டை மீண்டும் முயற்சிக்கக் கிளையண்டை அனுமதிக்கவும் `inputResponses`.
+இந்த [நெறிமுறைப் பாடம்](../mcp-protocol-features/README.md) அந்தச் செயல்முறையைப் பயிற்சி செய்கிறது.
+நீங்கள் `requestState`ஐப் பயன்படுத்தினால், ஒருமைப்பாடு பாதுகாக்கப்பட்ட நிலையை முதன்மை,
+செயல்பாடு, அளவுருக்கள், குறுகிய காலாவதி நேரம் ஆகியவற்றுடன் இணைக்கவும்; செயல்பாட்டிற்குத் தேவைப்பட்டால், சேவையகத்தில் ஒருமுறை மட்டுமே பயன்படுத்தப்படுவதைச் செயல்படுத்தவும். இந்த எடுத்துக்காட்டுக்கு
+தேவையில்லை; ஏனெனில் இதன் `requestState` பார்வையாளர் தேர்வு, படிக்க மட்டுமேயான சுருக்கத்தின் மீது தாக்கம் செலுத்துகிறது.
+பார்வையாளர் தேர்வு, படிக்க மட்டுமேயான சுருக்கத்தின் மீது தாக்கம் செலுத்துகிறது.
+
+## பயிற்சி
+
+சூழல் சோதனைகளை இயக்கி, பின்னர் சேவையகத்தின் அனுமதிப்பட்டியலில் மூன்றாவது ஆவணத்தைச் சேர்க்கவும்.
+தெரியாத பெயர், பாதைத் தாண்டல் சரம், தவறான உரிமையாளர், காலாவதியான கைப்பிடி,
+மூடப்பட்ட கைப்பிடி ஆகியவை தோல்வியடைவதைச் சரிபார்க்கவும். தொலைநிலைப் பயன்பாட்டில் அங்கீகாரம் எங்கு அடையாளத்தை வழங்கும் என்பதை
+விளக்கவும்.
+
+```powershell
+python -m pytest tests\test_advanced.py -q
 ```
 
-மேலே உள்ள கோडில் நாங்கள்:
+## வரலாறு: Roots முன்பு செயல்பட்ட விதம்
 
-1. வாடிக்கையாளர் ஆதரவு அமர்வுக்கான ஒரு ரூட் கன்டெக்ஸ்டை உருவாக்கினோம்.
-1. அந்த கன்டெக்ஸ்டில் பல செய்திகளை அனுப்பி, மாதிரிக்கு நிலையை பராமரிக்க அனுமதித்தோம்.
-1. உரையாடல் அடிப்படையில் தொடர்புடைய மெட்டாடேட்டாவுடன் கன்டெக்ஸ்டை மேம்படுத்தினோம்.
-1. உரையாடல் வரலாற்றை புரிந்துகொள்ள கன்டெக்ஸ் தகவலை பெறினோம்.
-1. உரையாடல் முடிந்து காப்பகப்படுத்தினோம்.
+> [!NOTE]
+> முன்பு `2026-07-28`இல், ஒரு சேவையகம் தானாகவே `roots/list` கோரிக்கையை
+> அனுப்பி, கிளையண்ட் எந்த அடைவுகளை வெளிப்படுத்தியது என அறிய முடிந்தது. Roots பயன்பாட்டிலிருந்து நீக்கப்பட்டு வருகிறது;
+> `2026-07-28` 2027-07-28 அன்று அல்லது அதற்குப் பிறகு நீக்கப்படத் தகுதி பெறும்; அந்த
+> தேதி, நீக்கப்படும் என்ற வாக்குறுதி அல்ல. Roots இன்னும் தேவைப்படும் சேவையகம்
+> பின்னோக்கி இணக்கத்தன்மைக்காக, அவற்றை MRTR `input_required` முடிவுக்குள் கேட்கிறது; சேவையகம் தொடங்கும்
+> கோரிக்கையாக அல்ல. Roots ஒருபோதும் அணுகல் கட்டுப்பாட்டு எல்லையாக இருந்ததில்லை:
+> கிளையண்ட் அவற்றைச் செயல்படுத்தாது; எனவே சேவையகம் ஒவ்வொரு பாதைக்கும் அனுமதி வழங்க வேண்டும்.
+> இதற்குப் பதிலாக வெளிப்படையான வாதங்கள், வள URI-கள், சேவையகம் உருவாக்கிய கைப்பிடிகள் ஆகியவற்றைக்
+> கற்பிக்கவும்; இந்தப் பாடம் அதையே செய்கிறது.
 
-## உதாரணம்: நிதி பகுப்பாய்விற்கு ரூட் கன்டெக்ஸ் செயல்படுத்தல்
+## சரிபார்த்து மீள்பார்க்கவும்
 
-இந்த உதாரணத்தில், பல தொடர்புகளுக்கிடையேயான நிலையை பராமரிப்பது எப்படி என்பதை காட்டி நிதி பகுப்பாய்விற்காக ஒரு ரூட் கன்டெக்ஸ்டை உருவாக்குவோம்.
+கைப்பிடி வைத்திருப்பதால் அழைப்பாளர் ஆவணத்தைப் படிக்கலாம் என நிரூபிக்கப்படுமா? இல்லை. ஒவ்வொரு வாசிப்பின்போதும்
+சேவையகம் அழைப்பாளரையும் காலாவதி நேரத்தையும் சரிபார்க்க வேண்டும். இந்த உள்ளூர் எடுத்துக்காட்டு, கைப்பிடிகளை
+இயங்குதளப் பயனருடன் இணைக்கிறது; பகிரப்பட்ட சேவைக்கு அங்கீகரிக்கப்பட்ட
+முதன்மையும் பொருத்தமான பகிரப்பட்ட சேமிப்பகமும் தேவை.
 
-### ஜாவா செயல்படுத்தல்
+## குறிப்புகள்
 
-```java
-// Java எடுத்துக்காட்டு: ரூட் கன்டெக்ஸ்ட் செயலாக்கம்
-package com.example.mcp.contexts;
+- [நீக்கப்பட்ட அம்சங்களும் மாற்றுகளும்](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)
+- [நிலையற்ற வாழ்க்கைச் சுழற்சி](https://modelcontextprotocol.io/specification/2026-07-28/basic/lifecycle)
+- [பல சுற்று கோரிக்கைகள்](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)
 
-import com.mcp.client.McpClient;
-import com.mcp.client.ContextManager;
-import com.mcp.models.RootContext;
-import com.mcp.models.McpResponse;
+## அடுத்து என்ன
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-public class RootContextsDemo {
-    private final McpClient client;
-    private final ContextManager contextManager;
-    
-    public RootContextsDemo(String serverUrl) {
-        this.client = new McpClient.Builder()
-            .setServerUrl(serverUrl)
-            .build();
-            
-        this.contextManager = new ContextManager(client);
-    }
-    
-    public void demonstrateRootContext() throws Exception {
-        // கன்டெக்ஸ்ட் மெட்டாடேட்டாவை உருவாக்கு
-        Map<String, String> metadata = new HashMap<>();
-        metadata.put("projectName", "Financial Analysis");
-        metadata.put("userRole", "Financial Analyst");
-        metadata.put("dataSource", "Q1 2025 Financial Reports");
-        
-        // 1. புதிய ரூட் கன்டெக்ஸ்டை உருவாக்கு
-        RootContext context = contextManager.createRootContext("Financial Analysis Session", metadata);
-        String contextId = context.getId();
-        
-        System.out.println("Created context: " + contextId);
-        
-        // 2. முதல் தொடர்பு
-        McpResponse response1 = client.sendPrompt(
-            "Analyze the trends in Q1 financial data for our technology division",
-            contextId
-        );
-        
-        System.out.println("First response: " + response1.getGeneratedText());
-        
-        // 3. பதிலிலிருந்து பெறப்பட்ட முக்கிய தகவலுடன் கன்டெக்ஸ்டை புதுப்பி
-        contextManager.addContextMetadata(contextId, 
-            Map.of("identifiedTrend", "Increasing cloud infrastructure costs"));
-        
-        // இரண்டாவது தொடர்பு - அதே கன்டெக்ஸ்டை பயன்படுத்தி
-        McpResponse response2 = client.sendPrompt(
-            "What's driving the increase in cloud infrastructure costs?",
-            contextId
-        );
-        
-        System.out.println("Second response: " + response2.getGeneratedText());
-        
-        // 4. பகுப்பாய்வு அமர்வு சுருக்கத்தை உருவாக்கு
-        McpResponse summaryResponse = client.sendPrompt(
-            "Summarize our analysis of the technology division financials in 3-5 key points",
-            contextId
-        );
-        
-        // சுருக்கத்தை கன்டெக்ஸ்ட் மெட்டாடேட்டாவில் சேமி
-        contextManager.addContextMetadata(contextId, 
-            Map.of("analysisSummary", summaryResponse.getGeneratedText()));
-            
-        // புதுப்பிக்கப்பட்ட கன்டெக்ஸ்ட் தகவலைப் பெறு
-        RootContext updatedContext = contextManager.getRootContext(contextId);
-        
-        System.out.println("Context Information:");
-        System.out.println("- Created: " + updatedContext.getCreatedAt());
-        System.out.println("- Last Updated: " + updatedContext.getLastUpdatedAt());
-        System.out.println("- Analysis Summary: " + 
-            updatedContext.getMetadata().get("analysisSummary"));
-            
-        // 5. முடிந்தவுடன் கன்டெக்ஸ்டை ஆவணப்படுத்து
-        contextManager.archiveContext(contextId);
-        System.out.println("Context archived");
-    }
-}
-```
-
-மேலே உள்ள கோடில் நாங்கள்:
-
-1. நிதி பகுப்பாய்வு அமர்வுக்கான ஒரு ரூட் கன்டெக்ஸ்டை உருவாக்கினோம்.
-2. அந்த கன்டெக்ஸ்டில் பல செய்திகளை அனுப்பி, மாதிரிக்கு நிலையை பராமரிக்க அனுமதித்தோம்.
-3. உரையாடல் அடிப்படையில் கன்டெக்ஸ்டை தொடர்புடைய மெட்டாடேட்டாவுடன் மேம்படுத்தினோம்.
-4. பகுப்பாய்வு அமர்வின் சுருக்கத்தை உருவாக்கி கன்டெக்ஸ் மெட்டாடேட்டாவில் சேமித்தோம்.
-5. உரையாடல் முடிந்து கன்டெக்ஸ்டை காப்பகப்படுத்தினோம்.
-
-## உதாரணம்: ரூட் கன்டெக்ஸ் நிர்வாகம்
-
-உரையாடல் வரலாறும் நிலையும் பராமரிப்பதற்கு ரூட் கன்டெக்ஸ்ட்களை பயனுள்ளதாக நிர்வகிப்பது முக்கியமாகும். கீழே ரூட் கன்டெக்ஸ் நிர்வாகம் எப்படி செயல்படுத்துவது பற்றி உதாரணம் கொடுக்கப்பட்டுள்ளது.
-
-### ஜாவா ஸ்கிரிப்ட் செயல்படுத்தல்
-
-```javascript
-// JavaScript உதாரணம்: MCP ரூட் சூழல்களை மேலாண்மைசெய்தல்
-const { McpClient, RootContextManager } = require('@mcp/client');
-
-class ContextSession {
-  constructor(serverUrl, apiKey = null) {
-    // MCP கிளையண்டை துவக்கம் செய்
-    this.client = new McpClient({
-      serverUrl,
-      apiKey
-    });
-    
-    // சூழல் மேலாளரை துவக்கம் செய்
-    this.contextManager = new RootContextManager(this.client);
-  }
-  
-  /**
-   * Create a new conversation context
-   * @param {string} sessionName - Name of the conversation session
-   * @param {Object} metadata - Additional metadata for the context
-   * @returns {Promise<string>} - Context ID
-   */
-  async createConversationContext(sessionName, metadata = {}) {
-    try {
-      const contextResult = await this.contextManager.createRootContext({
-        name: sessionName,
-        metadata: {
-          ...metadata,
-          createdAt: new Date().toISOString(),
-          status: 'active'
-        }
-      });
-      
-      console.log(`Created root context '${sessionName}' with ID: ${contextResult.id}`);
-      return contextResult.id;
-    } catch (error) {
-      console.error('Error creating root context:', error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Send a message in an existing context
-   * @param {string} contextId - The root context ID
-   * @param {string} message - The user's message
-   * @param {Object} options - Additional options
-   * @returns {Promise<Object>} - Response data
-   */
-  async sendMessage(contextId, message, options = {}) {
-    try {
-      // குறிப்பிட்ட சூழலை பயன்படுத்தி செய்தியை அனுப்பு
-      const response = await this.client.sendPrompt(message, {
-        rootContextId: contextId,
-        temperature: options.temperature || 0.7,
-        allowedTools: options.allowedTools || []
-      });
-      
-      // விருப்பமாக உரையாடலின் முக்கிய நடரங்களைச் சேமி
-      if (options.storeInsights) {
-        await this.storeConversationInsights(contextId, message, response.generatedText);
-      }
-      
-      return {
-        message: response.generatedText,
-        toolCalls: response.toolCalls || [],
-        contextId
-      };
-    } catch (error) {
-      console.error(`Error sending message in context ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Store important insights from a conversation
-   * @param {string} contextId - The root context ID
-   * @param {string} userMessage - User's message
-   * @param {string} aiResponse - AI's response
-   */
-  async storeConversationInsights(contextId, userMessage, aiResponse) {
-    try {
-      // சாத்தியமான நடரங்களை எடு (ஒரு உண்மையான செயலியில் இது அதிகச் சிக்கலாக இருக்கும்)
-      const combinedText = userMessage + "\n" + aiResponse;
-      
-      // சாத்தியமான நடரங்களை அடையாளம் காணும் எளிய ஹியூரிஸ்டிக்
-      const insightWords = ["important", "key point", "remember", "significant", "crucial"];
-      
-      const potentialInsights = combinedText
-        .split(".")
-        .filter(sentence => 
-          insightWords.some(word => sentence.toLowerCase().includes(word))
-        )
-        .map(sentence => sentence.trim())
-        .filter(sentence => sentence.length > 10);
-      
-      // நடரங்களை சூழல் மெட்டாடேட்டாவில் சேமி
-      if (potentialInsights.length > 0) {
-        const insights = {};
-        potentialInsights.forEach((insight, index) => {
-          insights[`insight_${Date.now()}_${index}`] = insight;
-        });
-        
-        await this.contextManager.updateContextMetadata(contextId, insights);
-        console.log(`Stored ${potentialInsights.length} insights in context ${contextId}`);
-      }
-    } catch (error) {
-      console.warn('Error storing conversation insights:', error);
-      // அவசியமற்ற பிழை, ஆகவே எச்சரிக்கை பதிவேடு செய்யவும்
-    }
-  }
-  
-  /**
-   * Get summary information about a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Context information
-   */
-  async getContextInfo(contextId) {
-    try {
-      const contextInfo = await this.contextManager.getContextInfo(contextId);
-      
-      return {
-        id: contextInfo.id,
-        name: contextInfo.name,
-        created: new Date(contextInfo.createdAt).toLocaleString(),
-        lastUpdated: new Date(contextInfo.lastUpdatedAt).toLocaleString(),
-        messageCount: contextInfo.messageCount,
-        metadata: contextInfo.metadata,
-        status: contextInfo.status
-      };
-    } catch (error) {
-      console.error(`Error getting context info for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Generate a summary of the conversation in a context
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<string>} - Generated summary
-   */
-  async generateContextSummary(contextId) {
-    try {
-      // இதுவரை உரையாடலின் சுருக்கத்தை உருவாக்க மாதிரியை கேள்
-      const response = await this.client.sendPrompt(
-        "Please summarize our conversation so far in 3-4 sentences, highlighting the main points discussed.",
-        { rootContextId: contextId, temperature: 0.3 }
-      );
-      
-      // சுருக்கத்தை சூழல் மெட்டாடேட்டாவில் சேமி
-      await this.contextManager.updateContextMetadata(contextId, {
-        conversationSummary: response.generatedText,
-        summarizedAt: new Date().toISOString()
-      });
-      
-      return response.generatedText;
-    } catch (error) {
-      console.error(`Error generating context summary for ${contextId}:`, error);
-      throw error;
-    }
-  }
-  
-  /**
-   * Archive a context when it's no longer needed
-   * @param {string} contextId - The root context ID
-   * @returns {Promise<Object>} - Result of the archive operation
-   */
-  async archiveContext(contextId) {
-    try {
-      // உறைசிக்கும் நேரத்தில் இறுதி சுருக்கத்தை உருவாக்கு
-      const summary = await this.generateContextSummary(contextId);
-      
-      // சூழலை உறைசு
-      await this.contextManager.archiveContext(contextId);
-      
-      return {
-        status: "archived",
-        contextId,
-        summary
-      };
-    } catch (error) {
-      console.error(`Error archiving context ${contextId}:`, error);
-      throw error;
-    }
-  }
-}
-
-// உதாரண பயன்பாடு
-async function demonstrateContextSession() {
-  const session = new ContextSession('https://mcp-server-example.com');
-  
-  try {
-    // 1. ஒரு உற்பத்தி ஆதரவு உரையாடலுக்கான புதிய சூழலை உருவாக்கு
-    const contextId = await session.createConversationContext(
-      'Product Support - Database Performance',
-      {
-        customer: 'Globex Corporation',
-        product: 'Enterprise Database',
-        severity: 'Medium',
-        supportAgent: 'AI Assistant'
-      }
-    );
-    
-    // 2. உரையாடலின் முதல் செய்தி
-    const response1 = await session.sendMessage(
-      contextId,
-      "I'm experiencing slow query performance on our database cluster after the latest update.",
-      { storeInsights: true }
-    );
-    console.log('Response 1:', response1.message);
-    
-    // அதே சூழலில் தொடர்ச்சிகுழு செய்தி
-    const response2 = await session.sendMessage(
-      contextId,
-      "Yes, we've already checked the indexes and they seem to be properly configured.",
-      { storeInsights: true }
-    );
-    console.log('Response 2:', response2.message);
-    
-    // 3. சூழல் பற்றி தகவல் பெறு
-    const contextInfo = await session.getContextInfo(contextId);
-    console.log('Context Information:', contextInfo);
-    
-    // 4. உரையாடல் சுருக்கத்தை உருவாக்கி காட்டு
-    const summary = await session.generateContextSummary(contextId);
-    console.log('Conversation Summary:', summary);
-    
-    // 5. முடிந்தவுடன் சூழலை உறைசு
-    const archiveResult = await session.archiveContext(contextId);
-    console.log('Archive Result:', archiveResult);
-    
-    // 6. எந்த பிழைகளையும் மென்மையாக கையாள்
-  } catch (error) {
-    console.error('Error in context session demonstration:', error);
-  }
-}
-
-demonstrateContextSession();
-```
-
-மேலே உள்ள கோடில் நாங்கள்:
-
-1. `createConversationContext` செயல்பாட்டை பயன்படுத்தி ஒரு தயாரிப்பு ஆதரவு உரையாடலுக்கான ரூட் கன்டெக்ஸ்டை உருவாக்கினோம். இந்தக் கன்டெக்ஸ்ட் தரவுத்தள செயல்திறன் பிரச்சனைகள் பற்றியது.
-
-1. `sendMessage` செயல்பாட்டைப் பயன்படுத்தி அதே கன்டெக்ஸ்டில் பல செய்திகள் அனுப்பி, மாதிரிக்கு நிலையை பராமரிக்க அனுமதித்தோம். அனுப்பப்படும் செய்திகள் மெதுவான கூரிய கோரிக்கைகள் மற்றும் குறியீட்டு அமைப்புக்குரியவை.
-
-1. உரையாடல் அடிப்படையில் கன்டெக்ஸ்டை தொடர்புடைய மெட்டாடேட்டாவுடன் மேம்படுத்தினோம்.
-
-1. உரையாடலின் சுருக்கத்தை உருவாக்கி `generateContextSummary` செயல்பாட்டால் கன்டெக்ஸ் மெட்டாடேட்டாவில் சேமித்தோம்.
-
-1. உரையாடல் முடிந்து `archiveContext` மூலம் கன்டெக்ஸ்டை காப்பகப்படுத்தினோம்.
-
-1. பிழைகளை அறிந்து சரியாக கையாள்ந்து உறுதிப்படுத்தினோம்.
-
-## பல-துரு உதவிக்கு ரூட் கன்டெக்ஸ்
-
-இந்த உதாரணத்தில், பல-துரு உதவி அமர்வுக்கு ஒரு ரூட் கன்டெக்ஸ்டை உருவாக்கி பல தொடர்புகளுக்கிடையில் நிலையை பராமரிப்பது எப்படி என்பதை காண்போம்.
-
-### பைதான் செயல்படுத்தல்
-
-```python
-# பைதான் எடுத்துக்காட்டு: பல திருப்புகளுக்கான ருட் சூழல் உதவி
-import asyncio
-from datetime import datetime
-from mcp_client import McpClient, RootContextManager
-
-class AssistantSession:
-    def __init__(self, server_url, api_key=None):
-        self.client = McpClient(server_url=server_url, api_key=api_key)
-        self.context_manager = RootContextManager(self.client)
-    
-    async def create_session(self, name, user_info=None):
-        """Create a new root context for an assistant session"""
-        metadata = {
-            "session_type": "assistant",
-            "created_at": datetime.now().isoformat(),
-        }
-        
-        # வழங்கப்பட்டால் பயனர் தகவல்களைச் சேர்க்கவும்
-        if user_info:
-            metadata.update({f"user_{k}": v for k, v in user_info.items()})
-            
-        # ருட் சூழலை உருவாக்கவும்
-        context = await self.context_manager.create_root_context(name, metadata)
-        return context.id
-    
-    async def send_message(self, context_id, message, tools=None):
-        """Send a message within a root context"""
-        # சூழல் ஐடியுடன் விருப்பங்களை உருவாக்கவும்
-        options = {
-            "root_context_id": context_id
-        }
-        
-        # குறிப்பிடப்பட்டிருந்தால் கருவிகளைச் சேர்க்கவும்
-        if tools:
-            options["allowed_tools"] = tools
-        
-        # சூழல் பகுதியில் வார்த்தைப் பைலை அனுப்பவும்
-        response = await self.client.send_prompt(message, options)
-        
-        # உரையாடல் முன்னேற்றத்துடன் சூழல் மெட்டா தரவுகளை புதுப்பிக்கவும்
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                f"message_{datetime.now().timestamp()}": message[:50] + "...",
-                "last_interaction": datetime.now().isoformat()
-            }
-        )
-        
-        return response
-    
-    async def get_conversation_history(self, context_id):
-        """Retrieve conversation history from a context"""
-        context_info = await self.context_manager.get_context_info(context_id)
-        messages = await self.client.get_context_messages(context_id)
-        
-        return {
-            "context_info": context_info,
-            "messages": messages
-        }
-    
-    async def end_session(self, context_id):
-        """End an assistant session by archiving the context"""
-        # முதலில் ஒரு சுருக்க வார்த்தை உருவாக்கவும்
-        summary_response = await self.client.send_prompt(
-            "Please summarize our conversation and any key points or decisions made.",
-            {"root_context_id": context_id}
-        )
-        
-        # மெட்டா தரவில் சுருக்கத்தைச் சேமிக்கவும்
-        await self.context_manager.update_context_metadata(
-            context_id,
-            {
-                "summary": summary_response.generated_text,
-                "ended_at": datetime.now().isoformat(),
-                "status": "completed"
-            }
-        )
-        
-        # சூழல் ஆவணப்படுத்தவும்
-        await self.context_manager.archive_context(context_id)
-        
-        return {
-            "status": "completed",
-            "summary": summary_response.generated_text
-        }
-
-# எடுத்துக்காட்டு பயன்பாடு
-async def demo_assistant_session():
-    assistant = AssistantSession("https://mcp-server-example.com")
-    
-    # 1. அமர்வை உருவாக்கவும்
-    context_id = await assistant.create_session(
-        "Technical Support Session",
-        {"name": "Alex", "technical_level": "advanced", "product": "Cloud Services"}
-    )
-    print(f"Created session with context ID: {context_id}")
-    
-    # 2. முதல் இடையீடு
-    response1 = await assistant.send_message(
-        context_id, 
-        "I'm having trouble with the auto-scaling feature in your cloud platform.",
-        ["documentation_search", "diagnostic_tool"]
-    )
-    print(f"Response 1: {response1.generated_text}")
-    
-    # அதே சூழலில் இரண்டாம் இடையீடு
-    response2 = await assistant.send_message(
-        context_id,
-        "Yes, I've already checked the configuration settings you mentioned, but it's still not working."
-    )
-    print(f"Response 2: {response2.generated_text}")
-    
-    # 3. வரலாற்றைப் பெறவும்
-    history = await assistant.get_conversation_history(context_id)
-    print(f"Session has {len(history['messages'])} messages")
-    
-    # 4. அமர்வை முடிக்கவும்
-    end_result = await assistant.end_session(context_id)
-    print(f"Session ended with summary: {end_result['summary']}")
-
-if __name__ == "__main__":
-    asyncio.run(demo_assistant_session())
-```
-
-மேலே உள்ள கோடில் நாங்கள்:
-
-1. `create_session` செயல்பாட்டுடன் தொழில்நுட்ப ஆதரவு அமர்வுக்கான ஒரு ரூட் கன்டெக்ஸ்டை உருவாக்கினோம். கன்டெக்ஸ்டில் பயனர் பெயர் மற்றும் தொழில்நுட்ப நிலை போன்ற தகவல்கள் உள்ளன.
-
-1. `send_message` செயல்பாட்டைப் பயன்படுத்தி அதே கன்டெக்ஸ்டில் பல செய்திகள் அனுப்பி மாதிரிக்கு நிலையை பராமரிக்க அனுமதித்தோம். அனுப்பப்படும் செய்திகள் தானாக அளவீடு செய்யும் அம்சத்தில் பிரச்சனைகள் பற்றியது.
-
-1. `get_conversation_history` செயல்பாட்டைப் பயன்படுத்தி உரையாடல் வரலாறு மற்றும் தகவல்களை பெற்றோம்.
-
-1. அமர்வை முடித்து, `end_session` செயல்பாட்டால் கன்டெக்ஸ்டை காப்பகப்படுத்தி, உரையாடல் முக்கிய புள்ளிகளை உள்ளடக்கிய சுருக்கத்தையும் உருவாக்கினோம்.
-
-## ரூட் கன்டெக்ஸ் சிறந்த நடைமுறைகள்
-
-ரூட் கன்டெக்ஸ்ட்களை சிறப்பாக நிர்வகிக்க சில சிறந்த நடைமுறைகள்:
-
-- **கவனமாக கூர்ந்த கன்டெக்ஸ்ட்களை உருவாக்கவும்**: தெளிவாக இருக்க உரையாடல் நோக்கங்களுக்கோ அல்லது பிரதேசங்களுக்கு தனித்தனியாக ரூட் கன்டெக்ஸ்ட்களை உருவாக்கவும்.
-
-- **காலாவதி கொள்கைகளை அமைக்கவும்**: சேமிப்பை நிர்வகிக்க மற்றும் தரவு பாதுகாப்பு கொள்கைகளுக்கு ஏற்ப பழைய கன்டெக்ஸ்ட்களை காப்பகப்படுத்த அல்லது நீக்க கொள்கைகளை செயல்படுத்தவும்.
-
-- **ബന്ധப்பட்ட மெட்டாடேட்டாவை சேமிக்கவும்**: நிகழ்தகுரிய தகவல்களை சேமிக்க கன்டெக்ஸ் மெட்டாடேட்டாவைப் பயன்படுத்தவும்.
-
-- **கன்டெக்ஸ் IDs ஐ தொடர்ந்து பயன்படுத்தவும்**: கன்டெக்ஸ்ட் உருவாக்கப்பட்டதும் அதனுடைய ID ஐ அனைத்து தொடர்புடைய கோரிக்கைகளுக்குமே தொடர்ச்சியாகப் பயன்படுத்தவும்.
-
-- **சுருக்கங்களை உருவாக்கவும்**: கன்டெக்ஸ் மிகப்பெரியதாக வளர்ந்தால் முக்கியமான தகவல்களைப் பிடிக்க சுருக்கங்களை உருவாக்க பரிசீலிக்கவும்.
-
-- **அணுகல் கட்டுப்பாட்டை செயல்படுத்தவும்**: பல பயனருக்கான அமைப்புகளுக்கு உரையாடல் கன்டெக்ஸ்ட்களின் தனியுரிமையையும் பாதுகாப்பையும் உறுதி செய்வதற்கான உரிய அணுகல் கட்டுப்பாடுகளை செயல்படுத்தவும்.
-
-- **கன்டெக்ஸ் வரம்புக்களை கையாளவும்**: கன்டெக்ஸ் அளவு வரம்புகளைக் கவனித்து மிக நீண்டு செல்லும் உரையாடல்களுக்கு கையாளும் முறைகளை செயல்படுத்தவும்.
-
-- **முடிந்தவுடன் காப்பகப்படுத்தவும்**: உரையாடல் முடிந்தவுடன் கன்டெக்ஸ்ட்களை காப்பகப்படுத்தி வளங்களை விடுவித்து உரையாடல் வரலாற்றை பாதுகாப்பதாக வைக்கவும்.
-
-## அடுத்தது என்ன
-
-- [5.5 வழிமாற்றல்](../mcp-routing/README.md)
+**முந்தையது:** [பல்மாதிரி உள்ளடக்கம்](../mcp-multi-modality/README.md) ·
+**அடுத்து:** [வழிமாற்றம்](../mcp-routing/README.md).
 
 ---
 

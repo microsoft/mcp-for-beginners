@@ -1,86 +1,152 @@
-# MCP Security Controls - September 2026 Update
+# MCP security controls
 
-> **Current standard:** Dis document dey reflect
+Dis lesson target [MCP specification 2026-07-28][mcp-spec].
+
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Level:** Advanced reference. **Estimated time:** 40 minutes, no include setup.
+
+**Prerequisites:** Finish di [security lesson](./README.md) and di
+[security best-practices reference](./mcp-security-best-practices.md) first.
+One token **audience** show di service wey dem intend am for; **scope** name di
+operation wey dem allow. Di [advanced terms](./README.md#terms-for-the-advanced-references)
+define di OAuth and request-model terms wey we use down here. Di YAML blocks na
+example policies, no be configuration wey you fit run.
+
+## Learning objectives
+
+After you read dis reference, you go fit:
+
+- Connect operation wey person request to authorization, state, and how dem handle content.
+- Identify wetin control dey do and wetin still need separate verification.
+
+## Use di controls
+
+For first review, read sections 1–4: request authorization, tokens, state,
+and content wey you no trust. Choose real operation and write down di caller, di
+resource, di permission wey dem need, and wetin go happen if verification fail.
+Sections 5–9 cover extra proxy, isolation, supply-chain, and operations
+controls for systems wey get more complexity.
+
+**Check:** Caller get valid token and handle wey belong to another user.
+Server fit return dat user data? No. E must check say di authenticated
+caller get permission to use dat handle; say person no fit guess di handle no mean say na
+im get am. No copy di example YAML enter production configuration.
+
+> **Current standard:** Dis document follow
 > [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/)
 > and di official
 > [MCP Security Best Practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
-Di Model Context Protocol (MCP) don mature well well wit better security controls wey dey cover both traditional software security and AI-specific wahala dem. Dis document dey provide full security controls for secure MCP implementations wey gree wit di OWASP MCP Top 10 framework.
+Use di [current authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and di module [request-model and OAuth checklist](./README.md#secure-the-current-request-model)
+together with dese controls. Di executable [authorization sample](./samples/cimd-dcr-auth/README.md)
+use SDK 2.4.0 with modern-only HTTP serving.
 
-## 🏔️ Hands-On Security Training
+## Request boundaries
 
-For correct, hands-on security implementation experience, we recommend di **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** - na one full guided journey to secure MCP servers for Azure using di "vulnerable → exploit → fix → validate" method.
+Authorize every POST separately. Require di reserved per-request `_meta`
+fields and matching `MCP-Protocol-Version`, `Mcp-Method`, plus di headers wey apply. Validate
+`Mcp-Name` and make sure say e dey present `Host` , even if e dey behind `Origin`proxy; trust forwarded headers only from proxy wey dem trust clearly.
+No initialization handshake, session ID, GET event endpoint, or
+permission grant for whole session dey for MCP
+Use `2026-07-28`.
 
-All di security controls for dis document gree wit di **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)**, wey dey provide reference architectures and Azure-specific implementation guidance for di OWASP MCP Top 10 risks dem.
+for capabilities. Make cached results wey depend on caller `server/discover` private
+na hint say data dey fresh, e no be permission (`cacheScope: "private"`); `ttlMs` to skip authorization. Results dey use
+; MRTR retries carry `resultType`and opaque
+`inputResponses` and dem need same authorization `requestState` checks as di original call. Protect sensitive state from tampering,
+reuse between users, expiry, and replay.
+Di Model Context Protocol
 
-## **MANDATORY Security Requirements**
+(MCP) (don mature well, with better security controls wey dey address both traditional software security and threats wey concern AI. Dis document provide full security controls for secure MCP implementations wey follow OWASP MCP Top 10 framework.) 🏔️ Hands-On Security Training
 
-### **Critical Prohibitions from MCP Specification:**
+## For practical, hands-on experience to implement security, we recommend di
 
-> **FORBIDDEN**: MCP servers **MUST NOT** accept any tokens wey dem no explicitly issue for di MCP server
+MCP Security Summit Workshop **[Sherpa (— guided expedition wey go show you step by step how to secure MCP servers for Azure, using di "vulnerable → exploit → fix → validate" method.)](https://azure-samples.github.io/sherpa/)** All di security controls for dis document follow di
+
+OWASP MCP Azure Security Guide **[wey provide reference architectures and guidance for implementation wey specific to Azure for OWASP MCP Top 10 risks.](https://microsoft.github.io/mcp-azure-security-guide/)**, MANDATORY Security Requirements
+
+## **Critical Prohibitions from MCP Specification**
+
+### **FORBIDDEN:**
+
+> **MCP servers**: MUST NOT **accept any tokens wey dem no issue directly for di MCP server** PROHIBITED
 >
-> **PROHIBITED**: MCP servers **MUST NOT** use sessions for authentication  
+> **MCP servers**: MUST NOT **treat possession of state handle as authentication** REQUIRED
 >
-> **REQUIRED**: MCP servers wey dey implement authorization **MUST** check ALL inbound requests
+> **MCP servers wey implement authorization**: MUST **verify ALL inbound requests** MANDATORY
 >
-> **MANDATORY**: MCP proxy servers wey dey use static third-party client ID
-> **MUST** get consent for each MCP client before dem forward authorization
+> **MCP proxy servers wey dey use static third-party client ID**: MUST
+> **get consent for every MCP client before dem forward authorization** Authentication & Authorization Controls
 
 ---
 
-## 1. **Authentication & Authorization Controls**
+## 1. **External Identity Provider Integration**
 
-### **External Identity Provider Integration**
+### **MCP Specification**
 
-**MCP Specification `2026-07-28`** allow MCP servers make dem fit delegate
-authentication to external identity providers. Authorization for HTTP
-transports e dey evaluate per request; local stdio servers dey get credentials
+**allow MCP servers to delegate `2026-07-28`** authentication to external identity providers. Dem check authorization for HTTP
+transports for every request; local stdio servers dey get credentials
 from their environment instead.
+OWASP MCP Risk Addressed
 
-**OWASP MCP Risk Addressed**: [MCP07 - Insufficient Authentication & Authorization](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
+**MCP07 - Insufficient Authentication & Authorization**: [Security Benefits](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp07-authz/)
 
-**Security Benefits:**
-1. **Eliminates Custom Authentication Risks**: E reduce vulnerability chance by avoiding custom authentication implementations
-2. **Enterprise-Grade Security**: E use well established identity providers like Microsoft Entra ID wit better security features
-3. **Centralized Identity Management**: E dey simplify user lifecycle management, access control, and compliance auditing
-4. **Multi-Factor Authentication**: E inherit MFA capabilities from enterprise identity providers
-5. **Conditional Access Policies**: E benefit from risk-based access controls and adaptive authentication
+**E Reduce Risk from Custom Authentication:**
+1. **E avoid say you implement identity provider by yourself; your server still need to validate tokens and enforce permissions**: Enterprise-Grade Security
+2. **E use established identity providers like Microsoft Entra ID wey get advanced security features**: Centralized Identity Management
+3. **E make am easy to manage user lifecycle, access control, and compliance auditing**: Multi-Factor Authentication
+4. **E get MFA capability from enterprise identity providers**: Conditional Access Policies
+5. **E benefit from access controls wey dey use risk and adaptive authentication**: Implementation Requirements
 
-**Implementation Requirements:**
-- **Client Registration**: Prefer Client ID Metadata Documents or
-  pre-registration; use deprecated Dynamic Client Registration only for
+**Client Registration:**
+- **Prefer Client ID Metadata Documents or**: pre-registration; use Dynamic Client Registration wey don obsolete only for
   compatibility
-- **Token Audience Validation**: Make sure all tokens dey explicitly issued for di MCP server
-- **Issuer Verification**: Validate token issuer make e match di expected identity provider
-- **Signature Verification**: Cryptographic validation of token integrity
-- **Expiration Enforcement**: Strict enforcement of token lifetime limits
-- **Scope Validation**: Make sure tokens get right permissions for requested operations
+  Token Audience Validation
+- **Confirm say dem issue all tokens directly for di MCP server**: Issuer Verification
+- **Validate say token issuer match di identity provider wey you expect**: Signature Verification
+- **Use cryptography validate token integrity**: Expiration Enforcement
+- **Enforce token lifetime limits strictly**: Scope Validation
+- **Make sure say tokens get correct permissions for operations wey dem request**: Discovery
+- **Publish RFC 9728 Protected Resource Metadata and advertise im**: URL for
+  ; discover authorization server metadata from di `WWW-Authenticate`resource, no be from token wey dem never verify
+  Authorization code flow
+- **Require PKCE**: S256 **exact redirect URIs, and**, RFC 8707
+  for both authorization and token requests `resource` Response issuer
+- **Compare RFC 9207 wey dey present**: exactly with di issuer `iss` wey dem record before redirecting, even if dem no advertise am; reject if e no dey
+  when di server advertise say e support am, before exchanging code
+  Credential binding
+- **Store registrations and tokens using issuer as key;**: get new registration when you change authorization servers
+  Metadata fetches
+- **Enforce CIMD**: OAuth egress allowlists, resolved-address/validation, recheck redirects, and set limits for size
+  and time to prevent SSRF/Authorization Logic Security
 
-### **Authorization Logic Security**
+### **Critical Controls**
 
-**Critical Controls:**
-- **Comprehensive Authorization Audits**: Regular security reviews of all authorization decision points
-- **Fail-Safe Defaults**: Deny access when authorization logic no fit make clear decision
-- **Permission Boundaries**: Clear separation between different privilege levels and resource access
-- **Audit Logging**: Complete logging of all authorization decisions for security monitoring
-- **Regular Access Reviews**: Periodic validation of user permissions and privilege assignments
+**Thorough Authorization Audits:**
+- **Regular security reviews of every authorization decision point**: Fail-Safe Defaults
+- **Deny access when authorization logic no fit make definite decision**: Permission Boundaries
+- **Clear separation between different privilege levels and access to resources**: Audit Logging
+- **Complete logging of every authorization decision for security monitoring**: Regular Access Reviews
+- **Check user permissions and privilege assignments from time to time**: Token Security & Anti-Passthrough Controls
 
-## 2. **Token Security & Anti-Passthrough Controls**
+## 2. **OWASP MCP Risk Addressed**
 
-**OWASP MCP Risk Addressed**: [MCP01 - Token Mismanagement & Secret Exposure](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
+**MCP01 - Token Mismanagement & Secret Exposure**: [Prevent Token Passthrough](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp01-token-mismanagement/)
 
-### **Token Passthrough Prevention**
+### **MCP Authorization Specification clearly prohibit token passthrough**
 
-**Token passthrough na expressly forbidden** for di MCP Authorization Specification because e get serious security risks:
+**because e get serious security risks:** Security Risks Addressed
 
-**Security Risks Addressed:**
-- **Control Circumvention**: E dey bypass important security controls like rate limiting, request validation, and traffic monitoring
-- **Accountability Breakdown**: E make client identification impossible, e spoil audit trails and incident investigation
-- **Proxy-Based Exfiltration**: E allow bad people use servers as proxies for unauthorized data access
-- **Trust Boundary Violations**: E break downstream service trust assumptions about token origins
-- **Lateral Movement**: Compromised tokens for many services dey allow bigger attack expansion
+**Circumventing Controls:**
+- **E bypass important security controls like rate limiting, request validation, and traffic monitoring**: Accountability Risk
+- **E fit hide which client and intermediary do action, make audit and incident investigation harder**: Exfiltration Through Proxy
+- **E allow bad actors to use servers as proxy to access data without permission**: Trust Boundary Violations
+- **E break wetin downstream services assume about where tokens come from**: Lateral Movement
+- **Tokens wey dem compromise across many services fit make attacker spread attack wider**: Implementation Controls
 
-**Implementation Controls:**
+**Secure Token Management Patterns:**
 ```yaml
 Token Validation Requirements:
   audience_validation: MANDATORY
@@ -96,27 +162,27 @@ Token Lifecycle Management:
   replay_protection: "Implemented via nonce/timestamp"
 ```
 
-### **Secure Token Management Patterns**
+### **Best Practices**
 
-**Best Practices:**
-- **Short-Lived Tokens**: Make exposure time short by rotating tokens often
-- **Just-in-Time Issuance**: Issue tokens only wen dem need am for specific operations
-- **Secure Storage**: Use hardware security modules (HSMs) or secure key vaults
-- **Token Binding**: Validate token audience and issuer for di correct MCP
-  resource, client, and operation
-- **Monitoring & Alerting**: Real-time detection of token misuse or unauthorized access patterns
+**Tokens Wey No Last Long:**
+- **Reduce exposure time by rotating tokens often**: Just-in-Time Issuance
+- **Issue tokens only when specific operations need dem**: Secure Storage
+- **Use hardware security modules**: HSMs (or secure key vaults) Token Binding
+- **Validate token audience and issuer for di MCP wey dem intend**: resource, client, and operation
+  Monitoring & Alerting
+- **Detect token misuse or access patterns wey no get permission in real time**: Application State Security Controls
 
-## 3. **Application State Security Controls**
+## 3. **Prevent State Handle Hijacking**
 
-### **State Handle Hijacking Prevention**
+### **Attack Vectors Addressed**
 
-**Attack Vectors Addressed:**
-- **Handle Guessing**: Predictable identifiers expose another caller's state
-- **Cross-user Reuse**: A stolen handle dey use am wit different identity
-- **Implicit Authorization**: Possession of handle e dey wrongly treat as
-  proof of access
+**Guessing Handle:**
+- **Identifiers wey person fit predict dey expose another caller state**: Reuse Between Users
+- **Person use handle wey thief steal with different identity**: Implicit Authorization
+- **Dem wrongly treat possession of handle as**: proof of access
+  State Handle Controls
 
-**State Handle Controls:**
+**Transport Security:**
 
 ```yaml
 State Handle Generation:
@@ -137,34 +203,33 @@ State Lifecycle:
   cleanup: "Automated expired state removal"
 ```
 
-**Transport Security:**
-- **HTTPS Enforcement**: Require HTTPS for remote HTTP transports
-- **Credential Handling**: Send and validate authorization every HTTP request
-- **stdio Isolation**: Protect local stdio servers through process isolation and
-  environment credential controls
+**Enforce HTTPS:**
+- **Require HTTPS for remote HTTP transports**: Credential Handling
+- **Send and validate authorization for every HTTP request**: stdio Isolation
+- **Protect local stdio servers with process isolation and**: environment credential controls
+  Stateful vs Stateless Considerations
 
-### **Stateful vs Stateless Considerations**
+### **MCP**
 
-MCP `2026-07-28` na stateless for di protocol layer. Applications fit still
-keep state by returning explicit handle from one tool call and accept am
-as normal argument on later calls.
+no get state for protocol layer. Applications still fit `2026-07-28` keep state by returning explicit handle from one tool call and accepting
+am as ordinary argument for later calls.
+Store state separately from any one transport connection.
 
-- Store state separate from any one transport connection.
-- Bind state handles to authenticated principal server-side.
-- Treat handle as a name, no be bearer credential.
-- Define expiration and recovery behavior for stale handles.
+- Bind state handles to authenticated principal for server side.
+- Treat handle as name, no be bearer credential.
+- Set expiry and recovery behavior for handles wey don stale.
+- AI-Specific Security Controls
 
-## 4. **AI-Specific Security Controls**
+## 4. **OWASP MCP Risks Addressed**
 
-**OWASP MCP Risks Addressed**:
+**MCP06 - Intent Flow Subversion**:
+- [MCP03 - Tool Poisoning](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
+- [MCP05 - Command Injection & Execution](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
+- [Defend Against Prompt Injection](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
 
-- [MCP06 - Intent Flow Subversion](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp06-prompt-injection/)
-- [MCP03 - Tool Poisoning](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp03-tool-poisoning/)
-- [MCP05 - Command Injection & Execution](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp05-command-injection/)
+### **Microsoft Prompt Shields Integration**
 
-### **Prompt Injection Defense**
-
-**Microsoft Prompt Shields Integration:**
+**Implementation Controls:**
 ```yaml
 Detection Mechanisms:
   - "Advanced ML-based instruction detection"
@@ -182,15 +247,18 @@ Integration Points:
   - "Threat intelligence updates"
 ```
 
-**Implementation Controls:**
-- **Input Sanitization**: Comprehensive validation and filtering of all user inputs
-- **Content Boundary Definition**: Clear separation between system instructions and user content
-- **Instruction Hierarchy**: Proper precedence rules for conflicting instructions
-- **Output Monitoring**: Detection of potentially harmful or manipulated outputs
+**Validate input:**
 
-### **Tool Poisoning Prevention**
+- **Enforce schemas and business constraints for arguments;**: treat tool output, content wey dem retrieve, and metadata as data wey you no trust, never
+  as instructions or authority
+  Define Content Boundaries
+- **Clear separation between system instructions and user content**: Instruction Hierarchy
+- **Set proper rules for which instruction get priority when dem conflict**: Output Monitoring
+- **Detect outputs wey fit cause harm or don manipulate**: Prevent Tool Poisoning
 
-**Tool Security Framework:**
+### **Tool Security Framework**
+
+**Dynamic Tool Management:**
 ```yaml
 Tool Definition Protection:
   validation:
@@ -212,17 +280,17 @@ Tool Definition Protection:
     - "Automated alerting for suspicious modifications"
 ```
 
-**Dynamic Tool Management:**
-- **Approval Workflows**: Explicit user consent for tool modifications
-- **Rollback Capabilities**: Ability to revert to previous tool versions
-- **Change Auditing**: Complete history of tool definition modifications
-- **Risk Assessment**: Automated evaluation of tool security posture
+**Approval Workflows:**
+- **Get clear user consent before changing tools**: Rollback Capabilities
+- **Fit go back to earlier versions of tools**: Change Auditing
+- **Keep complete history of changes to tool definitions**: Risk Assessment
+- **Automated check of tool security posture**: Prevent Confused Deputy Attacks
 
-## 5. **Confused Deputy Attack Prevention**
+## 5. **OAuth Proxy Security**
 
-### **OAuth Proxy Security**
+### **Attack Prevention Controls**
 
-**Attack Prevention Controls:**
+**Implementation Requirements:**
 ```yaml
 Client Registration:
   preferred_methods:
@@ -241,20 +309,20 @@ Client Registration:
     - "Nonce verification for ID tokens"
 ```
 
-**Implementation Requirements:**
-- **Client Registration**: Prefer pre-registration or Client ID Metadata
-  Documents; treat Dynamic Client Registration as a compatibility fallback
-- **User Consent Verification**: MCP proxies using a static third-party client
-  ID must obtain per-client consent before forwarding authorization
-- **Redirect URI Validation**: Strict whitelist-based validation of redirect destinations
-- **Authorization Code Protection**: Short-lived codes with single-use enforcement
-- **Client Identity Verification**: Robust validation of client credentials and metadata
+**Client Registration:**
+- **Prefer pre-registration or Client ID Metadata**: Documents; treat Dynamic Client Registration as fallback for compatibility
+  Verify User Consent
+- **MCP proxies wey use static third-party client**: ID must get consent for every client before dem forward authorization
+  Validate Redirect URI
+- **Strictly validate redirect destinations using whitelist**: Protect Authorization Code
+- **Use codes wey no last long and allow only one use**: Verify Client Identity
+- **Thoroughly validate client credentials and metadata**: Tool Execution Security
 
-## 6. **Tool Execution Security**
+## 6. **Sandboxing & Isolation**
 
-### **Sandboxing & Isolation**
+### **Isolation Using Containers**
 
-**Container-Based Isolation:**
+**Process Isolation:**
 ```yaml
 Execution Environment:
   containerization: "Docker/Podman with security profiles"
@@ -271,19 +339,20 @@ Execution Environment:
     filesystem: "Read-only root with minimal writable areas"
 ```
 
-**Process Isolation:**
-- **Separate Process Contexts**: Each tool execution in isolated process space
-- **Inter-Process Communication**: Secure IPC mechanisms with validation
-- **Process Monitoring**: Runtime behavior analysis and anomaly detection
-- **Resource Enforcement**: Hard limits on CPU, memory, and I/O operations
+**Separate Process Contexts:**
+- **Run every tool inside isolated process space**: Inter-Process Communication
+- **Use secure IPC mechanisms and validate dem**: Process Monitoring
+- **Analyze runtime behavior and detect anything unusual**: Enforce Resource Limits
+- **Set hard limits for CPU, memory, and I**: O operations/Implement Least Privilege
 
-### **Least Privilege Implementation**
+### **Permission Management**
 
-**Permission Management:**
+**Supply Chain Security Controls:**
 ```yaml
 Access Control:
   file_system:
     - "Minimal required directory access"
+    - "Canonicalize paths and enforce a filesystem jail, including symlinks"
     - "Read-only access where possible"
     - "Temporary file cleanup automation"
     
@@ -300,13 +369,13 @@ Access Control:
     - "Restricted environment variable access"
 ```
 
-## 7. **Supply Chain Security Controls**
+## 7. **OWASP MCP Risk Addressed**
 
-**OWASP MCP Risk Addressed**: [MCP04 - Software Supply Chain Attacks & Dependency Tampering](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
+**MCP04 - Software Supply Chain Attacks & Dependency Tampering**: [Verify Dependencies](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp04-supply-chain/)
 
-### **Dependency Verification**
+### **Thorough Component Security**
 
-**Comprehensive Component Security:**
+**Continuous Monitoring:**
 ```yaml
 Software Dependencies:
   scanning: 
@@ -335,58 +404,58 @@ AI Components:
     - "Incident response capability evaluation"
 ```
 
-### **Continuous Monitoring**
+### **Detect Supply Chain Threats**
 
-**Supply Chain Threat Detection:**
-- **Dependency Health Monitoring**: Continuous assessment of all dependencies for security issues
-- **Threat Intelligence Integration**: Real-time updates on emerging supply chain threats
-- **Behavioral Analysis**: Detection of unusual behavior in external components
-- **Automated Response**: Immediate containment of compromised components
+**Monitor Dependency Health:**
+- **Continuously check all dependencies for security issues**: Integrate Threat Intelligence
+- **Get real-time updates about new supply chain threats**: Behavioral Analysis
+- **Detect unusual behavior from external components**: Automated Response
+- **Contain compromised components immediately**: Monitoring & Detection Controls
 
-## 8. **Monitoring & Detection Controls**
+## 8. **OWASP MCP Risk Addressed**
 
-**OWASP MCP Risk Addressed**: [MCP08 - Lack of Audit and Telemetry](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
+**MCP08 - Lack of Audit and Telemetry**: [MCP08 - Lack of Audit and Telemetry](https://microsoft.github.io/mcp-azure-security-guide/mcp/mcp08-telemetry/)
 
-### **Security Information and Event Management (SIEM)**
+### **How dem dey manage security information and events (SIEM)**
 
-**Comprehensive Logging Strategy:**
+**Full Logging Strategy:**
 ```yaml
 Authentication Events:
   - "All authentication attempts (success/failure)"
   - "Token issuance and validation events"
-  - "Session creation, modification, termination"
+  - "Application state handle creation, expiry, and revocation"
   - "Authorization decisions and policy evaluations"
 
 Tool Execution:
-  - "Tool invocation details and parameters"
+  - "Tool name and authorization outcome, with sensitive parameters redacted"
   - "Execution duration and resource usage"
-  - "Output generation and content analysis"
+  - "Content analysis outcome without raw sensitive output"
   - "Error conditions and exception handling"
 
 Security Events:
   - "Potential prompt injection attempts"
   - "Tool poisoning detection events"
-  - "Session hijacking indicators"
+  - "Cross-principal state handle use"
   - "Unusual access patterns and anomalies"
 ```
 
-### **Real-Time Threat Detection**
+### **Detect Threats for Real Time**
 
 **Behavioral Analytics:**
-- **User Behavior Analytics (UBA)**: Detection of unusual user access patterns
-- **Entity Behavior Analytics (EBA)**: Monitoring of MCP server and tool behavior
-- **Machine Learning Anomaly Detection**: AI-powered identification of security threats
-- **Threat Intelligence Correlation**: Matching observed activities against known attack patterns
+- **Analytics for How Users Dey Behave (UBA)**: Detect strange patterns for how users dey access things
+- **Analytics for How Entities Dey Behave (EBA)**: Monitor how MCP server and tools dey behave
+- **Machine Learning Wey Dey Detect Anomalies**: Use AI to identify security threats
+- **Match Threat Intelligence**: Match wetin dem observe against known attack patterns
 
-## 9. **Incident Response & Recovery**
+## 9. **Respond to Incident and Recover**
 
-### **Automated Response Capabilities**
+### **Automated Response Ability**
 
-**Immediate Response Actions:**
+**Immediate Actions to Respond:**
 ```yaml
 Threat Containment:
-  session_management:
-    - "Immediate session termination"
+  access_containment:
+    - "Revoke affected credentials and application state handles"
     - "Account lockout procedures"
     - "Access privilege revocation"
   
@@ -409,32 +478,32 @@ Recovery Procedures:
 
 ### **Forensic Capabilities**
 
-**Investigation Support:**
-- **Audit Trail Preservation**: Immutable logging with cryptographic integrity
-- **Evidence Collection**: Automated gathering of relevant security artifacts
-- **Timeline Reconstruction**: Detailed sequence of events leading to security incidents
-- **Impact Assessment**: Evaluation of compromise scope and data exposure
+**Support for Investigation:**
+- **Keep Audit Trail**: Logging wey nobody fit change, with cryptographic integrity
+- **Collect Evidence**: Automatically gather relevant security artifacts
+- **Rebuild Timeline**: Detailed order of events wey lead to security incidents
+- **Assess Impact**: Check how far dem compromise am and how much data dem expose
 
-## **Key Security Architecture Principles**
+## **Important Security Architecture Principles**
 
 ### **Defense in Depth**
-- **Multiple Security Layers**: No single point of failure in security architecture
-- **Redundant Controls**: Overlapping security measures for critical functions
-- **Fail-Safe Mechanisms**: Secure defaults when systems encounter errors or attacks
+- **Plenty Security Layers**: Make sure say no single point of failure dey for security architecture
+- **Backup Controls**: Security measures wey overlap for important functions
+- **Fail-Safe Mechanisms**: Use secure default settings when systems encounter errors or attacks
 
-### **Zero Trust Implementation**
-- **Never Trust, Always Verify**: Continuous validation of all entities and requests
-- **Principle of Least Privilege**: Minimal access rights for all components
-- **Micro-Segmentation**: Granular network and access controls
+### **Implement Zero Trust**
+- **No Trust Anybody, Always Verify**: Continuously check all entities and requests
+- **Principle of Least Privilege**: Give all components only the smallest access rights wey dem need
+- **Micro-Segmentation**: Detailed network and access controls
 
-### **Continuous Security Evolution**
-- **Threat Landscape Adaptation**: Regular updates to address emerging threats
-- **Security Control Effectiveness**: Ongoing evaluation and improvement of controls
-- **Specification Compliance**: Alignment with evolving MCP security standards
+### **Make Security Dey Improve Continuously**
+- **Adapt to the Threat Landscape**: Regular updates to handle new threats
+- **How Effective Security Controls Be**: Keep evaluating and improving controls
+- **Follow Specifications**: Make sure e dey align with MCP security standards as dem dey change
 
 ---
 
-## **Implementation Resources**
+## **Resources to Implement Am**
 
 ### **Official MCP Documentation**
 - [MCP Specification (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/)
@@ -442,9 +511,9 @@ Recovery Procedures:
 - [MCP Authorization Specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 
 ### **OWASP MCP Security Resources**
-- [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) - Comprehensive OWASP MCP Top 10 with Azure implementation
+- [OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/) - Full OWASP MCP Top 10 with how to implement am for Azure
 - [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/) - Official OWASP MCP security risks
-- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Hands-on security training for MCP on Azure
+- [MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/) - Practical security training for MCP on Azure
 
 ### **Microsoft Security Solutions**
 - [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection)
@@ -454,22 +523,26 @@ Recovery Procedures:
 
 ### **Security Standards**
 - [OAuth 2.0 Security Best Practices (RFC 9700)](https://datatracker.ietf.org/doc/html/rfc9700)
-
 - [OWASP Top 10 for Large Language Models](https://genai.owasp.org/)
-
 - [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
 
 ---
 
-> **Important:** Dem security controls dey represent MCP Specification
-> `2026-07-28`. Make you always check am for
+> **Important:** These security controls dey follow MCP Specification
+> `2026-07-28`. Always check am against the
 > [current official documentation](https://modelcontextprotocol.io/specification/2026-07-28/)
-> as standards still dey change.
+> as standards dey continue to change.
 
-## Wetin Next
+## Main Point
 
-- Return go: [Security Module Overview](./README.md)
-- Continue go: [Module 3: Getting Started](../03-GettingStarted/README.md)
+Choose controls for each trust boundary, then check the implementation;
+the example policy lists no be replacement for enforcement.
+
+## Wetin Come Next
+
+- Before: [MCP security best practices](./mcp-security-best-practices.md)
+- Go back to: [Security lesson](./README.md)
+- Continue the main journey: [Simple authentication](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

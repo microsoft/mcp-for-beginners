@@ -1,124 +1,74 @@
-# MCP stdio Server - TypeScript Lahendus
+# TypeScripti stdio-server
 
-> **⚠️ Tähtis**: See lahendus on uuendatud kasutama **stdio transporti**, nagu on soovitatud MCP spetsifikatsioonis 2025-06-18. Algne SSE transport on aegunud.
+See õppetund järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Ülevaade
+Käivitage kohalik MCP-server, mis suhtleb standardse sisendi ja väljundi kaudu.
+Host käivitab serveri alamprotsessina ning vahetab struktureeritud JSON-RPC-päringuid
+ja -vastuseid nende voogude kaudu.
 
-See TypeScripti lahendus näitab, kuidas luua MCP serverit, kasutades praegust stdio transporti. Stdio transport on lihtsam, turvalisem ja pakub paremat jõudlust kui aegunud SSE lähenemine.
+## Mida õpite
+
+Avastage tööriistu ja kutsuge neid stdio-transpordi kaudu.
 
 ## Eeltingimused
 
-- Node.js 18+ või uuem
-- npm või yarn paketihaldur
+Kasutage Node.js 26.14.0 LTS-i ja modulaarset SDK-d 2.4.0.
+See näidis täiendab [stdio-õppetundi](../../README.md).
 
-## Seadistamise juhised
+## Seadistamine ja käivitamine
 
-### Samm 1: Paigalda sõltuvused
+Sellest kataloogist:
 
-```bash
-npm install
-```
-
-### Samm 2: Ehita projekt
-
-```bash
+```sh
+npm ci
 npm run build
-```
-
-## Serveri käivitamine
-
-Stdio server töötab erinevalt vanast SSE serverist. Veebiserveri käivitamise asemel suhtleb see stdin/stdout kaudu:
-
-```bash
-npm start
-```
-
-**Tähtis**: Server näib justkui "hangunud" - see on normaalne! See ootab JSON-RPC sõnumeid stdin kaudu.
-
-## Serveri testimine
-
-### Meetod 1: MCP Inspectori kasutamine (soovitatav)
-
-```bash
 npm run inspector
 ```
 
-See teeb järgmist:
-1. Käivitab teie serveri alamprotsessina
-2. Avab veebiliidese testimiseks
-3. Võimaldab teil kõiki serveri tööriistu interaktiivselt testida
+Valige Inspectoris kaasaegne protokolliajastu. Ainult CLI-ga kontrollimiseks:
 
-### Meetod 2: Testimine otse käsurealt
-
-Võite testida ka Inspectori otse käivitamisega:
-
-```bash
-npx @modelcontextprotocol/inspector node build/index.js
+```sh
+npx @modelcontextprotocol/inspector@2.18.0 --cli node build/index.js --protocol-era modern --method tools/list
 ```
 
-### Saadaval olevad tööriistad
+Tööriistade loend sisaldab `add`, `multiply`, `get_greeting`, ja `get_server_info`.
+Näiteks `add` mille väärtuseks on `a` määratud `2` ja mille `b` väärtuseks on `3` tagastab
+`2 + 3 = 5`.
 
-Server pakub järgmisi tööriistu:
+Kui teie paketiregister ei leia Inspector 2.18.0, kasutage
+[lähtekoodist järgu loomise juhiseid](../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+CLI-põhise alternatiivi jaoks.
 
-- **add(a, b)**: Liidab kaks arvu
-- **multiply(a, b)**: Korrutab kaks arvu  
-- **get_greeting(name)**: Loob isikupärastatud tervituse
-- **get_server_info()**: Annab teavet serveri kohta
+Kutsuge `add(a,b)`, `multiply(a,b)`, `get_greeting(name)`, ning `get_server_info()`.
+`serveStdio(createServer)` tegeleb avastamise ja kaasaegsete päringuümbristega
+(iga päringuga kaasas oleva teabega). SDK lisab juhtmeprotokolli `resultType`
+ja vahemäluväljad, mis kirjeldavad vastuse täielikkust ja taaskasutamist; kutsujad ei
+algata MCP-seanssi. Käivituse diagnostika suunatakse stderr-i, mitte kunagi stdout-i.
 
-### Testimine Claude Desktopiga
+`npm start` ootab JSON-RPC-sisendit ega ava HTTP-porti. Host
+käivitab selle protsessi tavaliselt ise. Kasutage hosti, mis toetab `2026-07-28`
+avastamist, ja fikseerige see versioon, selle asemel et eeldada SDK vaikeväärtust.
 
-Selle serveri kasutamiseks Claude Desktopiga lisage see konfiguratsioon oma faili `claude_desktop_config.json`:
+## Tõrkeotsing
 
-```json
-{
-  "mcpServers": {
-    "example-stdio-server": {
-      "command": "node",
-      "args": ["path/to/build/index.js"]
-    }
-  }
-}
-```
+Kui Inspector ei saa serverit käivitada, kontrollige, kas `npm ci` ja `npm run build`
+on selles kataloogis lõpule viidud, enne kui uuesti proovite.
 
-## Projekti struktuur
+## Kontrollige, kas saite aru
 
-```
-typescript/
-├── src/
-│   └── index.ts          # Main server implementation
-├── build/                # Compiled JavaScript (generated)
-├── package.json          # Project configuration
-├── tsconfig.json         # TypeScript configuration
-└── README.md            # This file
-```
+Kas `npm start` avab HTTP-pordi? Ei. Server ootab stdio-sõnumeid.
 
-## Peamised erinevused SSE-st
+## Kokkuvõte
 
-**stdio transport (Praegune):**
-- ✅ Lihtsam seadistamine - HTTP serverit pole vaja
-- ✅ Parem turvalisus - HTTP lõpp-punkte pole
-- ✅ Suhtlus põhineb alamprotsessidel
-- ✅ JSON-RPC stdin/stdout kaudu
-- ✅ Parem jõudlus
+MCP-host käivitab serveri alamprotsessina ja vahetab sõnumeid stdio kaudu.
 
-**SSE transport (Aegunud):**
-- ❌ Vajas Express serveri seadistamist
-- ❌ Nõudis keerulist marsruutimist ja sessioonihaldust
-- ❌ Rohkem sõltuvusi (Express, HTTP haldus)
-- ❌ Lisaturvalisuse kaalutlused
-- ❌ Nüüd aegunud MCP 2025-06-18 järgi
+## Edasi
 
-## Arendamise näpunäited
-
-- Kasutage logimiseks `console.error()` (mitte kunagi `console.log()`, kuna see kirjutab stdout-i)
-- Enne testimist ehitage projekt käsuga `npm run build`
-- Testige Inspectoriga visuaalseks silumiseks
-- Veenduge, et kõik JSON sõnumid oleksid õigesti vormindatud
-- Server käsitleb automaatselt sujuvat sulgemist SIGINT/SIGTERM korral
-
-See lahendus järgib praegust MCP spetsifikatsiooni ja demonstreerib parimaid tavasid stdio transpordi rakendamiseks TypeScripti abil.
+Jätkake teemaga [voogedastatav HTTP](../../../06-http-streaming/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

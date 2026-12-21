@@ -1,287 +1,225 @@
-# Praktiline rakendamine
+# Praktiline teostus
 
-[![Kuidas ehitada, testida ja juurutada MCP rakendusi tõeliste tööriistade ja töövoogudega](../../../translated_images/et/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
+[![MCP-rakenduste loomine, testimine ja juurutamine](../../../translated_images/et/05.64bea204e25ca891.webp)](https://youtu.be/vCN9-mKBDfQ)
 
-_(Klõpsa ülalolevale pildile, et vaadata selle tunni videot)_
+Kasuta allolevat versioonitud lähtekoodi, kui videos näidatakse SDK vanemat süntaksit.
 
-Praktiline rakendamine on koht, kus Model Context Protocoli (MCP) jõud muutub käegakatsutavaks. Kuigi on oluline mõista MCP teooriat ja arhitektuuri, ilmneb tegelik väärtus siis, kui rakendad neid kontseptsioone lahenduste ehitamiseks, testimiseks ja juurutamiseks, mis lahendavad reaalseid probleeme. See peatükk ühendab kontseptuaalse teadmise ja praktilise arenduse, juhendades sind MCP-põhiste rakenduste elluviimise protsessis.
+Selles peatükis rakendame MCP kontseptsioonid töötavate tööriistade, ressursside, viipade ja
+klientidena. Alusta kohaliku näitega, katseta selle protokollikäitumist ja seejärel
+kaalu kaugjuurutuseks vajalikke lisakaitsemeetmeid.
 
-Olgu sul eesmärgiks arendada intelligentseid assistente, integreerida tehisintellekti äriprotsessidesse või ehitada kohandatud tööriistu andmetöötluseks – MCP pakub paindlikku alust. Selle keeleagnostiline disain ja ametlikud SDK-d populaarsetele programmeerimiskeeltele teevad selle ligipääsetavaks laiale arendajate ringile. Nende SDK-de abil saad kiiresti prototüübid luua, lahendusi iteratiivselt arendada ja erinevatel platvormidel ning keskkondades skaleerida.
+See õppetund käsitleb versiooni [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Järgmistes peatükkides leiad praktilisi näiteid, koodinäiteid ja juurutamisstrateegiaid, mis demonstreerivad, kuidas MCP-d kasutada C#, Java Springi, TypeScripti, JavaScripti ja Pythoni keeles. Sa õpid ka MCP serverite silumisest ja testimisest, API-de haldamisest ning lahenduste pilve juurutamisest Azure’i abil. Need praktilised ressursid kiirendavad sinu õppimist ja aitavad sul enesekindlalt ehitada tugevaid, tootmises kasutamiseks valmis MCP rakendusi.
+**Tase:** Kesktase. **Eeldatav harjutamise aeg:** 60–120 minutit,
+ilma seadistamisele, allalaadimisele ja pilveressursside ettevalmistamisele kuluva ajata.
 
-## Ülevaade
+## Enne alustamist
 
-See õppetund keskendub MCP praktilisele rakendamisele mitmes programmeerimiskeeles. Uurime, kuidas kasutada MCP SDK-sid C#, Java Springi, TypeScripti, JavaScripti ja Pythoni puhul, et ehitada töökindlaid rakendusi, siluda ja testida MCP servereid ning luua taaskasutatavaid ressursse, prompt'e ja tööriistu.
+Läbi [testimise](../03-GettingStarted/08-testing/README.md) ja
+[juurutamise](../03-GettingStarted/09-deployment/README.md) õppetunnid.
+Peaksid oskama käivitada kohaliku serveri, kasutada klienti tööriista kutsumiseks ja
+selgitada, miks kaugjuurdepääs vajab autentimist ja autoriseerimist. Vali
+üks keel, mida oskad lugeda; kõiki käituskeskkondi pole vaja installida.
+
+SDK ehk **tarkvaraarenduskomplekt** ((software development kit)) on teekide kogum tarkvara loomiseks.
+Tarkvara. **stdio ehk** (standardne sisend/ja väljund) võimaldab kliendil vahetada sõnumeid
+käivitatava protsessiga. Vahemälu ehk **cache** salvestab tulemuse võimaliku taaskasutamise jaoks;
+vahemälu metaandmed annavad kliendile teada, kas ja kui kaua ta võib tulemust uuesti kasutada. Lüüs ehk
+**gateway** asub kliendi ja serveri vahel ning saab võrgupäringuid kontrollida või suunata.
+Päringud.
 
 ## Õpieesmärgid
 
-Selle tunni lõpuks oskad:
+Selle õppetunni lõpuks oskad:
 
-- Rakendada MCP lahendusi ametlike SDK-de abil erinevates programmeerimiskeeltes
-- Süsteemselt siluda ja testida MCP servereid
-- Luua ja kasutada serveri funktsioone (Ressursid, Promptid ja Tööriistad)
-- Kujundada tõhusaid MCP töövooge keerukate ülesannete jaoks
-- Optimeerida MCP rakendusi jõudluse ja töökindluse tagamiseks
+- Rakendada MCP funktsioone ametliku SDK abil.
+- Siluda ja testida tegelikku kliendi-serveri suhtlust.
+- Luua korduskasutatavaid tööriistu, ressursse ja viipasid.
+- Kavandada mitut tööriista ühendavat töövoogu.
+- Selgitada lehekülgede kaupa laadimist, tõrgete käsitlemist ja kaugjuurutuse piire.
 
-## Ametlikud SDK ressursid
+## Harjutus: vali üks näidis
 
-Model Context Protocol pakub ametlikke SDK-sid mitmele keelele (kooskõlas [MCP spetsifikatsiooniga 2025-11-25](https://spec.modelcontextprotocol.io/specification/2025-11-25/)):
+1. Vali üks rida ja järgi selle seadistus- ning testimisjuhiseid. Python on
+   hea lähtekoht, kui soovid näha serverit ja klienti koos.
+2. Leia üks registreeritud tööriist ja jälgi selle sisendeid kliendikutses
+   ning tulemuses. Seejärel leia ressurss või viip, kui näidis seda pakub.
+3. Käivita näidise testides vigase sisendi kontroll. Tee kindlaks, kas
+   tegemist on valideerimisvea, tööriista vea või ühenduse probleemiga.
+4. Seejärel naase allpool oleva harjutuse ja teadmiste kontrolli juurde.
 
+Näidiste README-failides kasutatakse PowerShelli käske; käivita need
+juhistes märgitud kataloogidest. Seadistus ja sõltuvused olenevad keelest.
+
+| Näidis | SDK siht | Käituskeskkonna siht | Fookus |
+| --- | --- | --- | --- |
+| [C#](samples/csharp/README.md) | `ModelContextProtocol` `2.4.1` | .NET SDK `10.0.404` | HTTP-server ja kohalik Aspire'i orkestreerimine |
+| [Java](samples/java/containerapp/README.md) | Java SDK `2.2.0`, Spring AI `2.1.0` | JDK `25.0.5.1+2`, Maven `3.9.16` | Springi integratsioon ja teenusepakkujate piirid |
+| [JavaScript](samples/javascript/README.md) | Modulaarne server/klient `2.4.0` | Node.js `26.14.0` | Lõpetamistööriist, ressursimall, sündmused |
+| [TypeScript](samples/typescript/README.md) | Modulaarne server/klient `2.4.0` | Node.js `26.14.0` | Tüübistatud vaste ja jagatud protokollitestid |
+| [Python](samples/python/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Tööriistad, ressursid, viibad, täielik klient |
+| [Lehekülgede kaupa laadimine](pagination/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | Piiratud kataloogilehed ja valideeritud kursorid |
+| [Vahemällu salvestamine](caching/README.md) | `mcp` `2.3.0` | CPython `3.13.17` | `ttlMs` ja `cacheScope` vihjed, vahemälurežiimid, jagatud salvestid |
+
+Need on valideerimise sihid, mitte lubadus, et iga väline host või
+teenus seda versiooni toetab. SDK väljalasete ja protokolli versiooninumbrid on
+erinevad. Järgi iga näidise enda seadistusjuhiseid ja kontrolli tõendusmaterjali.
+
+Node'i ja Pythoni lõpetamistööriistad kasutavad `demo-model` ja simuleeritud vastuseid.
+Need ei pöördu teenusepakkuja poole ega tõesta tegeliku mudeli kvaliteeti, latentsust või märgiloendust.
+Testides kasutatakse asjakohastel juhtudel teenusepakkuja piiride asemel testasendusi; reaalajas pilvekutsed
+on eraldi kontrollid.
+
+Ametlikud viited:
+
+- [SDK ülevaade](https://modelcontextprotocol.io/docs/sdk)
 - [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
-- [Java koos Springiga SDK](https://github.com/modelcontextprotocol/java-sdk) **Märkus:** nõuab sõltuvust [Project Reactor](https://projectreactor.io). (Vaata [arutelu teemat 246](https://github.com/orgs/modelcontextprotocol/discussions/246).)
+- [Java SDK](https://github.com/modelcontextprotocol/java-sdk)
 - [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - [Python SDK](https://github.com/modelcontextprotocol/python-sdk)
-- [Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Go SDK](https://github.com/modelcontextprotocol/go-sdk)
-
-## Töötamine MCP SDK-dega
-
-See peatükk pakub praktilisi näiteid MCP rakendustest mitmes keeles. Näidiskood asub `samples` kataloogis, organiseeritud keele kaupa.
-
-### Saadaval näited
-
-Repositoorium sisaldab [näidisrakendusi](../../../04-PracticalImplementation/samples) järgmistes keeltes:
-
-- [C#](./samples/csharp/README.md)
-- [Java koos Springiga](./samples/java/containerapp/README.md)
-- [TypeScript](./samples/typescript/README.md)
-- [JavaScript](./samples/javascript/README.md)
-- [Python](./samples/python/README.md)
-
-Iga näidis demonstreerib MCP peamisi kontseptsioone ja rakendusmustreid antud keeles ja ökosüsteemis.
-
-### Praktilised juhendid
-
-Lisajuhendid MCP praktiliseks rakendamiseks:
-
-- [Leheküljestamine ja suured tulemuste kogumid](./pagination/README.md) – Käsitle kursori-põhist leheküljestamist tööriistade, ressursside ja suurte andmekogumite puhul
-
-## Põhifunktsioonid serveris
-
-MCP serverid võivad rakendada ükskõik millist järgmistest funktsioonidest:
-
-### Ressursid
-
-Ressursid pakuvad kasutajale või AI mudelile konteksti ja andmeid:
-
-- Dokumendihaldus
-- Teadmiste baasid
-- Struktureeritud andmeallikad
-- Failisüsteemid
-
-### Promptid
-
-Promptid on kasutajatele mõeldud mallitud sõnumid ja töövood:
-
-- Eeldefineeritud vestlusmallid
-- Juhitud interaktsioonimustrid
-- Spetsialiseeritud dialoogistruktuurid
-
-### Tööriistad
-
-Tööriistad on funktsioonid AI mudeli täitmiseks:
-
-- Andmetöötluse utiliidid
-- Välised API integratsioonid
-- Arvutusvõimsus
-- Otsingufunktsionaalsus
-
-## Näidisrakendused: C# rakendamine
-
-Ametlik C# SDK repositoorium sisaldab mitmeid näidisrakendusi, mis demonstreerivad erinevaid MCP aspekte:
-
-- **Põhiline MCP klient**: Lihtne näide MCP kliendi loomisest ja tööriistade kutsumisest
-- **Põhiline MCP server**: Minimaalne serveri rakendus koos tööriistade registreerimisega
-- **Täpsem MCP server**: Täisfunktsionaalne server koos tööriistade registreerimise, autentimise ja vigade käsitlusega
-- **ASP.NET integreerimine**: Näited ASP.NET Core integratsioonist
-- **Tööriistade rakendamise mustrid**: Erinevad mustrid tööriistade rakendamiseks erineva keerukusega
-
-MCP C# SDK on eelvaates ja API-d võivad muutuda. Selle blogi sisu uuendatakse SDK arenguga pidevalt.
-
-### Peamised omadused
-
-- [C# MCP Nuget ModelContextProtocol](https://www.nuget.org/packages/ModelContextProtocol)
-- Ehita oma [esimest MCP serverit](https://devblogs.microsoft.com/dotnet/build-a-model-context-protocol-mcp-server-in-csharp/)
-
-Täielike C# rakendusnäidete jaoks külasta [ametliku C# SDK näidiste repositooriumit](https://github.com/modelcontextprotocol/csharp-sdk)
-
-## Näidisrakendus: Java Springiga rakendamine
-
-Java Spring SDK pakub tugeva MCP rakenduse võimalusi ettevõtte tasemel funktsioonidega.
-
-### Peamised omadused
-
-- Spring Framework integratsioon
-- Tugev tüübikindlus
-- Reaktiivne programmeerimise tugi
-- Ulatuslik vigade käsitlus
-
-Täieliku Java Springiga rakendusnäite jaoks vaata [Java Spring näidet](samples/java/containerapp/README.md) näidiskataloogis.
-
-## Näidisrakendus: JavaScripti rakendamine
-
-JavaScripti SDK pakub kerget ja paindlikku lähenemist MCP rakendamisel.
-
-### Peamised omadused
-
-- Node.js ja brauseri tugi
-- Lubade-põhine API
-- Lihtne integratsioon Expressi ja teiste raamistikega
-- WebSocket tugi voogedastuseks
-
-Täieliku JavaScripti rakendusnäite jaoks vaata [JavaScript näidet](samples/javascript/README.md) näidiskataloogis.
-
-## Näidisrakendus: Pythoni rakendamine
-
-Pythoni SDK pakub pythonilikku lähenemist MCP rakendamisel koos suurepäraste ML raamistiku integratsioonidega.
-
-### Peamised omadused
-
-- Async/await tugi asyncio abil
-- FastAPI integratsioon
-- Lihtne tööriistade registreerimine
-- Natiivne tugi populaarsetele ML teekidele
-
-Täieliku Pythoni rakendusnäite jaoks vaata [Python näidet](samples/python/README.md) näidiskataloogis.
-
-## API haldus
-
-Azure API Management on suurepärane lahendus MCP serverite turvamiseks. Mõte on panna Azure API Managementi instants oma MCP serveri ette ja lasta tal hallata sulle vajalikke funktsioone nagu:
-
-- kiirusepiirang
-- tokenite haldus
-- jälgimine
-- koormuse tasakaalustamine
-- turvalisus
-
-### Azure näidis
-
-Siin on Azure näide, mis teeb täpselt seda, st [loob MCP serveri ja kaitseb seda Azure API Managementiga](https://github.com/Azure-Samples/remote-mcp-apim-functions-python).
-
-Vaata, kuidas autoriseerimisteekond alloleval pildil toimub:
-
-![APIM-MCP](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/mcp-client-authorization.gif?raw=true)
-
-Eelmisel pildil toimub järgnev:
-
-- Autentimine/autoriseerimine toimub Microsoft Entraga.
-- Azure API Management toimib väravana ja kasutab poliitikaid liikluse suunamiseks ja haldamiseks.
-- Azure Monitor logib kõik päringud edasiseks analüüsiks.
-
-#### Autoriseerimise voog
-
-Vaata autoriseerimise protsessi detailsemalt:
-
-![Sequence Diagram](https://github.com/Azure-Samples/remote-mcp-apim-functions-python/blob/main/infra/app/apim-oauth/diagrams/images/mcp-client-auth.png?raw=true)
-
-#### MCP autoriseerimise spetsifikatsioon
-
-Loe lisaks [MCP autoriseerimise spetsifikatsioonist](https://spec.modelcontextprotocol.io/specification/2025-11-25/basic/authorization/)
-
-## Kaug-MCP serveri juurutamine Azure’i
-
-Vaatame, kas saame varem mainitud näidist juurutada:
-
-1. Klooni repositoorium
-
-    ```bash
-    git clone https://github.com/Azure-Samples/remote-mcp-apim-functions-python.git
-    cd remote-mcp-apim-functions-python
-    ```
-
-1. Registreeri `Microsoft.App` ressursside pakkuja.
-
-   - Kui kasutad Azure CLI-d, käivita `az provider register --namespace Microsoft.App --wait`.
-   - Kui kasutad Azure PowerShelli, käivita `Register-AzResourceProvider -ProviderNamespace Microsoft.App`. Mõne aja pärast kontrolli registreerimise olekut käsuga `(Get-AzResourceProvider -ProviderNamespace Microsoft.App).RegistrationState`.
-
-1. Käivita see [azd](https://aka.ms/azd) käsk, et luua API haldusteenus, funktsioonirakendus (koos koodiga) ja kõik muud vajalikud Azure ressursid
-
-    ```shell
-    azd up
-    ```
-
-    See käsk peaks juurutama kõik pilveressursid Azure’is
-
-### Oma serveri testimine MCP Inspectoriga
-
-1. Avage **uus terminali aken**, installi ja käivita MCP Inspector
-
-    ```shell
-    npx @modelcontextprotocol/inspector
-    ```
-
-    Peaksid nägema liidest, mis näeb välja nagu:
-
-    ![Connect to Node inspector](../../../translated_images/et/connect.141db0b2bd05f096.webp)
-
-1. CTRL-klõps URL-il, mille rakendus kuvab, et avada MCP Inspectori veebiapp (näiteks [http://127.0.0.1:6274/#resources](http://127.0.0.1:6274/#resources))
-1. Sea transporditüübiks `SSE`
-1. Sisesta URL oma jooksva API Management SSE lõpp-punkti aadress, mis kuvatakse pärast `azd up` käsku, ja **ühendu**:
-
-    ```shell
-    https://<apim-servicename-from-azd-output>.azure-api.net/mcp/sse
-    ```
-
-1. **Tööriistade nimekiri**. Klõpsa tööriistal ja vali **Run Tool**.
-
-Kui kõik sammud on õnnestunud, peaksid nüüd olema ühendatud MCP serveriga ja suutnud tööriista kutsuda.
-
-## MCP serverid Azure jaoks
-
-[Remote-mcp-functions](https://github.com/Azure-Samples/remote-mcp-functions-dotnet): See kogu repositoorium on kiireks alustamiseks mõeldud mall kohandatud kaug-MCP (Model Context Protocol) serverite ehitamiseks ja juurutamiseks Azure Functions abil Pythonis, C# .NET-s või Node/TypeScriptis.
-
-Näidised pakuvad täielikku lahendust, mis võimaldab arendajatel:
-
-- Arendada ja jooksutada lokaalselt: Arenda ja silu MCP serverit kohalikus masinas
-- Juurutada Azure’i: Lihtne pilve juurutamine ühe `azd up` käsuga
-- Ühenduda klientidelt: Ühenda MCP serveriga erinevatest klientidest, sealhulgas VS Code Copilot agenti režiimist ja MCP Inspector tööriistast
-
-### Peamised omadused
-
-- Turvalisus disaini järgi: MCP server on kaitstud võtmete ja HTTPS-iga
-- Autentimisvõimalused: Tugi OAuth-ile sisseehitatud autentimise ja/või API Managementi kaudu
-- Võrgu isoleerimine: Võimaldab võrgu isoleerimist Azure Virtual Networks (VNET) abil
-- Serverita arhitektuur: Kasutab Azure Functions skaleeritava ja sündmuspõhise täitmise jaoks
-- Kohalik arendus: Täielik tugi kohalikuks arenduseks ja silumiseks
-- Lihtne juurutamine: Lihtsustatud juurutamisprotsess Azure’i
-
-Repositoorium sisaldab kõiki vajalikke konfiguratsiooni faile, lähtekoodi ja infrastruktuuri definitsioone, et kiiresti alustada tootmiskõlbuliku MCP serveri rakendusega.
-
-- [Azure Remote MCP Functions Python](https://github.com/Azure-Samples/remote-mcp-functions-python) – MCP näidisrakendus Azure Functionsiga Pythonis
-
-- [Azure Remote MCP Functions .NET](https://github.com/Azure-Samples/remote-mcp-functions-dotnet) – MCP näidisrakendus Azure Functionsiga C# .NET-is
-
-- [Azure Remote MCP Functions Node/Typescript](https://github.com/Azure-Samples/remote-mcp-functions-typescript) – MCP näidisrakendus Azure Functionsiga Node/TypeScriptis.
-
-## Peamised järeldused
-
-- MCP SDK-d pakuvad keel-spetsiifilisi tööriistu tugeva MCP lahenduste loomiseks
-- Silumise ja testimise protsess on usaldusväärsete MCP rakenduste jaoks kriitiline
-- Taaskasutatavad prompti mallid võimaldavad järjepidevaid AI interaktsioone
-- Hästi kujundatud töövood võimaldavad orkestreerida keerukaid ülesandeid mitmete tööriistadega
-- MCP lahenduste rakendamisel tuleb arvestada turvalisuse, jõudluse ja vigade käsitlust
+- [Kehtiv spetsifikatsioon](https://modelcontextprotocol.io/specification/2026-07-28/)
+
+## Serveri põhielementide rakendamine
+
+**Ressursid** avaldavad konteksti URI-de kaudu. Loetle ressursid või ressursimallid,
+seejärel loe konkreetset URI-d. Pythoni näidis avaldab `models://` ja
+`greeting://{name}` malli. Ressursile juurdepääs vajab endiselt autoriseerimist, kui
+andmed pole avalikud.
+
+**Viibad** pakuvad korduskasutatavaid sõnumeid, mida rakendus saab mudelile esitada.
+Pythoni viip `review_code` lisab esitatud koodi ülevaatuspäringusse; see ei käivita koodi ega tee
+ülevaatust ise.
+
+**Tööriistad** avaldavad sisendskeemidega kutsutavaid toiminguid. Mudel võib teha
+kutsumise ettepaneku, kuid host juhib täitmist, kasutaja heakskiitu ja juurdepääsu. Valideeri
+argumendid, autoriseeri soovitud toiming ja tagasta tõrke korral nähtav veateade.
+Ainuüksi skeemi valideerimine ei anna toiminguks luba.
+
+Kopeerimise asemel vaata lingitud lähtekoodi, mitte ära kasuta vanemaid `.tool(...)`, lähtestamise
+või serverilt kliendile tagasihelistamise fragmente. Node'i näidetes kasutatakse SDK modulaarset
+registreerimist ja tänapäevast `serveStdio` sisendpunkti. Pythoni klient lukustab
+versiooni ja saadab avastuspäringu selgesõnaliselt, vältides nii SDK sünteetilist
+lukustatud avastuspäringu vahemälu.
+
+## Protokolli käitumise testimine
+
+Tänapäevane protokoll ei kasuta `initialize`,
+`notifications/initialized`ega `Mcp-Session-Id`. Iga päring sisaldab oma
+versiooni ja kliendi metaandmeid. Serverid rakendavad `server/discover`, tagastavad
+serveri metaandmed ja lükkavad toetamata versioonid tagasi.
+
+Testid käivitavad päris kliendid ja serverid. Mõned vahetavad sõnumeid
+stdio kaudu protsesside vahel; teised saadavad HTTP-päringuid loopback-aadressile, mis
+jääb sinu enda arvutisse. Mõnes testis vaadatakse üle ka algsed sõnumid,
+sealhulgas tulemuse tüüp ja vahemälu metaandmed, mitte ainult Inspectori
+vormindatud kuva.
+
+Node'i jagatud testikomplekt paigaldab mõlemad keelevariandid, koostab TypeScripti
+ja käivitab JavaScriptist ühe korra. Pythoni testikomplekt käivitab ka lehekülgede kaupa laadimise
+ja vahemällu salvestamise programmid. Täpsed käsud leiad nende README-failidest.
+
+stdio-serverite logid peavad jääma stdout'ist välja. Enne uuesti proovimist tuvasta tõrke põhjus;
+kirjutustoimingu kordamine ilma rakenduse toimingu võtme ja lepitamiseta võib
+kõrvalmõju uuesti käivitada. Toimingu võti on identifikaator, mille abil rakendus
+tunneb ära sama kirjutustoimingu korduspäringud; server peab kaitse toimimiseks võtit kontrollima ja salvestama.
+Lepitamine tähendab kontrollimist, kas kirjutustoiming jõudis juba rakenduda, enne kui otsustad, mida edasi teha.
+Suuremate kirjete
+loendite puhul järgi [lehekülgede kaupa laadimise harjutust](pagination/README.md).
+
+## Inspectori CLI seadistus
+
+Inspector on valikuline tööriist MCP-serverile päringute saatmiseks; näidiste testid
+ei vaja seda. Järgi [lähtekoodist koostamise juhiseid](../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/inspector/README.md#build-the-official-cli)
+Inspectori koostamiseks `2.18.0`, seejärel määra CLI tee PowerShellis:
+
+```powershell
+$env:INSPECTOR_CLI = $inspector
+```
+
+Naase valitud näidise kataloogi ja käivita dokumenteeritud CLI-käsud.
+Määra alati `--protocol-era modern`: muidu kasutavad ajutised käsud vaikimisi
+pärandversiooni. `--connect-timeout 15000` väärtus on millisekundites. Kasuta üht mitmeväärtuselist
+`--tool-arg` suvandit mitme `key=value` argumendi jaoks.
+
+See koostab CLI, mitte interaktiivse veebirakenduse. Kasuta ainult
+mittetundlikke näidisandmeid ja vaata sõltuvused üle enne privaatsete andmete kasutamist.
+
+## Kaugjuurutuse turvamine
+
+Kohalikud stdio-näited eeldavad usaldusväärselt käivitatud protsessi. Kui paigutad ühe neist
+võrgukuulaja taha, ei lisandu sellega automaatselt autentimine ega autoriseerimine.
+Streamable HTTP puhul peavad iga päringuga kaasas olema sobivad `Mcp-Method` ja vajaduse korral
+nõutavad `Mcp-Name` päised. Lüüs peab säilitama päringu sisu ja nõutud
+metaandmed, valideerima või edastama sobiva autentimisväljakutse ning
+mitte tooma tagasi eemaldatud seansi ID-d ega pärandversiooni `/sse` voogu.
+
+Üks lüüsi näide on Azure API Management. See saab rakendada poliitikaid ja
+piirata päringusagedust, kuid server peab endiselt kontrollima, kas luba anti
+selle serveri jaoks ja kas helistajal on õigus soovitud toimingut teha. Ära edasta
+teisele ressursile mõeldud luba muutmata kujul allavoolu teenusele.
+Eemalda logidest mandaadid ja tundlikud päringukehad.
+
+Pärast kohaliku näidise edukat läbimist tee järgmine juurutusharjutus:
+
+1. Vali HTTP-näidis ja dokumenteeri selle tegelik port, lõpp-punkt ning käituskeskkond.
+2. Paki praegune lähtekood, mitte pärandversiooni väline mall, mille protokolliga ühilduvust eeldatakse.
+   Hoia saladusi platvormi saladuste hoidlas.
+3. Seadista HTTPS ja autoriseerimine enne avaliku juurdepääsu avamist. Kontrolli, et
+   luba oleks mõeldud sellele serverile ja annaks ainult õigused, mida
+   helistaja vajab.
+4. Seadista lüüsi päringu/päiste käsitlemine ja päringute suuruse piirangud,
+   täitmisaeg ning päringusageduse piirangud.
+5. Kontrolli päris SDK-kliendiga lüüsi kaudu avastamist ja lubatud toimingut.
+   Kontrolli ka, et puuduvad load, vale sihtaadress, ebapiisavad
+   õigused ja vastuolulised meetodi/nime päised põhjustavad tõrke.
+6. Katseta puhastamist, mandaatide vahetamist ja jälgitavust ilma
+   lubasid või töötlemata privaatset sisu logimata.
+
+Kohalikud näited ei seadista kaugjuurutust, identiteedipakkujat
+ega lüüsi poliitikat. Kontrolli neid eraldi enne teenuse avalikustamist.
+Ressursside ettevalmistamine võib põhjustada kulusid; kasuta testtellimust ja kustuta
+ressursid pärast kasutamist.
+
+Enne juurutamist tutvu [autoriseerimise spetsifikatsiooni](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+ja [turvalisuse õppetundidega](../02-Security/README.md) .
 
 ## Harjutus
 
-Kujunda praktiline MCP töövoog, mis lahendab sinu valdkonnas reaalse probleemi:
+Kavanda oma valdkonna probleemi jaoks töövoog:
 
-1. Määra 3-4 tööriista, mis aitaksid selle probleemi lahendada
-2. Loo töövoo diagramm, mis näitab nende tööriistade omavahelist suhtlust
-3. Rakenda põhiline versioon ühest tööriistast oma eelistatud keeles
-4. Loo prompti mall, mis aitaks mudelil efektiivselt sinu tööriista kasutada
+1. Määra kolm või neli kasulikku toimingut ja nende jaoks vajalikud õigused.
+2. Joonista, kuidas host, mudeliteenuse pakkuja, MCP-klient ja server suhtlevad.
+3. Rakenda üks toiming, kasutades käivitatava näidise tegelikku SDK-mustrit.
+4. Lisa viip, mis kirjeldab selle kasutamist lisavolitusi andmata.
+5. Testi edukat täitmist, vigast sisendit, keelamist ja korduspäringut.
+6. Otsusta, milline olek vajab selgesõnalist tunnust, aegumist või toimingu võtit.
 
-## Lisamaterjalid
+## Kontrolli oma arusaamist
 
----
+1. Mis vahe on tööriistal, ressursil ja viibal?
+2. Miks ei anna ainuüksi skeemi valideerimine tööriistakutseks luba?
+3. Mida peab klient lehekülgede kaupa laadimisel kursoriga tegema?
 
-## Mis edasi
+**Kontroll:** Tööriist sooritab toimingu, ressurss annab konteksti ja
+viip pakub korduskasutatavaid sõnumeid. Autoriseerimine otsustab eraldi, kas
+helistajal on õigus toimingut teha. Saada kursor muutmata kujul tagasi, kuni
+server järgmist kursorit enam ei tagasta.
 
-Järgmine: [Täpsemad teemad](../05-AdvancedTopics/README.md)
+## Kokkuvõte ja järgmised sammud
+
+Oled jälginud kohalikku MCP-toimingut ja kaalunud, mis muutub võrgu
+piiril. Jätka harjutustega [lehekülgede kaupa laadimise](pagination/README.md) ja
+[vahemällu salvestamise](caching/README.md) kohta ning rakenda seejärel õpitut
+jaotistes
+[parimad tavad](../08-BestPractices/README.md) ja
+[juhtumiuuringud](../09-CaseStudy/README.md). Põhjalikuma valikulise suuna jaoks vaata
+[edasijõudnute teemasid](../05-AdvancedTopics/README.md).
+
+**Eelmine õppetund:** [MCP-serverite juurutamine](../03-GettingStarted/09-deployment/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Vastutusest loobumine**:
-See dokument on tõlgitud kasutades tehisintellektil põhinevat tõlke teenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi püüame tagada täpsust, tuleb arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle emakeeles on määrav ja autoriteetne allikas. Olulise info puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta ühegi arusaamatuse või valesti mõistmise eest, mis võib selle tõlke kasutamisest tekkida.
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

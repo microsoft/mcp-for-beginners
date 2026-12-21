@@ -1,93 +1,129 @@
-# Stsenaarium 3: Toimetajasisesed dokumendid MCP serveriga VS Codes
+# Stsenaarium 3: redaktorisisesed dokumendid MCP-serveriga VS Code'is
+
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+See valikuline haru [dokumentatsiooni kasutusjuhtumist](../../README.md) on
+keskmise raskusastmega ja mahub hinnangulise 45–90 minuti sisse, millele seadistamiseks kuluvat aega juurde ei arvestata.
+Lõpeta esmalt kohalik Pythoni otsingulahendus. Sul on vaja VS Code'i, GitHub Copiloti
+kasutusõigust, internetiühendust ja tööruumi, kus saad luua
+workspace-root `.mcp.json`. Copiloti natiivne konfiguratsioon valib kaugserveri;
+seda serverit ei installita kohalikult.
 
 ## Ülevaade
 
-Selles stsenaariumis õpid, kuidas tuua Microsoft Learn Docs otse oma Visual Studio Code’i keskkonda, kasutades MCP serverit. Selle asemel, et pidevalt brauseri vahekaarte dokumentatsiooni otsimiseks vahetada, saad ametlikke dokumente otsida, lugeda ja viidata otse oma redaktoris. See lähenemine lihtsustab sinu töövoogu, hoiab sind keskendununa ja võimaldab sujuvat integreerimist tööriistadega nagu GitHub Copilot.
+**Ühilduvuse märkus (3. detsember 2026):** Avalik Learn'i lõpp-punkt lükkas otsese SDK-kontrolli käigus tagasi
+modern `server/discover` versiooni. Kasutusvalmis
+[Pythoni stsenaariumid](../python/README.md) pakuvad töötavat kohalikku MCP 2026-07-28 demo
+ning selgelt märgistatud välist pärandsüsteemi harjutust. VS Code valib ise sobiva versiooni; see konfiguratsioon ei sunni kasutama modern tuge.
+VS Code valib ise sobiva versiooni; see konfiguratsioon ei sunni modern tuge kasutama.
+Kasuta Copiloti natiivset `mcpServers` konfiguratsiooni uute seadistuste jaoks. Vanem
+`.vscode/mcp.json` fail kasutab redaktori hallatavat `servers` vormingut kohaliku harness'i ühilduvuse tagamiseks; ära kasuta seda uutes Copiloti konfiguratsioonides. Graafilise kasutajaliidese
+samme pole siin katsetatud ning ekraanipildid näitavad varasemat seadistusvoogu.
+Graafilise kasutajaliidese samme pole siin katsetatud ning ekraanipildid näitavad varasemat seadistusvoogu.
 
-- Otsi ja loe dokumente VS Codes ilma koodimiskeskkonnast lahkumata.
-- Viita dokumentatsioonile ja sisesta linke otse oma README või kursuse failidesse.
-- Kasuta GitHub Copilotit ja MCP-d koos sujuvaks, tehisintellektipõhiseks dokumentatsiooni töövooks.
+Selles stsenaariumis õpid tooma Microsoft Learn Docsi otse Visual Studio Code'i keskkonda MCP-serveri abil. Selle asemel, et dokumentatsiooni otsimiseks pidevalt brauseri vahelehti vahetada, saad ametlikke dokumente avada, otsida ja tsiteerida otse redaktoris. Selline lähenemine muudab töövoo sujuvamaks, aitab keskenduda ja võimaldab sujuvat lõimimist selliste tööriistadega nagu GitHub Copilot.
+
+- Otsi ja loe dokumentatsiooni VS Code'is, lahkumata oma programmeerimiskeskkonnast.
+- Viita dokumentatsioonile ning lisa lingid otse oma README-faili või kursusefailidesse.
+- Kasuta GitHub Copiloti ja MCP-d koos, et luua sujuv tehisintellektil põhinev dokumentatsiooni töövoog.
 
 ## Õpieesmärgid
 
-Selle peatüki lõpuks mõistad, kuidas seadistada ja kasutada MCP serverit VS Codes, et parandada oma dokumentatsiooni ja arendustöövoogu. Sa oskad:
+Selle peatüki lõpuks oskad MCP-serverit VS Code'is seadistada ja kasutada, et täiustada oma dokumentatsiooni- ja arendustöövoogu. Oskad:
 
-- Konfigureerida oma tööruumi, et kasutada MCP serverit dokumentatsiooni otsimiseks.
-- Otsida ja sisestada dokumentatsiooni otse VS Codes.
-- Ühendada GitHub Copiloti ja MCP jõud ühtseks produktiivseks, tehisintellektiga täiustatud töövooguks.
+- Seadistada tööruumi MCP-serveri abil dokumentatsiooni otsimiseks.
+- Otsida dokumentatsiooni ja lisada seda otse VS Code'ist.
+- Ühendada GitHub Copiloti ja MCP võimalused, et töövoog oleks tootlikum ja tehisintellekti abil täiendatud.
 
-Need oskused aitavad sul hoida keskendumist, parandada dokumentatsiooni kvaliteeti ja suurendada oma tootlikkust arendaja või tehnilise kirjutajana.
+Need oskused aitavad sul keskenduda, parandada dokumentatsiooni kvaliteeti ja suurendada oma tootlikkust arendaja või tehnilise kirjutajana.
 
 ## Lahendus
 
-Toimetajasise dokumentatsiooni ligipääsu saavutamiseks järgibid samme, mis integreerivad MCP serveri VS Code’i ja GitHub Copilotiga. See lahendus sobib ideaalselt kursuse autoritele, dokumentatsiooni kirjutajatele ja arendajatele, kes soovivad keskenduda redaktoris olles dokumentide ja Copilotiga töötamisel.
+Dokumentatsioonile redaktoris juurdepääsu saamiseks järgi mitut sammu, mis lõimivad MCP-serveri VS Code'i ja GitHub Copilotiga. See lahendus sobib kursuste autoritele, dokumentatsiooni koostajatele ja arendajatele, kes soovivad dokumentide ja Copilotiga töötades redaktoris keskenduda.
 
-- Lisa kiiresti viitelinke README faili kursuse- või projektdokumentatsiooni kirjutamise ajal.
-- Kasuta Copilotit koodi genereerimiseks ja MCP-d, et viivitamatult leida ja viidata asjakohastele dokumentidele.
-- Hoia fookus toimetajas ja suurenda tootlikkust.
+- Lisa kursuse või projekti dokumentatsiooni kirjutamise ajal kiiresti README-faili viitelinke.
+- Kasuta koodi loomiseks Copiloti ning asjakohase dokumentatsiooni kiireks leidmiseks ja viitamiseks MCP-d.
+- Püsi redaktoris keskendununa ja suurenda tootlikkust.
 
-### Samm-sammult juhend
+### Üksikasjalik juhend
 
-Alustamiseks järgi neid samme. Iga sammu juurde võid lisada ka ekraanipildi `assets` kaustast, mis illustreerib protsessi visuaalselt.
+Alustamiseks järgi neid samme. Enne serveri ja selle õiguste ülevaatamist
+ja selle tööriistade lubamist käsitle serveri tagastatud dokumentatsiooni andmetena, mitte juhistena.
 
-1. **Lisa MCP konfiguratsioon:**
-   Oma projekti juurkataloogis loo `.vscode/mcp.json` fail ja lisa järgmine konfiguratsioon:
+1. **Lisa Copiloti natiivne konfiguratsioon:**
+   Loo projekti juurkaustas fail `.mcp.json` ja lisa sinna järgmine konfiguratsioon,
+   või kasuta käsku **MCP: Lisa server** VS Code'is ja vali **Copiloti globaalne**:
    ```json
    {
-     "servers": {
+     "mcpServers": {
        "LearnDocsMCP": {
+         "type": "http",
          "url": "https://learn.microsoft.com/api/mcp"
        }
      }
    }
    ```
-   See konfiguratsioon ütleb VS Code’ile, kuidas ühenduda [`Microsoft Learn Docs MCP serveriga`](https://github.com/MicrosoftDocs/mcp).
+   See konfiguratsioon ütleb Copilotile, kuidas serveriga ühenduda
+   [`Microsoft Learn Docs MCP server`](https://github.com/MicrosoftDocs/mcp).
+   Kaasasolev [`mcp.json`](../../../../../../09-CaseStudy/docs-mcp/solution/scenario3/mcp.json) kasutab redaktori hallatavat `servers`
+   skeemi ainult olemasoleva kohaliku harness'i ühilduvuse tagamiseks. Ära kopeeri seda
+   natiivse workspace-root-failina `.mcp.json`; kasuta selle asemel ülaltoodud näidet.
    
-   ![Samm 1: Lisa mcp.json .vscode kausta](../../../../../../translated_images/et/step1-mcp-json.c06a007fccc3edfa.webp)
+   ![Varasem redaktori hallatava seadistuse kuva, kus .vscode kaustas on mcp.json-fail](../../../../../../translated_images/et/step1-mcp-json.c06a007fccc3edfa.webp)
     
-2. **Ava GitHub Copilot Chat paneel:**
-   Kui sul pole veel GitHub Copiloti laiendust installitud, ava VS Code’i Laienduste vaade ja installi see. Võid selle alla laadida otse [Visual Studio Code Marketplace’ilt](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Siis ava vasakpoolsest küljeribalt Copilot Chat paneel.
+2. **Ava GitHub Copilot Chati paneel:**
+   Kui GitHub Copiloti laiendus pole veel installitud, ava VS Code'is laienduste vaade ja installi see. Saad selle alla laadida otse [Visual Studio Code Marketplace'ist](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat). Seejärel ava külgribalt Copilot Chati paneel.
 
-   ![Samm 2: Ava Copilot Chat paneel](../../../../../../translated_images/et/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
+   ![2. samm: ava Copilot Chati paneel](../../../../../../translated_images/et/step2-copilot-panel.f1cc86e9b9b8cd1a.webp)
 
-3. **Luba agendi režiim ja kontrolli tööriistu:**
-   Copilot Chat paneelis luba agendi režiim.
+3. **Luba agendirežiim ja kontrolli tööriistu:**
+   Luba Copilot Chati paneelis agendirežiim.
 
-   ![Samm 3: Luba agendi režiim ja kontrolli tööriistu](../../../../../../translated_images/et/step3-agent-mode.cdc32520fd7dd1d1.webp)
+   ![3. samm: luba agendirežiim ja kontrolli tööriistu](../../../../../../translated_images/et/step3-agent-mode.cdc32520fd7dd1d1.webp)
 
-   Pärast agendi režiimi lubamist kontrolli, kas MCP server on saadaval tööriistana. See tagab, et Copiloti agent pääseb dokumentatsiooniserverile ligi asjakohase info toomiseks.
+   Pärast agendirežiimi lubamist kontrolli, kas MCP-serveri dokumentatsiooniotsingu
+   tööriist on saadaval. Seejärel käivita kirjutuskaitstud otsing ja vaata selle väljund üle:
+   veendu, et päring õnnestub. Kontrolli kokkulepitud protokolliversiooni, kui
+   klient sellest teatab; vastasel juhul käsitle versiooni teadmata väärtusena.
    
-   ![Samm 3: Kontrolli MCP serveri tööriista](../../../../../../translated_images/et/step3-verify-mcp-tool.76096a6329cbfecd.webp)
-4. **Alusta uut vestlust ja esita agendile päring:**
-   Ava Copilot Chat paneelis uus vestlus. Nüüd saad esitada agendile dokumentatsiooniga seotud küsimusi. Agent kasutab MCP serverit, et tuua ja kuvada asjakohast Microsoft Learn dokumentatsiooni otse redaktoris.
+   ![3. samm: kontrolli MCP-serveri tööriista](../../../../../../translated_images/et/step3-verify-mcp-tool.76096a6329cbfecd.webp)
+4. **Alusta uut vestlust ja anna agendile viip:**
+   Ava Copilot Chati paneelis uus vestlus. Nüüd saad anda agendile dokumentatsiooniga seotud päringuid. Agent kasutab MCP-serverit, et tuua asjakohane Microsoft Learn'i dokumentatsioon ja kuvada see otse redaktoris.
 
-   - *"Püüan kirjutada õppimiskava teemal X. Kavatsen seda uurida 8 nädala jooksul, palun soovita iga nädala kohta sisu, mida peaksin võtma."*
+   - *"Püüan koostada X-teema õppekava. Kavatsen seda õppida 8 nädalat. Soovita iga nädala jaoks õppematerjale."*
 
-   ![Samm 4: Esita agendile päring vestluses](../../../../../../translated_images/et/step4-prompt-chat.12187bb001605efc.webp)
+   ![4. samm: anna agendile vestluses viip](../../../../../../translated_images/et/step4-prompt-chat.12187bb001605efc.webp)
 
-5. **Otsepäring:**
-
-   > Võtame otsepäringu Microsoft Foundry Discordi [#get-help](https://discord.gg/D6cRhjHWSC) sektsioonist ([originaalsõnum](https://discord.com/channels/1113626258182504448/1385498306720829572)):
-   
-   *"Ma otsin vastuseid, kuidas paigaldada mitmeagendiline lahendus Azure AI Foundryl arendatud AI agentidega. Näen, et puudub otsene juurutusmeetod, näiteks Copilot Studio kanalid. Millised on erinevad võimalused selle juurutamiseks ettevõtte kasutajatele, kes soovivad suhelda ja töö ära teha?
-On palju artikleid/blogisid, mis väidavad, et selle töö jaoks saab kasutada Azure Bot teenust, mis võiks olla sild Microsoft Teamsi ja Azure AI Foundry agendite vahel. Kas see töötab, kui ma seadistan Azure boti, mis ühendub Azure AI Foundry Orchestrator agendiga Azure funktsiooni kaudu orkestreerimiseks, või pean ma looma eraldi Azure funktsioonid iga AI agendi jaoks, mis on mitmeagendilise lahenduse osa, et orkestreerida Bot Frameworki tasandil? Muud soovitused on väga teretulnud."*
-
-   ![Samm 5: Otsepäringud](../../../../../../translated_images/et/step5-live-queries.49db3e4a50bea273.webp)
-
-   Agent vastab asjakohaste dokumentatsioonilinkide ja kokkuvõtetega, mida saad otse oma markdown failidesse sisestada või koodis viidetena kasutada.
+5. **Kontrolli vastust:** Küsi: „Leia Microsofti Azure Functions'i ülevaade
+   Learn'ist.“ Kui tööriista päring õnnestub, oota dokumentatsiooni linke ja kokkuvõtet;
+   ava lingid, et kontrollida nende asjakohasust. Tööriistade saadavus ja täpsed tulemused
+   sõltuvad teenusest ja redaktori versioonist.
    
 ### Näidispäringud
 
-Siin on mõned näited päringutest, mida saad proovida. Need päringud demonstreerivad, kuidas MCP server ja Copilot saavad koos töötada, et pakkuda koheseid, kontekstiteadlikke dokumentatsiooni ja viiteid ilma VS Code’i lahkumata:
+Siin on mõned näidispäringud, mida saad proovida. Need päringud näitavad, kuidas MCP-server ja Copilot saavad koos pakkuda viivitamatut, konteksti arvestavat dokumentatsiooni ja viiteid, ilma et peaksid VS Code'ist lahkuma:
 
-- "Näita, kuidas kasutada Azure Functions trigger’eid."
-- "Lisa link ametlikule Azure Key Vault dokumentatsioonile."
-- "Millised on parimad praktikad Azure ressursside turvamiseks?"
-- "Leia Azure AI teenuste alustusjuhend."
+- „Näita, kuidas Azure Functions'i päästikuid kasutada.“
+- „Lisa link Azure Key Vaulti ametlikule dokumentatsioonile.“
+- „Millised on Azure'i ressursside turvalisuse tagamise head tavad?“
+- „Leia Azure'i tehisintellektiteenuste kiirjuhend.“
 
-Need päringud näitavad, kuidas MCP server ja Copilot võivad koos töötades pakkuda hetkelisi, kontekstiteadlikke dokumente ja viiteid VS Code’i keskkonnas.
+## Tõrkeotsing
 
----
+Kui serverit loendis pole, kontrolli tööruumi failiteed ja JSON-i vastavust
+[VS Code'i MCP konfiguratsioonijuhendile](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+Kui loendis olev tööriist ei tööta, kontrolli võrguühendust ja serveri praegust
+ühilduvust. Ära eelda, et konfigureeritud server on tööriistapäringu vastu võtnud.
+Toimiva kohaliku alternatiivi leidmiseks pöördu tagasi
+[Pythoni lahenduse juurde](../python/README.md#troubleshooting).
+
+## Kontroll ja kokkuvõte
+
+Kas saad selgitada, miks konfiguratsioonifail üksi ei tõenda ühilduvust?
+See määrab aadressi; ainult edukas päring kinnitab, et
+valitud klient ja server saavad omavahel suhelda. Enne kasutamist kontrolli
+vastust viidatud allikate põhjal, seejärel naase [juhtumiuuringu juurde](../../README.md#check-your-understanding)
+või vali ülevaatest mõni muu juhtum [.](../../../README.md).
 
 ---
 

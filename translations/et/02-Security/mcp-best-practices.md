@@ -1,210 +1,284 @@
-# MCP turvalisuse parimad tavad – 2026. aasta septembri uuendus
+# MCP turbe kiirülevaade
 
-See põhjalik juhend kirjeldab olulisi turvalisuse parimaid tavasid
-Model Context Protocol (MCP) süsteemide rakendamiseks, mis põhinevad
-**MCP spetsifikatsioonil 2026-07-28** ja kehtivatel tööstusharu standarditel. Need
-tavad käsitlevad nii traditsioonilisi turvariske kui ka MCP kasutuselevõtule unikaalseid
-tehisintellekti spetsiifilisi ohte.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28][mcp-spec].
 
-## Kriitilised turvanõuded
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
 
-### Kohustuslikud turvakontrollid (MUST nõuded)
+**Tase:** Kesktaseme teatmik. **Hinnanguline aeg:** 30 minutit, millele lisandub
+seadistusaeg.
 
-1. **Tokeni valideerimine**: MCP serverid **EI TOHI** vastu võtta mingeid tokeneid, mis ei ole otseselt väljastatud sama MCP serveri jaoks
-2. **Autoriseerimise kontroll**: MCP serverid, mis rakendavad autoriseerimist, peavad kontrollima KÕIKI saabuvate taotlusi ning **EI TOHI** kasutada autentimiseks sessioone  
-3. **Kasutaja nõusolek**: MCP proxy serverid, mis kasutavad staatilisi kolmanda osapoole kliendi IDsid, peavad saama iga MCP kliendi eest explicitse nõusoleku enne autoriseerimisvoo edasi suunamist
-4. **Oleku käitleja turvalisus**: MCP serverid **EI TOHI** pidada autentimiseks rakenduse oleku käitlejat iseenesest ning **PEAVAD** autoriseerima iga selle käitlejat kasutava taotluse
+**Eeldused:** Läbi peab olema [turbeõppetund](./README.md) esmalt. Tokeni
+Tokeni **sihtrühm** määrab teenuse, millele see on mõeldud; selle **ulatus**
+nimetab lubatud toimingu. OAuthi ja päringuterminoloogia kohta vaadake [edasijõudnutele mõeldud termineid](./README.md#terms-for-the-advanced-references)
+.
 
+## Õpieesmärgid
 
+Pärast selle teatmiku lugemist oskate:
 
-## Põhituru praktilised tegevused
+- tuvastada tööriista autentimise, autoriseerimise ja sisendi käsitlemise kontrollid.
+- selgitada, miks olekuviide või sisufilter ei anna õigusi.
 
-### 1. Sisendi valideerimine & puhastus
-- **Põhjalik sisendi valideerimine**: Kinnitage ja puhastage kõik sisendid, et vältida süstimisrünnakuid, segadust tekitavaid vahetöötaja probleeme ja promptide süstimist
-- **Parameetri skeemi täitmine**: Rakendage ranget JSON skeemi valideerimist kõigi tööriistade parameetrite ja API sisendite jaoks
-- **Sisu filtreerimine**: Kasutage Microsoft Prompt Shieldsi ja Azure Content Safety’d, et filtreerida pahatahtlikku sisu promptides ja vastustes
-- **Väljundi puhastus**: Kontrollige ja puhastage kõik mudeli väljundid enne kasutajatele või edasiandvate süsteemide esitlust
+## Kuidas seda teatmikku kasutada
 
-### 2. Autentimine & autoriseerimine tipptasemel  
-- **Väline identiteedi pakkujad**: Usaldage autentimine välistele tunnustatud identiteedipakkujatele (Microsoft Entra ID, OAuth 2.1 pakkujad) asemel et rakendada kohandatud autentimist
-- **Kliendi registreerimine**: Eelistage kliendi ID metadokumendid või eelregistreerimist; kasutage aegunud dünaamilist kliendi registreerimist ainult ühilduvuse tagamiseks
-- **Peenhäälestatud õigused**: Rakendage detaileeritud, tööriistapõhiseid õigusi järgides vähima privileegi põhimõtet
-- **Tokeni elutsükli haldus**: Kasutage lühiajalisi ligipääsutoekeneid koos kindla pööramise ja õige sihtrühma valideerimisega
-- **Mitmefaktoriline autentimine**: Nõua MFA-d kogu haldusjuurdepääsu ja tundlike toimingute puhul
+Esimesel ülevaatamisel keskenduge kohustuslikele kontrollidele, sisendi valideerimisele,
+autentimisele ja rakenduse olekule. Ülejäänud jaotised on valikulised
+ideed keerukamate juurutuste jaoks, mitte loend toodetest, mida peate installima.
+Näiteks kui tööriist loeb faili, kontrollige, kas helistajal on õigus seda faili lugeda
+ja kas lahendatud tee jääb lubatud kataloogi piiresse.
 
-### 3. Turvalised kommunikatsiooniprotokollid
-- **Transportkihi turvalisus (TLS)**: Kasutage kaugside MCP HTTP suhtlemiseks HTTPS-i koos korrektselt valideeritud sertifikaatidega
-	kasutage protsessi isoleerimist ja keskkonna mandaate kohalike stdio serverite jaoks
+**Kontroll:** Kas ettearvamatu failiviide annab lugemiseks piisava loa?
+Ei. Kontrollige iga päringu puhul helistajat ja tema juurdepääsu just sellele failile.
+Põhjalikumaks ülevaatuseks kasutage [kontrollide teatmikku](./mcp-security-controls.md) .
 
-- **Täielik krüpteerimine**: Rakendage täiendavaid krüpteerimiskihte väga tundlike andmete jaoks, nii edastamisel kui ka salvestamisel
-- **Sertifikaadi haldus**: Hoolitsege sertifikaatide elutsükli halduse eest koos automatiseeritud uuendustega
-- **Protokolli versiooni nõue**: Kasutage MCP `2026-07-28`, lisage vajalik versioonimetaandmed iga taotluse juurde ning lükake tagasi toetamatud versioonid
+See põhjalik juhend kirjeldab olulisi turbe parimaid tavasid
+Model Context Protocoli rakendamisel (MCP) süsteemidele, mis põhinevad
+**MCP spetsifikatsioonil 2026-07-28** ja kehtivatel valdkonnastandarditel. Need
+tavad käsitlevad nii tavapäraseid turbeprobleeme kui ka MCP juurutustele
+ainuomaseid tehisintellektipõhiseid ohte.
 
+Protokollinõuete allikana kasutage [MCP `2026-07-28` spetsifikatsiooni](https://modelcontextprotocol.io/specification/2026-07-28/),
+[autoriseerimisnõudeid](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization),
+ja [ametlikke turbejuhiseid](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices)
+.
 
-### 4. Täiustatud kiirusepiirang ja ressursikaitse
-- **Mitmekihiline kiirusepiirang**: Rakendage kiirusepiirangut kasutaja, mandaadi,
-  toimingu, tööriista ja ressursi lõikes kuritarvituste vältimiseks
-- **Kohanduv kiirusepiirang**: Kasutage masinõppel põhinevat kiirusepiirangut, mis kohandub kasutusmustrite ja ohutunnustega
-- **Ressursside kvootide haldus**: Määrake sobivad piirangud arvutusressurssidele, mälu kasutusele ja täitmisaegadele
-- **DDoS kaitse**: Paigaldage põhjalikud DDoS kaitse ja liikluse analüüsi süsteemid
+## Praegune päringumudel
 
-### 5. Põhjalik logimine & jälgimine
-- **Struktureeritud auditi logimine**: Rakendage detailsed, otsitavad logid kõigi MCP operatsioonide, tööriistade täitmiste ja turvasündmuste jaoks
-- **Reaalajas turvajälgimine**: Paigaldage SIEM süsteemid AI-põhise anomaaliate tuvastusega MCP töökoormuste jaoks
-- **Privaatsust järgivad logid**: Logige turvasündmusi, austades samas andmekaitse nõudeid ja regulatsioone
-- **Intsidendi reageerimise integreerimine**: Siduge logimissüsteemid automatiseeritud intsidentide lahendamise töövoogudega
+Lisage reserveeritud protokolliversioon, kliendi identiteet ja võimalused
+`_meta` iga päringu juurde. HTTP nõuab lisaks `MCP-Protocol-Version`,
+`Mcp-Method`ning `Mcp-Name` nimega toimingute puhul. Kasutage `server/discover`;
+käepigistust ega protokolliseanssi pole. Enne suunamist valideerige Host ja Origin. Kasutage
+ning `resultType` helistajast sõltuvate andmete puhul privaatse vahemälu vihjeid.
 
-### 6. Täiustatud turvalised salvestustavad
-- **Riistvaralised turvamoodulid**: Kasutage võtmete salvestamiseks HSM-põhist lahendust (Azure Key Vault, AWS CloudHSM) kriitiliste krüptograafiliste toimingute jaoks
-- **Krüpteerimisvõtmete haldus**: Rakendage nõuetekohane võtmete pööramine, eraldamine ja juurdepääsukontrollid krüpteerimisvõtmetele
-- **Saladuste haldus**: Salvestage kõik API võtmed, tokenid ja mandaadid pühendatud saladuste halduse süsteemidesse
-- **Andmete klassifitseerimine**: Klassifitseerige andmeid nende tundlikkuse taseme järgi ja rakendage sobivad kaitsetavad
+Kasutage lisasisendi jaoks MRTR-i, autoriseerige iga korduskatse uuesti ja siduge kaitstud
+`requestState` selle kasutaja, toimingu ja aegumisega. Käsitlege tööriista väljundit ja
+ressursiteksti ebausaldusväärsete andmetena. Kasutage rakenduse oleku jaoks selgesõnalisi argumente ja kasutajaga seotud
+viiteid, mitte ühendust. Vaadake
+[päringumudeli täielikku kontrollnimekirja](./README.md#secure-the-current-request-model)
+ja [autoriseerimise näidist](./samples/cimd-dcr-auth/README.md).
 
-### 7. Täiustatud tokenite haldus
-- **Tokenite läbivuse vältimine**: Rangelt keelata tokenite läbivusmustrid, mis mööduvad turvakontrollidest
-- **Publiku valideerimine**: Kontrollige alati, et tokeni sihtgrupi nõuded vastaksid kavandatud MCP serveri identiteedile
-- **Nõuete-põhine autoriseerimine**: Rakendage peenhäälestatud autoriseerimist tokeni nõuete ja kasutajate atribuutide alusel
-- **Tokenite sidumine**: Kontrollige, et tokenid oleksid suunatud õigele MCP ressursile ning
- siduge rakenduse oleku käitlejad serveripoolsetele autentitud isikutele
+## Kriitilised turbenõuded
 
-### 8. Turvaline rakenduse olek
+### Kohustuslikud turbekontrollid (Nõuded, mida TULEB täita)
 
-- **Krüptograafilised oleku käitlejad**: Looge mittejärjepidevad, läbipaistmatu käitlejad
- olekutele, mis hõlmavad mitut taotlust
-- **Kasutajapõhine sidumine**: Siduge iga käitleja serveripoolselt autentitud
- isikuga; ärge usaldage kliendi poolt edastatud kasutajatunnust
-- **Elutsükli kontrollid**: Aegustage ja tühistage käitlejad ning määratlege, kuidas kutsujad saavad
- tõrgunud olekust taastuda
-- **Taotlusepõhine autoriseerimine**: Kontrollige autoriseerimist iga kord, kui käitleja esitatakse;
- käitleja on nimi, mitte mandaadid
+1. **Tokeni valideerimine**: MCP-serverid **EI TOHI** aktsepteerida tokeneid, mis pole selgesõnaliselt väljastatud MCP-serveri enda jaoks
+2. **Autoriseerimise kontrollimine**: Autoriseerimist rakendavad MCP-serverid **PEAVAD** kontrollima KÕIKI sissetulevaid päringuid
+3. **Kasutaja nõusolek**: Staatilisi kolmanda osapoole kliendi ID-sid kasutavad MCP-puhverserverid **PEAVAD** saama igalt MCP-kliendilt selgesõnalise nõusoleku enne autoriseerimisvoo edastamist
+4. **Olekiviite turvalisus**: MCP-serverid **EI TOHI** käsitleda
+	rakenduse olekuviite omamist autentimisena ning **PEAVAD** autoriseerima iga
+	seda kasutavat päringut
 
-### 9. Tehisintellektile spetsiifilised turvakontrollid
-- **Prompti süstimise kaitse**: Kasutage Microsoft Prompt Shields’i valgustuse, eraldajate ja andmemärgistustehnikatega
-- **Tööriista mürgitamise ennetamine**: Kontrollige tööriista metadatat, jälgige dünaamilisi muudatusi ja valideerige tööriistade terviklikkust
+## Turbe põhivõtted
+
+### 1. Sisendi valideerimine ja puhastamine
+- **Sisendi valideerimine**: Valideerige tööriista argumendid skeemide ja ärireeglite järgi. Käsitlege hangitud sisu ebausaldusväärsena; valideerimine üksi ei suuda ära hoida kõiki prompt-süstimisrünnakuid.
+- **Parameetriskeemi jõustamine**: Rakendage kõigi tööriista parameetrite ja API sisendite puhul range JSON-skeemi valideerimine
+- **Sisu filtreerimine**: Vajaduse korral kasutage tuvastustööriistu, näiteks Microsoft Prompt Shieldsi ja Azure Content Safetyt; edukas kontroll ei taga sisu ohutust
+- **Väljundi puhastamine**: Valideerige ja puhastage enne kasutajatele või järgnevatele süsteemidele esitamist kõik mudeliväljundid
+
+### 2. Tipptasemel autentimine ja autoriseerimine  
+- **Välised identiteedipakkujad**: Delegeerige autentimine väljakujunenud identiteedipakkujatele (Microsoft Entra ID, OAuth 2.1 pakkujad) selle asemel, et rakendada kohandatud autentimine
+- **Kliendi registreerimine**: Eelistage Client ID Metadata Documentse või eelregistreerimist; kasutage aegunud Dynamic Client Registrationit ainult ühilduvuse tagamiseks
+- **OAuthi avastamine**: Avaldage RFC 9728 ressursi metaandmed ja
+  `resource_metadata` väljakutse. Lisage RFC 8707 `resource` nii
+  autoriseerimis- kui ka tokenipäringutesse
+- **PKCE ja vastuse valideerimine**: Kasutage S256. Valideerige olemasolev RFC 9207 `iss`
+  täpse võrdlusega enne tokenivahetust, isegi kui sellest pole teada antud;
+  lükake tagasi puuduv `iss` juhul, kui toe olemasolust on teada antud
+- **Väljastaja järgi seotud mandaadid**: Siduge registreeringud ja tokenid väljastajaga;
+  autoriseerimisserveri vahetamisel registreerige uuesti
+- **Metaandmete toomine**: Rakendage CIMD identiteedi/ümbersuunamiste valideerimise ja SSRF-i
+  kontrolle lahendatud aadresside, ümbersuunamiste, DNS-i muutuste, suuruste ja ajalõppude jaoks
+- **Üksikasjalikud õigused**: Rakendage vähimate õiguste põhimõttest lähtuvaid üksikasjalikke, tööriistapõhiseid õigusi
+- **Tokeni elutsükli haldamine**: Kasutage lühikese kehtivusajaga juurdepääsutokeneid koos turvalise rotatsiooni ja sihtrühma nõuetekohase valideerimisega
+- **Mitmeteguriline autentimine**: Nõudke inimeste administraatorijuurdepääsuks MFA-d; teenuste töökoormuste jaoks kasutage sobivaid mitteinteraktiivseid mandaate
+
+### 3. Turvalised sideprotokollid
+- **Transpordikihi turve**: Kasutage HTTPS-i koos nõuetekohase sertifikaadi valideerimisega
+	kaugühendusega HTTP MCP-side jaoks; kohalike stdio-serverite puhul kasutage protsesside isoleerimist ja keskkonna
+	mandaate
+- **Otsast lõpuni krüptimine**: Rakendage täiendavaid krüptimiskihte väga tundlikele andmetele nii edastamisel kui ka salvestamisel
+- **Sertifikaatide haldamine**: Tagage sertifikaatide elutsükli nõuetekohane haldamine automaatsete uuendamisprotsessidega
+- **Protokolliversiooni jõustamine**: Kasutage MCP-d `2026-07-28`, lisage nõutav
+	versiooni metaandmestik igale päringule ja lükake toetamata versioonid tagasi
+
+### 4. Täiustatud kiirusepiirangud ja ressursside kaitse
+- **Mitmekihilised kiirusepiirangud**: Rakendage kiirusepiiranguid kasutaja, mandaadi,
+  toimingu, tööriista ja ressursi järgi, et vältida kuritarvitamist
+- **Kohanduvad kiirusepiirangud**: Kasutage masinõppel põhinevaid kiirusepiiranguid, mis kohanduvad kasutusmustrite ja ohutunnustega
+- **Ressursikvootide haldamine**: Määrake sobivad piirangud arvutusressurssidele, mälukasutusele ja käitusajale
+- **DDoS-kaitse**: Juurutage terviklikud DDoS-kaitse ja liikluse analüüsi süsteemid
+
+### 5. Põhjalik logimine ja jälgimine
+- **Struktureeritud auditilogimine**: Rakendage kõigi MCP-toimingute, tööriistade käivituste ja turvasündmuste jaoks üksikasjalikud ning otsitavad logid
+- **Reaalajas turbejärelevalve**: Juurutage MCP töökoormuste jaoks SIEM-süsteemid koos tehisintellektil põhineva anomaaliatuvastusega
+- **Privaatsusnõuetele vastav logimine**: Logige turvasündmusi, järgides andmete privaatsuse nõudeid ja eeskirju
+- **Intsidentidele reageerimise lõimimine**: Ühendage logimissüsteemid automatiseeritud intsidendihalduse töövoogudega
+
+### 6. Täiustatud turvalise salvestamise tavad
+- **Riistvaralised turvamoodulid**: Kasutage HSM-i toetatud võtmesalvestust (Azure Key Vault, AWS CloudHSM) kriitiliste krüptograafiliste toimingute jaoks
+- **Krüpteerimisvõtmete haldamine**: Rakendage krüpteerimisvõtmete nõuetekohane rotatsioon, eraldamine ja juurdepääsukontrollid
+- **Saladuste haldamine**: Salvestage kõik API-võtmed, tokenid ja mandaadid spetsiaalsetes saladuste haldamise süsteemides
+- **Andmete klassifitseerimine**: Klassifitseerige andmed tundlikkuse järgi ja rakendage sobivaid kaitsemeetmeid
+
+### 7. Täiustatud tokenihaldus
+- **Tokenite edasiedastamise vältimine**: Keelake selgesõnaliselt tokenite edasiedastamise mustrid, mis turbekontrollidest mööda pääsevad
+- **Sihtrühma valideerimine**: Kontrollige alati, kas tokeni sihtrühma väited vastavad soovitud MCP-serveri identiteedile
+- **Väidetel põhinev autoriseerimine**: Rakendage tokeniväidetel ja kasutaja atribuutidel põhinevat üksikasjalikku autoriseerimist
+- **Tokeni sidumine**: Kontrollige, et tokenid sihiksid soovitud MCP-ressurssi, ja
+	siduge rakenduse olekuviited serveri poolel autentitud kasutajaga
+
+### 8. Rakenduse oleku turvalisus
+
+- **Krüptograafilised olekuviited**: Looge läbipaistmatud ja mittedeterministlikud viited
+	päringute vahel kestva oleku jaoks
+- **Kasutajapõhine sidumine**: Siduge iga viide serveri poolel autentitud
+	kasutajaga; ärge usaldage kliendi esitatud kasutaja ID-d
+- **Elutsükli kontrollid**: Aeguge ja tühistage viited ning määratlege, kuidas helistajad
+	aegunud olekust taastuvad
+- **Päringupõhine autoriseerimine**: Kontrollige autoriseerimist uuesti iga kord, kui viide
+	esitatakse; viide on nimi, mitte mandaat
+
+### 9. Tehisintellektipõhised turbekontrollid
+- **Prompt-süstimise kaitse**: Juurutage Microsoft Prompt Shields koos esiletõstmise, eraldajate ja andmemärgistamise võtetega
+- **Tööriista mürgitamise vältimine**: Valideerige tööriista metaandmed, jälgige dünaamilisi muudatusi ja kontrollige tööriista terviklust
 - **Mudeli väljundi valideerimine**: Kontrollige mudeli väljundeid võimaliku andmelekkimise, kahjuliku sisu või turvapoliitika rikkumiste suhtes
-- **Kontekstualaku kaitse**: Rakendage kontrollmehhanismid, mis takistavad kontekstualaku mürgitamist ja manipuleerimisrünnakuid
+- **Kontekstiakna kaitse**: Rakendage kontrolle kontekstiakna mürgitamise ja manipuleerimisrünnakute vältimiseks
 
-### 10. Tööriistade täitmise turvalisus
-- **Täitmismullid**: Käivitage tööriistade täitmine konteineriseeritud, isoleeritud keskkondades koos ressursipiirangutega
-- **Privileegide eraldamine**: Käivitage tööriistu miinimumvajaduse privileegide ja eraldiseisvate teenusekontodega
-- **Võrgu isoleerimine**: Rakendage võrgu segmentatsiooni tööriistade täitmiskeskkondades
-- **Täitmiste jälgimine**: Jälgige tööriista täitmisi anomaaliate, ressursikasutuse ja turvarikkumiste suhtes
+### 10. Tööriistade käivitamise turvalisus
+- **Käivituskeskkonna liivakast**: Käivitage tööriistad konteinerites, isoleeritud keskkondades ja ressursipiirangutega
+- **Failisüsteemi eralduspiire**: Kanoniseerige teed ja lahendage sümbollingid enne
+  lubatud kataloogi jõustamist; teeparameeter või ressursi URI ei anna õigust
+- **Õiguste eraldamine**: Käivitage tööriistu minimaalsete vajalike õigustega ja eraldi teenusekontodega
+- **Võrgu isoleerimine**: Rakendage tööriistade käituskeskkondade jaoks võrgu segmenteerimist
+- **Käivituse jälgimine**: Jälgige tööriistade käivitamisel ebatavalist käitumist, ressursikasutust ja turvarikkumisi
 
-### 11. Järjepidev turvalisuse valideerimine
-- **Automatiseeritud turvatestimine**: Integreerige turvatestimine CI/CD torudesse tööriistadega nagu GitHub Advanced Security
-- **Haavatavuste haldus**: Skaneerige regulaarselt kõiki sõltuvusi, sealhulgas AI mudeleid ja väliseid teenuseid
-- **Sissetungimise testimine**: Korraldage regulaarselt turva-auditeid, mis on suunatud otseselt MCP rakendustele
-- **Turvakoodi ülevaated**: Rakendage kohustuslikud turvakoodi ülevaated kõigile MCP-ga seotud koodimuudatustele
+### 11. Pidev turbevalideerimine
+- **Automatiseeritud turbetestimine**: Lõimige turbetestimine CI-/CD-konveieritesse selliste tööriistadega nagu GitHub Advanced Security
+- **Turvanõrkuste haldamine**: Kontrollige regulaarselt kõiki sõltuvusi, sealhulgas tehisintellekti mudeleid ja väliseid teenuseid
+- **Läbitungimistestimine**: Korraldage korrapäraseid turvahindamisi, mis keskenduvad spetsiaalselt MCP rakendustele
+- **Koodi turbeülevaatused**: Muutke kõigi MCP-ga seotud koodimuudatuste turbeülevaatus kohustuslikuks
 
 ### 12. Tehisintellekti tarneahela turvalisus
-- **Komponentide kontroll**: Kontrollige kõigi AI komponentide (mudelid, manused, APId) päritolu, terviklikkust ja turvalisust
-- **Sõltuvuste haldus**: Hoolitsege kõigi tarkvara ja AI sõltuvuste ajakohaste inventuuride ja haavatavuste jälgimise eest
-- **Usaldusväärsed hoidlad**: Kasutage kõigi AI mudelite, raamistike ja tööriistade jaoks verifitseeritud ja usaldusväärseid allikaid
-- **Tarneahela jälgimine**: Jälgige pidevalt AI teenusepakkujate ja mudeli hoidlate võimalikku kompromiteerimist
-
+- **Komponentide kontrollimine**: Kontrollige kõigi tehisintellekti komponentide päritolu, terviklust ja turvalisust (mudelid, manused, API-d)
+- **Sõltuvuste haldamine**: Hoidke kõigi tarkvara- ja tehisintellektisõltuvuste ajakohaseid loendeid ning jälgige turvanõrkusi
+- **Usaldusväärsed hoidlad**: Kasutage kõigi tehisintellekti mudelite, teekide ja tööriistade jaoks kontrollitud ning usaldusväärseid allikaid
+- **Tarneahela jälgimine**: Jälgige pidevalt tehisintellekti teenusepakkujate ja mudelihoidlate kompromiteerimist
 
 ## Täiustatud turbemustrid
 
-### Null usaldus MCP jaoks
-- **Ära usalda kunagi, kontrolli alati**: Rakenda kõigi MCP osalejate pidev kinnitamine
-- **Mikrosegmentimine**: Isoleeri MCP komponendid detailsete võrgustiku- ja identiteedikontrollidega
-- **Tingimuslik ligipääs**: Rakenda riskipõhist ligipääsukontrolli, mis kohandub konteksti ja käitumisega
-- **Pidev riskihindamine**: Hinda dünaamiliselt turvalisuse seisu praeguste ohuindikaatorite põhjal
+### Pärandfunktsioonide märkused
 
-### Privaatsust säilitava tehisintellekti rakendamine
-- **Andmete minimeerimine**: Avalda iga MCP toimingu jaoks vaid minimaalne vajalik andmekogus
-- **Diferentseeritud privaatsus**: Rakenda tundlike andmete töötlemiseks privaatsust säilitavaid meetodeid
-- **Homomorfne krüpteerimine**: Kasuta täiustatud krüpteerimistehnikaid krüpteeritud andmete turvaliseks arvutamiseks
-- **Federeeritud õppimine**: Rakenda hajutatud õppimise lähenemisi, mis säilitavad andmete lokaalsuse ja privaatsuse
+[Roots, Sampling, Logging ja DCR on aegunud, kuid mitte eemaldatud](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Eelistage selgesõnalisi argumente, otseühendust LLM-i pakkuja API-dega ja stderr-i/OpenTelemetryt,
+ning CIMD-d või eelregistreerimist. Säilitatud protokollilogimine kasutab päringupõhist
+`_meta["io.modelcontextprotocol/logLevel"]`-, mitte `logging/setLevel`.
 
-### Juhtumite käsitlemine tehisintellektisüsteemide jaoks
-- **AI-spetsiifilised juhtumiprotseduurid**: Töötada välja juhtumite käsitlemise protseduurid, mis on kohandatud AI ja MCP konkreetsete ohtudega
-- **Automatiseeritud reageerimine**: Rakendada automatiseeritud piiranguid ja parandusi tavapäraste AI turvajuhtumite korral  
-- **Forensika võimekus**: Hoida valmisolekut AI süsteemide kompromiteerimise ja andmerikkumiste forensika jaoks
-- **Taastumisprotseduurid**: Määratleda protseduurid AI mudeli mürgitamisest, promptide süstimise rünnakutest ja teenuse kompromiteerimisest taastumiseks
+### MCP null-usaldusarhitektuur
+- **Ärge kunagi usaldage, kontrollige alati**: Rakendage kõigi MCP osaliste pidevat kontrolli
+- **Mikrosegmenteerimine**: Isoleerige MCP komponendid üksikasjalike võrgu- ja identiteedikontrollidega
+- **Tingimusjuurdepääs**: Rakendage riskipõhiseid juurdepääsukontrolle, mis kohanduvad konteksti ja käitumisega
+- **Pidev riskihindamine**: Hinnake turvaseisundit dünaamiliselt praeguste ohutunnuste põhjal
 
-## Rakendamise ressursid & standardid
+### Privaatsust säilitav tehisintellekti rakendamine
+- **Andmete minimeerimine**: Avaldage iga MCP toimingu jaoks ainult minimaalselt vajalikud andmed
+- **Diferentsiaalprivaatsus**: Rakendage tundlike andmete töötlemisel privaatsust säilitavaid võtteid
+- **Homomorfne krüptimine**: Kasutage krüptitud andmetega turvaliseks arvutamiseks täiustatud krüptimistehnikaid
+- **Föderatiivne õpe**: Rakendage hajutatud õppe meetodeid, mis säilitavad andmete lokaalsuse ja privaatsuse
 
-### 🏔️ Praktikal põhinev turbeõpe
-- **[MCP Security Summit Workshop (Sherpa)](https://azure-samples.github.io/sherpa/)** - Kõikehõlmav praktiline töötuba MCP serverite turvamiseks Azure'is
-- **[OWASP MCP Azure Security Guide](https://microsoft.github.io/mcp-azure-security-guide/)** - Viitearhitektuur ja OWASP MCP Top 10 rakendusjuhend
+### Tehisintellektisüsteemide intsidendihaldus
+- **Tehisintellektipõhiste intsidentide protseduurid**: Töötage välja intsidentidele reageerimise protseduurid, mis arvestavad tehisintellekti ja MCP spetsiifiliste ohtudega
+- **Automatiseeritud reageerimine**: Rakendage levinud tehisintellekti turvaintsidentide automaatset piiramist ja kõrvaldamist  
+- **Kohtuekspertiisi võimalused**: Tagage valmisolek tehisintellektisüsteemide kompromiteerimise ja andmelekkega seotud kohtuekspertiisiks
+- **Taastamisprotseduurid**: Kehtestage protseduurid tehisintellekti mudeli mürgitamisest, prompt-süstimisrünnakutest ja teenuste kompromiteerimisest taastumiseks
+
+## Rakendusressursid ja standardid
+
+### 🏔️ Praktiline turbekoolitus
+- **[MCP Security Summiti töötuba (Sherpa)](https://azure-samples.github.io/sherpa/)** - Põhjalik praktiline töötuba MCP-serverite turvamiseks Azure'is
+- **[OWASP-i MCP Azure'i turbejuhend](https://microsoft.github.io/mcp-azure-security-guide/)** - Viitearhitektuur ja juhised OWASP MCP Top 10 rakendamiseks
 
 ### Ametlik MCP dokumentatsioon
-- [MCP Specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Kehtiv MCP protokolli spetsifikatsioon
-- [MCP Security Best Practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) - Ametlik turbejuhend
-- [MCP Authorization Specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) - HTTP autorisatsioonimustrid
-- [MCP Transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/) - Transpordi nõuded
+- [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/) - Kehtiv MCP protokolli spetsifikatsioon
+- [MCP turbe parimad tavad](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices) - Ametlikud turbejuhised
+- [MCP autoriseerimise spetsifikatsioon](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) - HTTP autoriseerimismustrid
+- [MCP transpordid](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/) - Transpordinõuded
 
-### Microsoft Security lahendused
-- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Täiustatud prompti süstimise kaitse
-- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Kõikehõlmav AI sisu filtreerimine
-- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Ettevõtte identiteedi ja ligipääsu haldus
-- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Turvaline saladuste ja volituste haldus
-- [GitHub Advanced Security](https://github.com/security/advanced-security) - Tarneahela ja koodi turvakontrollid
+### Microsofti turbelahendused
+- [Microsoft Prompt Shields](https://learn.microsoft.com/azure/ai-services/content-safety/concepts/jailbreak-detection) - Täiustatud kaitse prompt-süstimise eest
+- [Azure Content Safety](https://learn.microsoft.com/azure/ai-services/content-safety/) - Põhjalik tehisintellekti sisu filtreerimine
+- [Microsoft Entra ID](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-auth-code-flow) - Ettevõtte identiteedi- ja juurdepääsuhaldus
+- [Azure Key Vault](https://learn.microsoft.com/azure/key-vault/general/basic-concepts) - Saladuste ja mandaatide turvaline haldamine
+- [GitHub Advanced Security](https://github.com/security/advanced-security) - Tarneahela ja koodi turbe skannimine
 
-### Turbestandardid & raamistikud
-- [OAuth 2.1 Security Best Practices](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Kehtiv OAuth turbejuhend
+### Turvastandardid ja raamistikud
+- [OAuth 2.1 turbe parimad tavad](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-security-topics) - Kehtivad OAuthi turbejuhised
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/) - Veebirakenduste turvariskid
-- [OWASP Top 10 for LLMs](https://genai.owasp.org/download/43299/?tmstv=1731900559) - AI-spetsiifilised turvariskid
-- [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) - Kõikehõlmav tehisintellekti riskide juhtimise raamistik
-- [ISO 27001:2022](https://www.iso.org/standard/27001) - Infoturbe juhtimissüsteemid
+- [OWASP Top 10 LLM-idele](https://genai.owasp.org/download/43299/?tmstv=1731900559) - Tehisintellektipõhised turvariskid
+- [NISTi tehisintellekti riskijuhtimise raamistik](https://www.nist.gov/itl/ai-risk-management-framework) - Põhjalik tehisintellekti riskijuhtimine
+- [ISO 27001:2022](https://www.iso.org/standard/27001) - Infoturbe haldussüsteemid
 
-### Rakendamise juhendid & õpetused
-- [Azure API Management as MCP Auth Gateway](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Ettevõtte autentimismustrid
-- [Microsoft Entra ID with MCP Servers](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Identiteediteenuse pakkuja integratsioon
-- [Secure Token Storage Implementation](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Parimad praktikad tokenite haldamiseks
-- [End-to-End Encryption for AI](https://learn.microsoft.com/azure/architecture/example-scenario/confidential/end-to-end-encryption) - Täiustatud krüpteerimismustrid
+### Rakendusjuhendid ja õpetused
+- [Azure API Management MCP autentimislüüsina](https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-api-management-your-auth-gateway-for-mcp-servers/4402690) - Ettevõtte autentimismustrid
+- [Microsoft Entra ID koos MCP-serveritega](https://den.dev/blog/mcp-server-auth-entra-id-session/) - Identiteedipakkuja integreerimine
+- [Turvalise loa salvestamise rakendamine](https://youtu.be/uRdX37EcCwg?si=6fSChs1G4glwXRy2) - Loahaldamise parimad tavad
+- [Konfidentsiaalne tehisintellekt](https://learn.microsoft.com/azure/confidential-computing/confidential-ai) - Andmete ja mudelite kaitsmine kasutamise ajal konfidentsiaalse andmetöötluse abil
 
 ### Täiustatud turberessursid
-- [Microsoft Security Development Lifecycle](https://www.microsoft.com/sdl) - Turvalise arenduse praktikad
-- [AI Red Team Guidance](https://learn.microsoft.com/security/ai-red-team/) - AI-spetsiifiline turbetestimine
-- [Threat Modeling for AI Systems](https://learn.microsoft.com/security/adoption/approach/threats-ai) - AI ohtude modelleerimise metoodika
-- [Privacy Engineering for AI](https://www.microsoft.com/security/blog/2021/07/13/microsofts-pet-project-privacy-enhancing-technologies-in-action/) - Privaatsust säilitavad AI tehnoloogiad
+- [Microsofti turvalise arenduse elutsükkel](https://www.microsoft.com/sdl) - Turvalise arenduse tavad
+- [Tehisintellekti punase meeskonna juhised](https://learn.microsoft.com/security/ai-red-team/) - Tehisintellektipõhine turvatestimine
+- [Tehisintellektisüsteemide ohumudeldus](https://learn.microsoft.com/en-us/security/engineering/threat-modeling-aiml) - Tehisintellekti ohumudeldamise metoodika
+- [Privaatsustehnika tehisintellekti jaoks](https://www.microsoft.com/en-us/research/group/privacy-preserving-machine-learning-innovation/) - Privaatsust säilitavad tehisintellekti meetodid
 
-### Vastavus & juhtimine
-- [GDPR Compliance for AI](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Privaatsuse järgimine AI süsteemides
-- [AI Governance Framework](https://learn.microsoft.com/azure/architecture/guide/responsible-ai/responsible-ai-overview) - Vastutustundliku AI rakendamine
-- [SOC 2 for AI Services](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Turvakontrollid AI teenuse pakkujatele
-- [HIPAA Compliance for AI](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Tervishoiu AI nõuetele vastavus
+### Vastavus ja juhtimine
+- [Tehisintellekti GDPR-i nõuetele vastavus](https://learn.microsoft.com/compliance/regulatory/gdpr-data-protection-impact-assessments) - Privaatsusnõuete järgimine tehisintellektisüsteemides
+- [Tehisintellekti juhtimisraamistik](https://learn.microsoft.com/azure/foundry/responsible-use-of-ai-overview) - Vastutustundliku tehisintellekti rakendamine
+- [Tehisintellektiteenuste SOC 2](https://learn.microsoft.com/compliance/regulatory/offering-soc) - Turvakontrollid tehisintellektiteenuste pakkujatele
+- [Tehisintellekti HIPAA nõuetele vastavus](https://learn.microsoft.com/compliance/regulatory/offering-hipaa-hitech) - Tervishoiu tehisintellekti nõuetele vastavuse nõuded
 
-### DevSecOps & automatiseerimine
-- [DevSecOps Pipeline for AI](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Turvalised AI arendusliinid
-- [Automated Security Testing](https://learn.microsoft.com/security/engineering/devsecops) - Pidev turbe valideerimine
-- [Infrastructure as Code Security](https://learn.microsoft.com/security/engineering/infrastructure-security) - Turvaline infrastruktuuri juurutamine
-- [Container Security for AI](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - AI töökoormuste konteinerite turvalisus
+### DevSecOps ja automatiseerimine
+- [DevSecOps-konveier tehisintellekti jaoks](https://learn.microsoft.com/azure/devops/migrate/security-validation-cicd-pipeline) - Turvalised tehisintellekti arenduskonveierid
+- [Automatiseeritud turvatestimine](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Pidev turbe valideerimine
+- [Taristu koodina turvalisus](https://learn.microsoft.com/azure/architecture/solution-ideas/articles/devsecops-infrastructure-as-code) - Taristu turvaline juurutamine
+- [Tehisintellekti konteinerite turvalisus](https://learn.microsoft.com/azure/container-instances/container-instances-image-security) - Tehisintellekti töökoormuste konteineritesse paigutamise turvalisus
 
-### Jälgimine & juhtumite käsitlemine  
-- [Azure Monitor for AI Workloads](https://learn.microsoft.com/azure/azure-monitor/overview) - Kõikehõlmavad jälgimislahendused
-- [AI Security Incident Response](https://learn.microsoft.com/security/compass/incident-response-playbooks) - AI-spetsiifilised juhtumikäsitluse protseduurid
-- [SIEM for AI Systems](https://learn.microsoft.com/azure/sentinel/overview) - Turbeteabe ja sündmuste haldus
+### Seire ja intsidentidele reageerimine  
+- [Azure Monitor tehisintellekti töökoormuste jaoks](https://learn.microsoft.com/azure/azure-monitor/overview) - Põhjalikud seirelahendused
+- [Tehisintellekti turbeintsidentidele reageerimine](https://learn.microsoft.com/security/compass/incident-response-playbooks) - Tehisintellektile eriomased intsidendiprotseduurid
+- [SIEM tehisintellektisüsteemidele](https://learn.microsoft.com/azure/sentinel/overview) - Turvateabe ja -sündmuste haldus
+- [Microsoft Sentinel: ohuteave](https://learn.microsoft.com/azure/sentinel/threat-intelligence-integration) - Ohuteabevoogude integreerimine turveseiresse
 
-- [Ohutuse luure tehisintellekti jaoks](https://learn.microsoft.com/security/compass/security-operations-videos-and-decks#threat-intelligence) - tehisintellekti ohulipukad
+## 🔄 Pidev täiustamine
 
-## 🔄 Jätkuv parandamine
+### Hoia end muutuvate standarditega kursis
+- **MCP spetsifikatsiooni uuendused**: Jälgi MCP ametliku spetsifikatsiooni muudatusi ja turbehoiatusi
+- **Ohuteave**: Telli tehisintellekti turbeohtude vood ja haavatavuste andmebaaside uuendused  
+- **Kogukonnas osalemine**: Osale MCP turbekogukonna aruteludes ja töörühmades
+- **Regulaarne hindamine**: Hinda turvaseisundit kord kvartalis ja uuenda vastavalt sellele tavasid
 
-### Jääge kursis muutuvate standarditega
-- **MCP spetsifikatsiooni uuendused**: jälgige ametlikke MCP spetsifikatsiooni muudatusi ja turvateateid
-- **Ohuteabe teenused**: tellige tehisintellekti turvaohtude vooge ja haavatavuste andmebaase  
-- **Kogukonna kaasamine**: osalege MCP turvakogukonna aruteludes ja töörühmades
-- **Regulaarne hindamine**: tehke igakuised turvaseisu hinnangud ja värskendage praktikaid vastavalt
-
-### Panustamine MCP turvalisusse
-- **Turvauuringud**: panustage MCP turvauuringutesse ja haavatavuste avalikustamise programmidesse
-- **Parimate praktikate jagamine**: jagage turvalahendusi ja õppetunde kogukonnaga
-- **Standardite arendamine**: osalege MCP spetsifikatsiooni väljatöötamises ja turvastandardite loomises
-- **Tööriistade arendamine**: arendage ja jagage turvatööriistu ja -raamatukogusid MCP ökosüsteemis
+### MCP turvalisusesse panustamine
+- **Turbeuuringud**: Panusta MCP turbeuuringutesse ja haavatavuste avalikustamise programmidesse
+- **Parimate tavade jagamine**: Jaga kogukonnaga turvalahendusi ja saadud õppetunde
+- **Standardite väljatöötamine**: Osale MCP spetsifikatsiooni väljatöötamises ja turbestandardite loomises
+- **Tööriistade arendamine**: Arenda ja jaga MCP ökosüsteemi turbetööriistu ja teeke
 
 ---
 
 *See dokument kajastab MCP turvalisuse parimaid tavasid seisuga 9. september 2026,
-põhinedes MCP spetsifikatsioonil `2026-07-28`. Turvapraktikaid tuleks regulaarselt
-üle vaadata vastavalt protokolli ja ohumaastiku arengutele.*
+MCP spetsifikatsiooni põhjal `2026-07-28`. Turbetavasid tuleks korrapäraselt
+üle vaadata, kui protokoll ja ohumaastik arenevad.*
 
-## Mis tuleb järgmisena
+## Kokkuvõte
 
-- Loe: [MCP Turvalisuse Parimad Praktikad](./mcp-security-best-practices.md)
-- Naase: [Turvamooduli Ülevaade](./README.md)
-- Jätka: [Moodul 3: Alustamine](../03-GettingStarted/README.md)
+Anna igale toimingule luba eraldi, käsitle välist sisu ebausaldusväärsena
+ja kaitse olekut, toetumata üksnes tunnuse omamisele.
+
+## Mis järgmiseks?
+
+- Eelmine: [Turvatund](./README.md)
+- Valikuline järgmine: [MCP turvalisuse parimad tavad](./mcp-security-best-practices.md)
+- Tagasi: [Turvamooduli ülevaade](./README.md)
+- Jätka põhiteekonda: [Lihtne autentimine](../03-GettingStarted/11-simple-auth/README.md)
 
 ---
 

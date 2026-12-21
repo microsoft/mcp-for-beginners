@@ -1,31 +1,73 @@
-# How to run di sample
+# Example configuration for VS Code
 
-We dey assume say you don already get server code wey dey work. Abeg find server from one of di earlier chapters.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-## Set up mcp.json
+Set up local server for Copilot for VS Code, then compare di old
+format wey editor dey manage.
 
-Dis na file wey you go use as reference, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json).
+## Wetín you go learn
 
-Change di server entry as e need to show di full path to your server, including di full command wey you go use run am.
+Add stdio server and check di result of one tool call.
 
-For di example file wey we mention above, di server entry dey look like dis:
+## Wetín you need before you start
+
+Use VS Code with Copilot and di [TypeScript first server](../../01-first-server/solution/typescript/README.md)
+wey you build inside one full repository clone.
+
+## Current Copilot setup
+
+Build di [TypeScript first server](../../01-first-server/solution/typescript/README.md).
+For one Copilot session, run **MCP: Add Server**, choose **Command (stdio)**,
+and enter `node` followed by di absolute path to di built `build/index.js`.
+Name am `hello-mcp` and choose **Global** > **Copilot Global**. Ask Copilot
+to use im `add` tool and check di tool result. See di [lesson](../README.md)
+for all di steps.
+
+## Example of old configuration
+
+Di configuration below na old example wey editor dey manage for di deprecated
+Local harness. Eligible entries fit forward to Copilot, but di
+Local-specific input prompt for di .NET example no fit. See di
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+before you use am again.
+
+### Old editor-managed mcp.json
+
+Na file wey you fit use as reference, [mcp.json](../../../../../03-GettingStarted/04-vscode/solution/mcp.json). Copy am go one `.vscode` folder for di workspace wey you open for VS Code.
+
+Change di server entry as e need be to point to your server, including di full command to run am. Use an absolute path or `${workspaceFolder}`: one relative path like `build/index.js` go work only when di workspace wey you open na di server own folder.
+
+For di example file wey we mention above, di server entry look like this. E assume say you open this repository as di workspace and e start di TypeScript server from [01-first-server](../../../../../03-GettingStarted/01-first-server/solution/typescript), so build dat server first:
+
+```bash
+cd 03-GettingStarted/01-first-server/solution/typescript
+npm install
+npm run build
+```
 
 <details>
 <summary>node.js</summary>
+
 ```json
-"hello-mcp": {
-    "command": "node",
-    "args": [
-        "build/index.js"
-    ]
+{
+    "servers": {
+        "hello-mcp": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+                "${workspaceFolder}/03-GettingStarted/01-first-server/solution/typescript/build/index.js"
+            ]
+        }
+    }
 }
 ```
+
 </details>
 
 <details>
 <summary>.NET</summary>
 
-You fit need enter di GitHub repository root, wey you fit get from di command, `git rev-parse --show-toplevel`.
+You fit need to enter di GitHub repository root, wey you fit get from di command, `git rev-parse --show-toplevel`.
 
 ```jsonc
 {
@@ -52,29 +94,49 @@ You fit need enter di GitHub repository root, wey you fit get from di command, `
 
 </details>
 
-Dis one mean say you go run command like dis: `node build/index.js`.
+Di node.js entry match when you run `node <repository-root>/03-GettingStarted/01-first-server/solution/typescript/build/index.js`. Di .NET entry still work with `${workspaceFolder}` instead of `${input:repository-root}` when you don open di repository as di workspace.
 
-- Change di server entry to match where your server file dey or wetin you need to start your server, depending on di runtime and server location wey you choose.
+- Change this server entry to match where your server file dey or wetín you need to start your server, depending on di runtime wey you choose and where di server dey.
 
-## Use di features wey dey inside di server
+## Use di features for di old server
 
-- Click di `play` icon, after you don add *mcp.json* to *./vscode* folder,
+- Click di `play` icon, after you don add *mcp.json* to di *.vscode* folder,
 
-    Check as di tooling icon go change to show say di number of tools wey dey available don increase. Di tooling icon dey right above di chat field for GitHub Copilot.
+    Notice say di tooling icon change to show say di number of available tools don increase. Di tooling icon dey just above di chat field for GitHub Copilot.
 
-## Run one tool
+## Run one tool for di old interface
 
-- Type one prompt for your chat window wey match di description of your tool. For example, to trigger di tool `add`, type something like "add 3 to 20".
+- Type one prompt for your chat window wey match di description of your tool. For example, to trigger di tool `add` type something like "add 3 to 20".
 
-    You go see one tool wey go show above di chat text box wey go tell you to select am to run di tool like dis visual:
+    You suppose see one tool wey dey show above di chat text box, wey tell you to select am so you fit run di tool like for this picture:
 
-    ![VS Code dey show say e wan run one tool](../../../../../translated_images/pcm/vscode-agent.d5a0e0b897331060.webp)
+    ![Old chat interface wey dey ask for approval to run di add tool.](../../../../../translated_images/pcm/vscode-agent.d5a0e0b897331060.webp)
 
-    If you select di tool, e go give you one number result wey go talk say "23" if your prompt be like wetin we mention before.
+    If you select di tool, e suppose give one number result wey talk say "23" if your prompt be like di one wey we mention before.
+
+## How to fix problems
+
+If Copilot no fit start di server, check say you don build di server and say di
+absolute path wey you set point to `build/index.js`.
+
+## Check wetín you understand
+
+Wetín `${workspaceFolder}` mean for di editor-managed example? Na di
+folder wey you open for VS Code, so di server path must dey relative to dat
+folder. Native Copilot configuration dey use another format.
+
+## Summary
+
+Di current Copilot setup and di old editor-managed configuration dey use different
+formats to register one server.
+
+## Wetin next
+
+Continue with di [stdio transport](../../05-stdio-server/README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis docu wey you dey see don use AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) take translate am. Even though we dey try make sure say e correct, abeg no forget say machine translation fit get mistake or no too accurate. Di original docu for di language wey dem first write am na di main correct one. If na important matter, e go better make you use professional human translation. We no go fit take blame for any misunderstanding or wrong interpretation wey fit happen because you use dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

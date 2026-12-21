@@ -1,110 +1,127 @@
-# Ilmastiku MCP server
+# GitHubi töövoo MCP-server
 
-See on näidismudel MCP serverist Pythoni keeles, mis rakendab ilmastikutööriistu koos maksetud vastustega. Seda saab kasutada oma MCP serveri alusena. See sisaldab järgmisi funktsioone:
+Õpi Git-kloonimiseks ja redaktori käivitamiseks selgesõnalist autoriseerimist.
+See õppetund on mõeldud [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Kasuta CPythonit **3.13.17**, MCP SDK **2.3.0**, valikuline debugpy **1.8.22**,
+ja valikuline Inspector **2.18.0**. Need kohalikud õppevahendid ei ole
+autenditud tootmisteenus.
 
-- **Ilmastikutööriist**: Tööriist, mis annab makstud ilmastikuinfo vastavalt antud asukohale.
-- **Git Cloni tööriist**: Tööriist, mis kloonib git repote kindlasse kausta.
-- **VS Code ava tööriist**: Tööriist, mis avab kausta VS Code’is või VS Code Insiders’is.
-- **Ühenda Agent Builderiga**: Funktsioon, mis võimaldab ühendada MCP server Agent Builderiga testimiseks ja silumiseks.
-- **Silumine [MCP Inspectoris](https://github.com/modelcontextprotocol/inspector)**: Funktsioon, mis võimaldab MCP serverit siluda MCP Inspectori abil.
+See on käivitatav kaaslane juhendile [Labor 4](../../README.md). Server pakub
+kahte tööriista, kuid operaator peab nende kõrvalmõjud sõnaselgelt lubama.
+Lubatud loend on hoidla URL-ide kogum, mida operaator lubab.
 
-## Alusta Weather MCP Serveri malliga
+## Installimine ja käivitamine
 
-> **Nõudmised**
->
-> MCP serveri käivitamiseks oma lokaalses arendusmasinas vajad:
->
-> - [Python](https://www.python.org/)
-> - [Git](https://git-scm.com/) (nõutud git_clone_repo tööriistale)
-> - [VS Code](https://code.visualstudio.com/) või [VS Code Insiders](https://code.visualstudio.com/insiders/) (nõutud open_in_vscode tööriistale)
-> - (*Valikuline - kui eelistad uv*) [uv](https://github.com/astral-sh/uv)
-> - [Python Debuggeri laiendus](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Selles kataloogis PowerShellis:
 
-## Keskkonna ettevalmistamine
+```powershell
+python -m venv "$env:TEMP\mcp10-github"
+$python = "$env:TEMP\mcp10-github\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Selle projekti keskkonna seadistamiseks on kaks võimalust. Võid valida endale sobivaima.
+Lõpp-punkt on `http://127.0.0.1:3001/mcp`. stdio-klientide puhul kasuta sama
+interpretaatorit koos `src\__init__.py stdio`. Mõlemad tööriistad kuvatakse kohe,
+kuid kõrvalmõjudest keeldutakse, kuni operaator on õigused seadistanud.
+Kui oled lõpetanud, peata HTTP-server klahvikombinatsiooniga Ctrl+C.
 
-> Märkus: Pärast virtuaalkeskkonna loomist lae VSCode või terminal uuesti, et kasutataks virtuaalse keskkonna pythoni.
+uv puhul määra `UV_PROJECT_ENVIRONMENT` lühikeseks spetsiaalseks asukohaks, näiteks
+`$env:TEMP\mcp10-github-uv`. Salvestatud transitiivse sõltuvuste lahenduse jaoks käivita
+`uv sync --frozen --extra dev
+--python 3.13.17`, seejärel `uv run --frozen python src/__init__.py http`.
+Vaata [mooduli seadistus- ja platvormimärkmeid](../../../README.md#install-and-test-the-complete-module).
 
-| Meetod | Sammud |
-| -------- | ----- |
-| `uv` kasutamine | 1. Loo virtuaalkeskkond: `uv venv` <br>2. Käivita VSCode käsk "***Python: Select Interpreter***" ja vali loodud virtuaalkeskkonna python <br>3. Paigalda sõltuvused (ka arendus-sõltuvused): `uv pip install -r pyproject.toml --extra dev` |
-| `pip` kasutamine | 1. Loo virtuaalkeskkond: `python -m venv .venv` <br>2. Käivita VSCode käsk "***Python: Select Interpreter***" ja vali loodud virtuaalkeskkonna python<br>3. Paigalda sõltuvused (ka arendus-sõltuvused): `pip install -e .[dev]` |
+## Konkreetse töövoo autoriseerimine
 
-Pärast keskkonna seadistamist saad serveri oma lokaalses arendusmasinas Agent Builderi kaudu MCP kliendina käivitada:
-1. Ava VS Code silumispaneel. Vali `Debug in Agent Builder` või vajuta `F5`, et alustada MCP serveri silumist.
-2. Kasuta AI Toolkit Agent Builderit, et testida serverit [sellega promptiga](../../../../../../../../../../../open_prompt_builder). Server ühendub automaatselt Agent Builderiga.
-3. Kliki `Run`, et promptiga serverit testida.
+Peata kuulaja enne keskkonna muutmist. Ava oma terminalis
+olemasolev spetsiaalne tööruum, mis ei ole õppekava checkout.
+Kasuta HTTPS-i kaudu GitHubi hoidlat, mida sul on õigus lugeda:
 
-**Palju õnne!** Sa käivitasid edukalt Weather MCP Serveri oma lokaalses arendusmasinas Agent Builderi kaudu MCP kliendina.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+```powershell
+$env:MCP_WORKSPACE = "C:\mcp-workshop"
+$env:MCP_ALLOWED_REPOSITORIES = "https://github.com/YOUR-OWNER/YOUR-REPOSITORY"
+# Optional, only after approving desktop launches:
+$env:MCP_ALLOW_EDITOR = "1"
+$env:MCP_VSCODE_EXE = "C:\PATH-TO-TRUSTED-VSCODE\Code.exe"
+& $python .\src\__init__.py http
+```
 
-## Mida mall sisaldab
+Loo `C:\mcp-workshop` esmalt ise; server ei vali sinu eest tööruumi
+sinu eest. macOS-is/ja Linuxis kasuta absoluutset natiivset VS Code'i käivitatava faili teed, mitte
+käsuümbrist. Insiders kasutab `MCP_VSCODE_INSIDERS_EXE` ja
+`use_insiders: true` tööriista argumenti.
 
-| Kaust / fail | Sisu |
-| ------------ | -------------------------------------------- |
-| `.vscode`    | VSCode failid silumiseks                      |
-| `.aitk`      | AI Toolkiti konfiguratsioonid                  |
-| `src`        | Ilmastiku MCP serveri lähtekood                |
+| Tööriist | Argumendid | Edukas struktureeritud tulemus |
+| --- | --- | --- |
+| `git_clone_repo` | `repo_url`, `target_folder` | Kaust ja URL |
+| `open_in_vscode` | `folder_path`, `use_insiders` | Kaust ja redaktor |
 
-## Kuidas siluda Weather MCP Serverit
+Kasuta kloonimiseks täpselt lubatud URL-i ja uut suhtelist sihtkausta.
+Redaktori käivitamiseks on vaja olemasolevat suhtelist kausta ja valikulist `use_insiders`.
+Mitu heakskiidetud hoidla URL-i võib komadega eraldatult sisestada. Metamärke,
+URL-ides olevaid mandaate, kohalikke Giti URL-e ega suvalisi hoste ei aktsepteerita.
+Alammooduleid ei kloonita rekursiivselt. Kaustateed peavad asuma rangelt
+tööruumi sees. Ära anna ebausaldusväärsetele kohalikele kasutajatele sellele tööruumile
+kirjutamisõigust: teekontrollid ei kaitse samaaegsete failisüsteemi muudatuste eest.
 
-> Märkused:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on visuaalne arendustööriist MCP serverite testimiseks ja silumiseks.
-> - Kõik silumisrežiimid toetavad murdepunkte, nii et saad lisada murdepunkte tööriista koodi implementeerimisse.
+Testi esmalt tööriistade leidmist ja keeldumiskäitumist, kasutades
+[Inspectoriga seotud juhiseid](../../../inspector/README.md). Tegelik kloonimine
+nõuab operaatori heakskiitu ja võrguühendust. Tööriista tulemus, mis kinnitab redaktori
+käivitamist, ei tõesta, et selle graafiline kasutajaliides avanes või et projekt on usaldusväärne.
+Vaata kloonitud kood üle ja kasuta VS Code'i Workspace Trusti enne laienduste,
+ülesannete või projektiskriptide lubamist.
 
-## Saadaval olevad tööriistad
+## Silumine ja testimine
 
-### Ilmastiku tööriist
-`get_weather` tööriist annab makstud ilmastikuinfo määratud asukoha kohta.
+Peata kuulaja ja käivita see debugpy all:
 
-| Parameeter | Tüüp   | Kirjeldus                     |
-| ---------- | ------ | ----------------------------- |
-| `location` | string | Asukoht, mille kohta ilma küsida (nt linnanimi, maakond või koordinaadid) |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-### Git Cloni tööriist
-`git_clone_repo` tööriist kloonib git repositooriumi kindlasse kausta.
+VS Code'is vali keskkond ja ühendu Python Debuggeriga pordil 5678.
+Ühenda MCP-klient eraldi; automaatset Toolkiti käivitusprofiili pole.
 
-| Parameeter     | Tüüp   | Kirjeldus                            |
-| -------------- | ------ | ---------------------------------- |
-| `repo_url`     | string | Kloonitava git repositooriumi URL  |
-| `target_folder`| string | Kausta tee, kuhu repositoorium kloonitakse |
+Tööriistade katsetamiseks ilma väliste GitHubi või töölauatoiminguteta kasuta
+[mooduli juurtaseme valideerimiskeskkonda](../../../README.md#install-and-test-the-complete-module).
+Mooduli kataloogist:
 
-Tööriist tagastab JSON objekti koos:
-- `success`: Boole tüüp, mis näitab, kas tehing õnnestus
-- `target_folder` või `error`: Kloonitud repote tee või veateade
+```powershell
+& $python -m pytest -q tests\test_tools.py tests\test_protocol.py
+```
 
-### VS Code ava tööriist
-`open_in_vscode` tööriist avab kausta VS Code’is või VS Code Insiders rakenduses.
+Testid kasutavad ajutist Giti hoidlat, salvestatud redaktoriprotsessi ja tegelikku MCP
+tööriistade suunamist. Need ei klooni GitHubist, muuda õppekava checkout'i
+ega käivita tegelikku redaktorit.
 
-| Parameeter    | Tüüp     | Kirjeldus                                 |
-| ------------- | -------- | ----------------------------------------- |
-| `folder_path` | string   | Kausta tee, mida avada                    |
-| `use_insiders`| boolean (valikuline) | Kas kasutada VS Code Insidersit tavalise VS Code asemel |
+## Juurutamise piirid
 
-Tööriist tagastab JSON objekti koos:
-- `success`: Boole tüüp, mis näitab, kas operatsioon õnnestus
-- `message` või `error`: Kinnitus- või veateade
+HTTP seob end loopback-aadressiga, kasutades täpset Host-/ja Origin-lubatud loendit. Määra `PORT` selle muutmiseks
+see ja uuenda kõiki kliendi URL-e. Ära avalda autentimata kuulajat.
+Eelista töölauarakenduste puhul stdio't. Tootmiskasutus nõuab
+[autoriseerimise ja isoleerimise meetmeid,](../../../README.md#connect-and-deploy-safely)
+mida on kirjeldatud mooduli ülevaates.
 
-| Silumise režiim | Kirjeldus | Silumise sammud |
-| --------------- | --------- | --------------- |
-| Agent Builder | Silu MCP serverit Agent Builderi kaudu AI Toolkitiga. | 1. Ava VS Code silumispaneel. Vali `Debug in Agent Builder` ja vajuta `F5`, et alustada MCP serveri silumist.<br>2. Kasuta AI Toolkit Agent Builderit, et testida serverit [sellega promptiga](../../../../../../../../../../../open_prompt_builder). Server ühendub automaatselt Agent Builderiga.<br>3. Kliki `Run`, et promptiga serverit testida. |
-| MCP Inspector | Silu MCP serverit MCP Inspectori abil. | 1. Paigalda [Node.js](https://nodejs.org/)<br> 2. Seadista Inspector: `cd inspector` && `npm install` <br> 3. Ava VS Code silumispaneel. Vali `Debug SSE in Inspector (Edge)` või `Debug SSE in Inspector (Chrome)`. Vajuta `F5`, et alustada silumist.<br> 4. Kui MCP Inspector avaneb brauseris, kliki `Connect`, et selle MCP serveriga ühendada.<br> 5. Seejärel saad `List Tools`, valida tööriista, sisestada parameetrid ja `Run Tool`, et serveri koodi siluda.<br> |
+## Tõrkeotsing
 
-## Vaikimisi pordid ja kohandused
+- Kui kloonimisest keeldutakse, kontrolli, et URL vastaks täpselt kirjele loendis
+  `MCP_ALLOWED_REPOSITORIES`ja et `MCP_WORKSPACE` oleks olemas. Taaskäivita
+  server pärast keskkonnamuutujate muutmist.
+- Kui sihtkaust on juba olemas, vali teine suhteline kaust. Pärast
+  ajalõppu vaata võimalik osaline sihtkaust enne uuesti proovimist üle.
+- Kui redaktori käivitamisest keeldutakse, kontrolli heakskiitu, `MCP_ALLOW_EDITOR`,
+  natiivse käivitatava faili teed ja olemasolevat kausta. Käivitamiskatse
+  ei tõesta, et redaktori aken avanes.
+- Kui port 3001 on hõivatud, peata teine kuulaja või määra `PORT` ja uuenda
+  kliendi URL-i.
 
-| Silumise režiim | Pordid | Määratlused | Kohandused | Märkus |
-| --------------- | ------ | ----------- | ---------- | ------ |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Muuda [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json), et muuta ülaltoodud porte. | Puudub |
-| MCP Inspector | 3001 (server); 5173 ja 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json) | Muuda [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/code/github_mcp_server/.aitk/mcp.json), et muuta ülaltoodud porte.| Puudub |
-
-## Tagasiside
-
-Kui sul on selle malli kohta tagasisidet või ettepanekuid, palun ava teema [AI Toolkiti GitHubi repos](https://github.com/microsoft/vscode-ai-toolkit/issues)
+Naase juhendi juurde [Labor 4](../../README.md).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Vastutusest loobumine**:  
-See dokument on tõlgitud kasutades tehisintellektipõhist tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüame täpsust, palun arvestage, et automatiseeritud tõlked võivad sisaldada vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks lugeda autoriteetseks allikaks. Kriitilise tähtsusega teabe puhul soovitatakse kasutada professionaalse inimese tehtud tõlget. Me ei vastuta selle tõlkega seotud väärarusaamade ega valesti mõistmiste eest.
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

@@ -1,57 +1,77 @@
-# MCP Calculator Server (Python)
+# Python calculator MCP example
 
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Use CPython **3.13.17** and **mcp==2.3.0**.
 
+Dis optional example dey go wit [your first server](../../01-first-server/README.md).
+E get four arithmetic tools wey dey work through local stdio connection; e no
+need any AI service or API key.
 
-Simple Model Context Protocol (MCP) server wey dem implement for Python wey dey provide basic calculator functionality.
+## Wetin you go learn
 
+Run local calculator and see how e dey report division wey no valid.
 
-## Installation
+## Wetin you need before you start
 
-Install di required dependencies:
+Go through the first-server lesson wey dey above, and use CPython 3.13.17 wit MCP
+Python SDK.
 
-```bash
-pip install -r requirements.txt
-```
+## Set am up and run am
 
-Or install di MCP Python SDK direct:
+From dis directory:
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
-
-## Usage
-
-### Running di Server
-
-Di server dey made so dat MCP clients (like Claude Desktop) go fit use am. To start di server:
-
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python mcp_calculator_server.py
 ```
 
-**Note**: If you run am direct for terminal, you go see JSON-RPC validation errors. Dis na normal behaviour - di server dey wait for properly formatted MCP client messages.
+For macOS or Linux, activate am wit `source .venv/bin/activate`.
+The server dey wait for JSON-RPC for stdin. Set up modern MCP host wit
+the Python executable for dis environment and the full script path.
+E normal make the process wait for client instead of showing web page.
+Press Ctrl+C to stop am.
 
-### Testing di Functions
+## Wetin you go learn and confirm
 
-To test sey di calculator functions dey work correct:
+The SDK dey generate schemas for `add`, `subtract`, `multiply`, and `divide`.
+Each schema dey describe the inputs wey the tool expect. Stdio mean say client and
+server dey communicate through standard input and output.
+If dem divide by zero, e dey produce `isError: true`; e no be string wey look like success.
+The example dey use SDK-native discovery and metadata, no be custom stream
+wrappers wey dey add versions or change error responses.
 
-```bash
-python test_calculator.py
+From the repository root:
+
+```powershell
+python -m pip install -r 03-GettingStarted/tests/python/requirements.txt
+python -m pytest -q 03-GettingStarted/tests/python 03-GettingStarted/samples/python
 ```
 
-## Troubleshooting
+See the [shared test matrix](../../tests/python/README.md) for wire coverage
+and limitations. `test_calculator.py` e fit also run by itself wit pytest.
 
-### Import Errors
+## How to fix wahala
 
-If you see `ModuleNotFoundError: No module named 'mcp'`, install di MCP Python SDK:
+If Python no fit import `mcp`, activate the virtual environment and install
+`requirements.txt` from dis example directory. If `pytest` no dey, install
+the test requirements wey dey above. A host suppose start the server as stdio
+subprocess instead of connecting to HTTP port.
 
-```bash
-pip install "mcp>=2.1.1,<3.0.0"
-```
+Source pattern: [official SDK tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
-### JSON-RPC Errors When You Run Am Direct
+## Check wetin you understand
 
-Errors like "Invalid JSON: EOF while parsing a value" wen you run di server direct na normal tin. Di server need MCP client messages, no be direct terminal input.
+Wetin go happen if divisor na zero? The tool go return error result.
+
+## Summary
+
+The local server get four arithmetic tools and e no allow division by zero.
+
+## Wetin to do next
+
+Continue wit [your first client](../../02-client/README.md).
 
 ---
 

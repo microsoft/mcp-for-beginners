@@ -1,112 +1,140 @@
-Here's a sample wey dey show how MCP App dey work
+# Run di MCP App sample
 
-## Install 
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-1. Go *mcp-app* folder
-1. Run `npm install`, dis one go install frontend and backend dependencies
+Run one local MCP server wey dey provide interactive app interfaces to one compatible
+host.
 
-Make sure say the backend dey compile by running:
+## Wetin you go learn
+
+Start di server, connect one host, and check one tool result and im interface.
+
+## Wetin you need before you start
+
+Complete di [MCP Apps lesson](../../README.md), use Node.js 26.14.0 LTS, and
+start from one full repository clone. You go need VS Code with Copilot or di
+basic host wey dey inside and one browser.
+
+## Install
+
+1. Go to di *my-app* folder
+1. Run `npm ci` make you install di locked frontend and backend dependencies.
+
+Build di backend declarations and frontend UI before you start di server:
 
 ```sh
-npx tsc --noEmit
+npm run build
 ```
 
-E no suppose get output if everything no get wahala.
+Di build dey type-check di backend and write di UI bundle to `dist/mcp-app.html`.
+Generated output no dey committed. Run `npm test` make you build am again and test di
+server without host wey fit show UI.
 
-## Run backend
+## Run di backend
 
-> Dis one need small extra work if you dey use Windows machine as MCP Apps solution dey use `concurrently` library to run and you need find another way take replace am. Dis na the wahala line for *package.json* on the MCP App:
+`npm start` dey run two processes: Vite dey rebuild di app UI (`mcp-app.html`)
+when changes happen, and `tsx` dey run di server (`main.ts`). Di script dey work for
+Windows.
 
-    ```json
-    "start": "concurrently \"cross-env NODE_ENV=development INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\""
-    ```
+Dis app get two parts: one backend part and one host part.
 
-This app get two parts, backend part and host part.
-
-Start backend by calling:
+Start di backend by calling:
 
 ```sh
 npm start
 ```
 
-Dis one go start backend for `http://localhost:3001/mcp`. 
+Dis go start di backend for `http://127.0.0.1:3001/mcp`. E dey expose `get-time`,
+`get-faq`, `play-rps`, `get-app-info`, `simple-click`, and di application
+tool wey dem call `ping` (no be di protocol ping method wey dem don remove). Everything except `ping`
+dey link to one UI resource (`ui://...`) wey host go render.
 
-> Note, if you dey Codespace, you fit need set port visibility to public. Check say you fit reach endpoint for browser through https://<name of Codespace>.app.github.dev/mcp
+Di sample na loopback-only, and e dey allow browser origins `http://127.0.0.1:8080`
+and `http://localhost:8080`. No make forwarded port public. One remote
+deployment need explicit trusted Host/and Origin settings, HTTPS, plus
+authentication; deployment no dey part of dis local exercise.
 
-## Choice -1 Test the app inside Visual Studio Code
+## Option 1: Test di app for Visual Studio Code
 
-To test the solution for Visual Studio Code, do dis:
+As di backend dey run, choose **Copilot** as di VS Code session target.
+Run **MCP: Add Server**, choose **HTTP**, and enter
+`http://127.0.0.1:3001/mcp`. Give di server name, choose **Global** >
+**Copilot Global**, and check any trust prompts.
 
-- Add server entry to `mcp.json` like dis:
+Ask Copilot make e use di server `get-faq` tool and check di tool result.
+One host wey fit handle MCP Apps fit render di interface wey dey associated, like dis
+earlier VS Code example:
 
-    ```json
-    {
-        "servers": {
-            "my-mcp-server-7178eca7": {
-                "url": "http://localhost:3001/mcp",
-                "type": "http"
-            }
-        },
-        "inputs": []
-    }
+![FAQ interface wey dey show one warranty response and one query field.](../../../../../../translated_images/pcm/vscode-ui.f2771dcfce25ca0f.webp)
+
+## Option 2: Test di app wit one host
+
+Dis lesson get one copy of di basic host from
+<https://github.com/modelcontextprotocol/ext-apps> wey dey inside
+[*ext-apps/examples/basic-host*](../../ext-apps/examples/basic-host/README.md).
+E dey install and build by itself, so you no need clone di upstream
+repo. Dat repo get more hosts if you wan try oda ones.
+
+Keep di backend from di previous step dey run, then open one separate terminal:
+
+1. Go to *03-GettingStarted/15-mcp-apps/ext-apps/examples/basic-host*.
+
+1. Install di dependencies:
+
+    ```sh
+    npm ci
     ```
 
-1. Click the "start" button for *mcp.json*
-1. Make sure chat window open and type `get-faq`, you go see result like dis:
-
-    ![Visual Studio Code MCP Apps](../../../../../../translated_images/pcm/vscode-ui.f2771dcfce25ca0f.webp)
-
-## Choice -2- Test the app with host
-
-The repo <https://github.com/modelcontextprotocol/ext-apps> get different hosts wey you fit use test your MVP Apps.
-
-We go show you two different options here:
-
-### Local machine
-
-- Go *ext-apps* after you don clone the repo.
-
-- Install dependencies
-
-   ```sh
-   npm install
-   ```
-
-- For another terminal window, go *ext-apps/examples/basic-host*
-
-    > if you dey Codespace, you go need find serve.ts for line 27 and change http://localhost:3001/mcp to your Codespace URL for backend, example https://psychic-xylophone-657rpjgvxpc5g64-3001.app.github.dev/mcp
-
-- Run the host:
+1. Build and start di host:
 
     ```sh
     npm start
     ```
 
-    Dis one go connect host with backend and you go see app dey run like dis:
+    Dis go serve di host for `http://localhost:8080` (and im sandbox for port
+    8081). Open am for your browser; e go connect to di backend for
+    `http://127.0.0.1:3001/mcp`. Di host dey show one server selector and tool selector:
 
-    ![App running](../../../../../../translated_images/pcm/mcp-app.50dd20a779bea32f.webp)
+    ![Basic host with get-time selected and a Call Tool button.](../../../../../../translated_images/pcm/mcp-app.50dd20a779bea32f.webp)
 
-### Codespace
+Di host wey dey inside dey pin `2026-07-28` and e no dey retry wit legacy SSE
+transport. Use Node.js 26.14.0 LTS and one MCP Apps host wey support dis
+protocol revision.
 
-E need small extra work make Codespace environment work well. To use host through Codespace:
+## Test di app
 
-- See *ext-apps* directory and enter *examples/basic-host*.
-- Run `npm install` to install dependencies
-- Run `npm start` to start host.
+Try di app dis way:
 
-## Test the app
+- Choose di **Call Tool** button wit `get-time` selected. Di result wey e return
+  get timestamp wey dey change:
 
-Try d app like dis:
+    ![Tool result wey dey show one timestamp and one loading indicator for di interface.](../../../../../../translated_images/pcm/tool-result.cfec4814ce8e0146.webp)
 
-- Select "Call Tool" button and you go see results like dis:
+Check di tool result and di interface wey e render before you continue.
 
-    ![Tool result](../../../../../../translated_images/pcm/tool-result.cfec4814ce8e0146.webp)
+## Troubleshooting
 
-Good, everything dey work fine.
+If di host no fit connect, check say di backend still dey run for
+`http://127.0.0.1:3001/mcp`. If di interface no show, make sure say
+your host dey support MCP Apps and check di tool result.
+
+## Check wetin you don understand
+
+Di local app example dey provide authentication for production? No. E dey bind to
+loopback and e need extra controls before remote deployment.
+
+## Summary
+
+One MCP Apps host fit render di UI resource wey dey associated wit one tool.
+
+## Wetin next
+
+Review di [basic host](../../ext-apps/examples/basic-host/README.md) make you learn
+how e dey render app interfaces.
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Warnin**:  
-Dis document na AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator) wey translate am. Even though we dey try make am correct, abeg sabi say sometimes automated translation fit get mistake or no clear well. The original document wey get for im own language na di correct one. If na important mata, make person use professional human translation. We no go responsible if person jaga jaga or no understand well because of this translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

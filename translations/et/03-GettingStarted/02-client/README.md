@@ -1,141 +1,189 @@
 # Kliendi loomine
 
-Kliendid on kohandatud rakendused või skriptid, mis suhtlevad otseselt MCP serveriga, et taotleda ressursse, tööriistu ja juhendeid. Erinevalt inspektori tööriista kasutamisest, mis pakub graafilist liidest serveriga suhtlemiseks, võimaldab oma kliendi kirjutamine programmeeritud ja automatiseeritud suhtluse. See võimaldab arendajatel integreerida MCP võimalused oma töövoogudesse, automatiseerida ülesandeid ja luua spetsiaalsetele vajadustele kohandatud lahendusi.
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Tase:** Algaja. **Hinnanguline kestus:** 45–90 minutit, seadistusaega arvestamata.
+**Eeldus:** [Teie esimene server](../01-first-server/README.md).
+
+**Teekond:** [Eelmine: esimene server](../01-first-server/README.md) |
+[Järgmine: LLM-iga klient](../03-llm-client/README.md).
+
+Kliendid on kohandatud rakendused või skriptid, mis suhtlevad MCP-serveriga otse, et taotleda ressursse, tööriistu ja viipasid. Erinevalt inspekteerimistööriista kasutamisest, mis pakub serveriga suhtlemiseks graafilist liidest, võimaldab oma kliendi kirjutamine programmilist ja automatiseeritud suhtlust. See annab arendajatele võimaluse integreerida MCP võimalused oma töövoogudesse, automatiseerida ülesandeid ning luua konkreetsetele vajadustele kohandatud lahendusi.
 
 ## Ülevaade
 
-See õppetund tutvustab kliente Model Context Protocol (MCP) ökosüsteemis. Õpid, kuidas kirjutada oma klient ja ühendada see MCP serveriga.
+Selles õppetunnis tutvustatakse klientide mõistet mudeli konteksti protokolli (MCP) ökosüsteemis. Õpid kirjutama oma kliendi ja ühendama selle MCP-serveriga.
 
 ## Õpieesmärgid
 
-Selle õppetunni lõpuks saad:
+Selle õppetunni lõpuks oskad:
 
-- Mõista, mida klient saab teha.
-- Kirjutada oma klient.
-- Ühenduda ja testida klienti MCP serveriga, et veenduda selle eelduspärases toimimises.
+- mõista, mida klient teha saab.
+- kirjutada oma kliendi.
+- ühendada kliendi MCP-serveriga ja seda katsetada, et kontrollida, kas server töötab ootuspäraselt.
 
-## Mis kuulub kliendi kirjutamisse?
+## Mida on kliendi kirjutamiseks vaja?
 
-Kliendi kirjutamiseks pead tegema järgmist:
+Kliendi kirjutamiseks tuleb teha järgmist:
 
-- **Impordi õigeid teeke**. Kasutad sama teeki nagu varem, ainult erinevaid struktuure.
-- **Iniitsialiseeri klient**. See hõlmab kliendi eksemplari loomist ja ühendamist valitud transpordimeetodiga.
-- **Otsusta, milliseid ressursse kuvada**. Sinu MCP serveril on ressursid, tööriistad ja juhendid, pead otsustama, milliseid kuvada.
-- **Integreeri klient host-rakendusse**. Kui tead serveri võimalusi, tuleb integreerida see host-rakendusse nii, et kui kasutaja sisestab juhendi või muu käsu, kutsutakse vastav serveri funktsioon välja.
+- **Importida õiged teegid**. Kasutad sama teeki nagu varem, kuid teisi konstruktsioone.
+- **Luua kliendi eksemplar**. Selleks tuleb luua kliendi eksemplar ja ühendada see valitud transpordimeetodiga.
+- **Otsustada, milliseid ressursse loetleda**. MCP-server sisaldab ressursse, tööriistu ja viipasid; pead otsustama, milliseid neist loetleda.
+- **Integreerida klient hostrakendusse**. Kui tead serveri võimalusi, pead integreerima need oma hostrakendusse, et kasutaja viiba või muu käsu sisestamisel käivitataks vastav serveri funktsioon.
 
-Nüüd kui teame ülaltvaates, mida teeme, vaatame järgmisena näidet.
+Nüüd, kui oleme üldjoontes aru saanud, mida tegema hakkame, vaatame järgmisena näidet.
 
-### Näide kliendist
+### Milline päring tuleb esimesena?
 
-Vaatame seda näite klienti:
+selles `2026-07-28` pole `initialize` käepigistust ega nõutavat esimest väljakutset.
+Iga päring sisaldab oma protokolliversiooni ja kliendi võimalusi `_meta`,
+seega sobivad esimeseks päringuks mõlemad variandid:
+
+| Esimene päring | Kui klient selle valib | Mida server tagastab |
+| --- | --- | --- |
+| `server/discover` | See soovib enne millegi muu tegemist teada saada toetatud versioonid ja serveri võimalused. | `supportedVersions`, võimalused ja serveri teabe. |
+| `tools/list` (või mis tahes muu tavaline päring) | See juba teab, millist versiooni soovib. | Tavalise päringu tulemus või `-32022` koos toetatud versioonidega, kui versioon ei sobi. |
+
+Serverid PEAVAD rakendama meetodit `server/discover`; kliendid VÕIVAD seda kasutada. Mitmed allpool toodud
+näited teevad esmalt avastuspäringu; see on nende klientide valik, mitte
+protokollireegel. Toiming `first-request-without-discovery` samm
+[3.17 juhtmeta vestluse väljavõttes](../../../../03-GettingStarted/17-stateless-core/wire-transcript.json) tõestab, et
+ka teine järjestus töötab päris serveriga.
+
+Kui soovid vabatahtlikult harjutada kohaliku koodi ja protsessiõigustega, proovi
+[Pythoni stdio koodiotsingu harjutust](./solution/python/code-lookup/README.md).
+See kasutab ajutist hoidlat ega vaja mudelit ega pilvekontot.
+
+### Näidisklient
+
+Vaatame seda näidisklienti:
 
 ### TypeScript
 
+See täielik klient käivitatakse käsuga `solution/typescript` pärast `npm ci` ja `npm run build`:
+
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 
-// Kuva käsud
+// List prompts
 const prompts = await client.listPrompts();
 
-// Hangi käsk
+// Get a prompt
 const prompt = await client.getPrompt({
-  name: "example-prompt",
+  name: "review-code",
   arguments: {
-    arg1: "value"
+    code: "console.log(\"hello\");"
   }
 });
 
-// Kuvatav ressurssid
+console.log("Prompt: ", prompt.messages[0].content);
+
+// List resources
 const resources = await client.listResources();
+for(let resource in resources.resources) {
+  console.log("Resource: ", resource);
+}
 
-// Loe ressurssi
+// List resource templates
+const templates = await client.listResourceTemplates();
+for(let template of templates.resourceTemplates) {
+  console.log("Resource template: ", template.name);
+}
+
+// Read a resource
 const resource = await client.readResource({
-  uri: "file:///example.txt"
+  uri: "greeting://hello"
 });
+const content = resource.contents[0];
+console.log("Resource: ", "text" in content ? content.text : content.blob);
 
-// Kasuta tööriista
+// Call a tool
 const result = await client.callTool({
-  name: "example-tool",
+  name: "add",
   arguments: {
-    arg1: "value"
+    a: 1,
+    b: 8
   }
 });
+
+console.log("Tool result: ", result);
+
+await client.close();
 ```
 
-Eelnevas koodis me:
-
-- Importisime teegid
-- Lisasime kliendi instantsi ja ühendasime selle stdio transpordiga.
-- Loetlesime juhendeid, ressursse ja tööriistu ning kutsusime need kõik välja.
-
-Siin see on, klient, kes saab MCP serveriga suhelda.
-
-Võtame järgmises harjutuses rahulikult ja lahtiseletame iga koodilõigu ning selgitame, mis toimub.
+Sisse kantud kliendi `for...in` tsükkel kuvab resursiindekseid, mitte ressursside
+nimesid. Kui server ei loetle ühtegi konkreetset ressurssi, siis ressursside indekseid ei kuvata; mallid loetletakse eraldi.
+ressursse loetleda ei saa; mallid loetletakse eraldi.
 
 ## Harjutus: kliendi kirjutamine
 
-Nagu eespool mainitud, võtame koodi selgitamisel aega, ja võid kindlasti ka kaasa koodi kirjutada.
+Nagu eespool öeldud, võtame koodi rahulikult läbi; soovi korral võid kõike ka ise kaasa kirjutada.
+Vali üks keel. Järgmised koodinäited täiendavad üksteist; Pythoni puhul
+paiguta loendi- ja väljakutsekood ühendatud `async with`
+ploki sisse, enne selle lõppu. Lingitud lahendused sisaldavad täielikke faile.
 
-### -1- Impordi teegid
+### -1- Teekide importimine
 
-Importime vajalikke teeke, meil on vaja viiteid kliendile ja valitud transpordiprotokollile, st stdio-le. Stdio on protokoll asjade jaoks, mis jooksevad kohaliku masina peal. SSE on teine transpordiprotokoll, mida me näitame tulevastes peatükkides — see on su teine valik. Praegu jätkame siiski stdio-ga.
+Impordi kliendi- ja transporditeegid. Kasutades **stdio-t**, käivitab klient
+kohaliku serveri ning vahetab sõnumeid standardse sisendi ja väljundi kaudu.
+Eraldi hostitud serveri kohta vaata
+[voogedastatavat HTTP-d](../06-http-streaming/README.md). Vanem HTTP+SSE
+transport on aegunud; ära kasuta seda uutes teostustes.
 
 #### TypeScript
 
 ```typescript
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 ```
 
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp import Client, StdioServerParameters
 ```
 
 #### .NET
 
 ```csharp
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 ```
 
 #### Java
 
-Java puhul lood kliendi, mis ühendub eelmise harjutuse MCP serveriga. Kasutades sama Java Spring Boot projektistruktuuri nagu [Getting Started with MCP Server](../../../../03-GettingStarted/01-first-server/solution/java), loo uus Java klass nimega `SDKClient` kausta `src/main/java/com/microsoft/mcp/sample/client/` ja lisa järgmised importimised:
+Java puhul loote kliendi, mis ühendub eelmises harjutuses loodud MCP-serveriga. Kasutades sama Java Spring Booti projekti struktuuri, mida kirjeldati juhendis [MCP-serveriga alustamine](../../../../03-GettingStarted/01-first-server/solution/java), loo uus Java klass nimega `SDKClient` kausta `src/main/java/com/microsoft/mcp/sample/client/` ja lisa järgmised impordid:
 
 ```java
 import java.util.Map;
-import org.springframework.web.reactive.function.client.WebClient;
-import io.modelcontextprotocol.client.McpClient;
-import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
-import io.modelcontextprotocol.spec.McpClientTransport;
-import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
-import io.modelcontextprotocol.spec.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.transport.HttpClientMcpTransport;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
 ```
 
 #### Rust
 
-Pead lisama järgmised sõltuvused oma `Cargo.toml` faili.
+Lisa järgmised sõltuvused oma `Cargo.toml` faili.
 
 ```toml
 [package]
@@ -144,117 +192,84 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-rmcp = { version = "0.5.0", features = ["client", "transport-child-process"] }
+rmcp = { version = "3.12.1", features = ["client", "transport-child-process"] }
 serde_json = "1.0.141"
 tokio = { version = "1.46.1", features = ["rt-multi-thread"] }
 ```
 
-Seejärel saad importida vajalikud teegid oma kliendikoodi.
+Seejärel saad vajalikud teegid kliendikoodi importida.
 
 ```rust
 use rmcp::{
     RmcpError,
-    model::CallToolRequestParam,
-    service::ServiceExt,
+    model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
+    service::{ClientLifecycleMode, ClientServiceExt},
     transport::{ConfigureCommandExt, TokioChildProcess},
 };
 use tokio::process::Command;
 ```
 
-Liigume instantsieerimise juurde.
+Jätkame kliendi loomisega.
 
-### -2- Kliendi ja transpordi instantsieerimine
+### -2- Kliendi ja transpordi loomine
 
-Peame looma transpordi instantsi ja meie kliendi instantsi:
+Peame looma transpordi ja kliendi eksemplari:
 
 #### TypeScript
+
+Määra versioon selgesõnaliselt. `connect()` teeb `server/discover`; kui server seda versiooni ei paku, siis päring nurjub, mitte ei lähe vaikselt üle vanemale versioonile.
 
 ```typescript
 const transport = new StdioClientTransport({
   command: "node",
-  args: ["server.js"]
+  args: ["./build/index.js"]
 });
 
 const client = new Client(
   {
     name: "example-client",
     version: "1.0.0"
-  }
+  },
+  { versionNegotiation: { mode: { pin: "2026-07-28" } } }
 );
 
 await client.connect(transport);
 ```
 
-Eelnevas koodis me:
-
-- Lood stdio transpordi instantsi. Pane tähele, et see määrab käsu ja argumendid, kuidas serverit leida ja käivitada, sest see tuleb teha kliendi loomisel.
-
-    ```typescript
-    const transport = new StdioClientTransport({
-        command: "node",
-        args: ["server.js"]
-    });
-    ```
-
-- Lood kliendi, andes talle nime ja versiooni.
-
-    ```typescript
-    const client = new Client(
-    {
-        name: "example-client",
-        version: "1.0.0"
-    });
-    ```
-
-- Ühendatud klient valitud transpordiga.
-
-    ```typescript
-    await client.connect(transport);
-    ```
-
 #### Python
 
 ```python
-from mcp import ClientSession, StdioServerParameters, types
-from mcp.client.stdio import stdio_client
+from mcp.types import DiscoverResult
+import asyncio
+from pathlib import Path
+import sys
+from mcp import Client, StdioServerParameters
 
-# Loo serveri parameetrid stdio ühenduseks
-server_params = StdioServerParameters(
-    command="mcp",  # Käivitatav fail
-    args=["run", "server.py"],  # Valikulised käsurea argumendid
-    env=None,  # Valikulised keskkonnamuutujad
-)
-
-async def run():
-    async with stdio_client(server_params) as (read, write):
-        async with ClientSession(
-            read, write
-        ) as session:
-            # Algata ühendus
-            await session.initialize()
-
-          
+async def main() -> None:
+    parameters = StdioServerParameters(
+        command=sys.executable, args=[str(Path(__file__).with_name("server.py"))],
+    )
+    async with Client(parameters, mode="2026-07-28") as client:
+        discovery = DiscoverResult.model_validate(await client.session.send_discover("2026-07-28"))
+        client.session.adopt(discovery)
+        print(discovery.supported_versions)
 
 if __name__ == "__main__":
-    import asyncio
-
-    asyncio.run(run())
+    asyncio.run(main())
 ```
 
-Eelnevas koodis me:
-
-- Impordisime vajalikud teegid
-- Lood serveri parameetrite objekti, mida kasutame serveri käivitamiseks, et kliendiga ühendada.
-- Määratlesime `run` meetodi, mis kutsub `stdio_client` funktsiooni, mis alustab kliendiseanssi.
-- Lood sisenemispunkti, kus anname `run` meetodi `asyncio.run` meetodile.
+Selles näites `StdioServerParameters` määrab serveriprotsessi.
+`main` ühendab kliendi, saadab avastuspäringu, valideerib vastuse
+ja võtab kasutusele serveri reklaamitud võimalused. Sisenemispunkt käivitatakse `main`
+käsuga `asyncio.run`.
 
 #### .NET
 
-```dotnet
-using Microsoft.Extensions.AI;
+```csharp
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -262,24 +277,30 @@ builder.Configuration
     .AddEnvironmentVariables()
     .AddUserSecrets<Program>();
 
-
-
 var clientTransport = new StdioClientTransport(new()
 {
     Name = "Demo Server",
-    Command = "dotnet",
-    Arguments = ["run", "--project", "path/to/file.csproj"],
+    Command = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+    Arguments = [Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+        "../../../../server/bin/Debug/net10.0/server.dll"))],
+    InheritEnvironmentVariables = false,
+    EnvironmentVariables = new Dictionary<string, string?>
+    {
+        ["DOTNET_ROOT"] = Environment.GetEnvironmentVariable("DOTNET_ROOT")
+    },
 });
 
-await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+await using var mcpClient = await McpClient.CreateAsync(clientTransport,
+    new McpClientOptions { ProtocolVersion = "2026-07-28" });
 ```
 
-Eelnevas koodis me:
+Eelnevas koodis tegime järgmist:
 
-- Impordisime vajalikud teegid.
-- Lood stdio transpordi ja kliendi `mcpClient`. Viimast kasutame MCP serveri funktsioonide listimiseks ja kutsumiseks.
+- Importisime vajalikud teegid.
+- Lõime stdio-transpordi ja kliendi `mcpClient`. Viimast kasutame MCP-serveri funktsioonide loetlemiseks ja käivitamiseks.
 
-Märkus: "Arguments" sees võid määrata kas *.csproj* faili või täidetava faili tee.
+Argument viitab kompileeritud serveri DLL-ile. Kliendi käivitamiseks koosta kõigepealt kõrvalasuv
+[serveri projekt](./solution/server/README.md) .
 
 #### Java
 
@@ -287,7 +308,7 @@ Märkus: "Arguments" sees võid määrata kas *.csproj* faili või täidetava fa
 public class SDKClient {
     
     public static void main(String[] args) {
-        var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl("http://localhost:8080"));
+        var transport = HttpClientMcpTransport.builder("http://127.0.0.1:8080/mcp").build();
         new SDKClient(transport).run();
     }
     
@@ -299,317 +320,246 @@ public class SDKClient {
 
     public void run() {
         var client = McpClient.sync(this.transport).build();
-        client.initialize();
+        System.out.println("Server = " + client.discover());
         
-        // Teie kliendi loogika läheb siia
+        // Your client logic goes here
     }
 }
 ```
 
-Eelnevas koodis me:
+Eelnevas koodis tegime järgmist:
 
-- Loonud main meetodi, mis seab üles SSE transpordi, mis osutab aadressile `http://localhost:8080`, kus meie MCP server töötab.
-- Loonud kliendi klassi, mis võtab transpordi konstruktoriparameetrina.
-- `run` meetodis loodame sünkroonse MCP kliendi transpordi abil ja alustame ühendamist.
-- Kasutame SSE (Server-Sent Events) transporti, mis sobib HTTP-põhise suhtluse jaoks Java Spring Boot MCP serveritega.
+- Lõime peameetodi, mis seadistab Streamable HTTP-transpordi aadressiga `http://localhost:8080`; see suhtleb serveri MCP vaike-otspunktiga, `/mcp`.
+- Lõime kliendiklassi, mis võtab transpordi konstruktoriparameetrina.
+- Loo ametliku SDK `io.modelcontextprotocol.modern` paketi abil sünkroonne klient ja avasta `2026-07-28`.
+- Kasuta `HttpClientMcpTransport` päringupõhist Streamable HTTP-d ilma pärandalgseadistuse või protokolliseanssideta.
 
 #### Rust
 
-Märkus: see Rust klient eeldab, et server on suguluses olev projekt nimega "calculator-server" samas kaustas. Alljärgnev kood käivitab serveri ja ühendub sellega.
+Sisse kantud Rusti klient käivitab serveri asukohast `03-GettingStarted/01-first-server/solution/rust`. See kasutab avastamist, kus `2026-07-28` on ainus eelistatud versioon.
 
 ```rust
-async fn main() -> Result<(), RmcpError> {
-    // Eeldage, et server on samas kataloogis olev õeprojekt nimega "calculator-server"
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let server_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("failed to locate workspace root")
-        .join("calculator-server");
+        .join("../../../01-first-server/solution/rust");
 
-    let client = ()
-        .serve(
+    let client = ClientConfig::default()
+        .with_protocol_version(ProtocolVersion::V_2026_07_28)
+        .serve_with_lifecycle(
             TokioChildProcess::new(Command::new("cargo").configure(|cmd| {
-                cmd.arg("run").current_dir(server_dir);
+                cmd.args(["run", "--quiet", "--locked"])
+                    .current_dir(server_dir);
             }))
             .map_err(RmcpError::transport_creation::<TokioChildProcess>)?,
+            ClientLifecycleMode::Discover {
+                preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+            },
         )
         .await?;
 
-    // TODO: Algatada
+    // Discovery has completed; later requests carry their own protocol context.
 
-    // TODO: Loetle tööriistad
+    // TODO: List tools
 
-    // TODO: Kutsu lisamise tööriist argumendidega = {"a": 3, "b": 2}
+    // TODO: Call add tool with arguments = {"a": 3, "b": 2}
 
     client.cancel().await?;
     Ok(())
 }
 ```
 
-### -3- Serveri funktsioonide listimine
+### -3- Serveri funktsioonide loetlemine
 
-Nüüd on meil klient, kes suudab programmiga ühendada. Kuid ta tegelikult ei kirjuta oma funktsioone välja, teeme seda nüüd:
+Nüüd on meil klient, mis saab programm käivitamisel ühenduda. See ei loetle aga veel oma funktsioone, nii et teeme seda järgmisena:
 
 #### TypeScript
 
+Uuri serveri reklaamitud funktsioone:
+
 ```typescript
-// Loendi käsud
-const prompts = await client.listPrompts();
-
-// Loendi ressursid
-const resources = await client.listResources();
-
-// loendi tööriistad
 const tools = await client.listTools();
+const resources = await client.listResources();
+const templates = await client.listResourceTemplates();
+const prompts = await client.listPrompts();
 ```
 
 #### Python
 
 ```python
-# Loetle saadaolevad ressursid
-resources = await session.list_resources()
-print("LISTING RESOURCES")
-for resource in resources:
-    print("Resource: ", resource)
-
-# Loetle saadaolevad tööriistad
-tools = await session.list_tools()
-print("LISTING TOOLS")
-for tool in tools.tools:
-    print("Tool: ", tool.name)
+# Inside the connected Client block:
+resources = await client.list_resources()
+print([str(resource.uri) for resource in resources.resources])
+tools = await client.list_tools()
+print([tool.name for tool in tools.tools])
+templates = await client.list_resource_templates()
+print([template.uri_template for template in templates.resource_templates])
 ```
 
-Siin loetleme saadaolevad ressursid `list_resources()` ja tööriistad `list_tools` ning prindime need välja.
+Siin loetleme saadaolevad ressursid, `list_resources()` tööriistad `list_tools` ja kuvame need.
 
 #### .NET
 
-```dotnet
-foreach (var tool in await client.ListToolsAsync())
+```csharp
+Console.WriteLine("Listing tools");
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
 {
-    Console.WriteLine($"{tool.Name} ({tool.Description})");
+    Console.WriteLine($"Connected to server with tools: {tool.Name}");
 }
 ```
 
-Ülal on näide, kuidas saame serveri tööriistad välja tuua. Iga tööriista kohta prindime selle nime välja.
+Ülal on näide sellest, kuidas serveri tööriistu loetleda. Seejärel kuvame iga tööriista nime.
 
 #### Java
 
 ```java
-// Loetle ja näita tööriistu
-ListToolsResult toolsList = client.listTools();
+// List and demonstrate tools
+ListToolsResult toolsList = client.tools().list();
 System.out.println("Available Tools = " + toolsList);
-
-// Saate serverile ka pingida, et ühendust kontrollida
-client.ping();
 ```
 
-Eelnevas koodis me:
+Eelnevas koodis tegime järgmist:
 
-- Kutsusime `listTools()` kõigi MCP serveri tööriistade saamiseks.
-- Kasutasime `ping()` selle kontrollimiseks, et ühendus serveriga töötab.
-- `ListToolsResult` sisaldab infot kõigi tööriistade kohta, sh nende nimed, kirjeldused ja sisendiskeemid.
+- Kutsusime `client.tools().list()` serveri tööriistade hankimiseks.
+- Saime `ListToolsResult` , mis sisaldab kõigi tööriistade teavet, sealhulgas nende nimesid, kirjeldusi ja sisendskeeme.
 
-Suurepärane, nüüd oleme kõik funktsioonid kaardistanud. Nüüd küsimus: millal neid kasutada? See klient on üsna lihtne — see tähendab, et peame funktsioonid selgesõnaliselt välja kutsuma, kui neid vajame. Järgmises peatükis loome arenenuma kliendi, kellel on oma suur keelemudel (LLM). Praegu aga vaatame, kuidas serveri funktsioone kutsuda:
+Protokoll ei defineeri enam meetodit `ping`. Versioonitoe või võimaluste kontrollimiseks kutsu `server/discover`.
+
+Suurepärane, nüüd oleme kõik funktsioonid kätte saanud. Millal neid kasutada? See klient on üsna lihtne, sest peame funktsioone selgesõnaliselt kutsuma, kui neid vajame. Järgmises peatükis loome keerukama kliendi, millel on juurdepääs oma suurele keelemudelile ehk LLM-ile. Praegu vaatame aga, kuidas serveri funktsioone käivitada:
 
 #### Rust
 
-Peameetodis, pärast kliendi initsialiseerimist, saame initsialiseerida serveri ja loetleda mõned selle funktsioonid.
+Funktsioonis `main` loe pärast kliendi ühendamist serveri teave ja loetle mõned selle funktsioonid. Käepigistust pole; iga päring sisaldab oma protokolli metaandmeid. `initialize` kõik päringud sisaldavad oma protokolli metaandmeid.
 
 ```rust
-// Algata
 let server_info = client.peer_info();
 println!("Server info: {:?}", server_info);
 
-// Loetle tööriistad
+// List tools
 let tools = client.list_tools(Default::default()).await?;
 println!("Available tools: {:?}", tools);
 ```
 
-### -4- Funktsioonide kutsumine
+### -4- Funktsioonide käivitamine
 
-Funktsioonide kutsumiseks peame veenduma, et määrame õiged argumendid ning mõnel juhul ka selle nime, mida tahame kutsuda.
+Funktsioonide käivitamiseks peame tagama, et määrame õiged argumendid ja mõnel juhul ka selle funktsiooni nime, mida soovime käivitada.
 
 #### TypeScript
 
+Loe tervitust, hangi ülevaatuse viip ja kutsu liitmisfunktsioon:
+
 ```typescript
-
-// Loe ressurssi
-const resource = await client.readResource({
-  uri: "file:///example.txt"
-});
-
-// Kutsu tööriista
-const result = await client.callTool({
-  name: "example-tool",
-  arguments: {
-    arg1: "value"
-  }
-});
-
-// kutsu prompti
-const promptResult = await client.getPrompt({
-    name: "review-code",
-    arguments: {
-        code: "console.log(\"Hello world\")"
-    }
-})
+const resource = await client.readResource({ uri: "greeting://Ada" });
+const prompt = await client.getPrompt({ name: "review-code", arguments: { code: "const x = 1;" } });
+const result = await client.callTool({ name: "add", arguments: { a: 1, b: 8 } });
+console.log(resource.contents, prompt.messages, result.content);
+await client.close();
 ```
-
-Eelnevas koodis me:
-
-- Lugesime ressurssi, kutsudes `readResource()` ja määrates `uri`. Serveripool näeb siis ilmselt välja nii:
-
-    ```typescript
-    server.resource(
-        "readFile",
-        new ResourceTemplate("file://{name}", { list: undefined }),
-        async (uri, { name }) => ({
-          contents: [{
-            uri: uri.href,
-            text: `Hello, ${name}!`
-          }]
-        })
-    );
-    ```
-
-    Meie `uri` väärtus `file://example.txt` vastab serveris `file://{name}` mustrile. `example.txt` omistatakse `name`-le.
-
-- Kutsusime tööriista, määrates selle `name` ja `arguments` järgmiselt:
-
-    ```typescript
-    const result = await client.callTool({
-        name: "example-tool",
-        arguments: {
-            arg1: "value"
-        }
-    });
-    ```
-
-- Saime juhendi, kutsudes `getPrompt()` koos `name` ja `arguments`. Serverikood näeb välja nii:
-
-    ```typescript
-    server.prompt(
-        "review-code",
-        { code: z.string() },
-        ({ code }) => ({
-            messages: [{
-            role: "user",
-            content: {
-                type: "text",
-                text: `Please review this code:\n\n${code}`
-            }
-            }]
-        })
-    );
-    ```
-
-    ning vastavalt näeb kliendikood välja nii, et see vastab serveril määratule:
-
-    ```typescript
-    const promptResult = await client.getPrompt({
-        name: "review-code",
-        arguments: {
-            code: "console.log(\"Hello world\")"
-        }
-    })
-    ```
 
 #### Python
 
 ```python
-# Loe ressurssi
-print("READING RESOURCE")
-content, mime_type = await session.read_resource("greeting://hello")
+from mcp.types import TextResourceContents
 
-# Käivita tööriist
-print("CALL TOOL")
-result = await session.call_tool("add", arguments={"a": 1, "b": 7})
-print(result.content)
+resource = await client.read_resource("greeting://World")
+for content in resource.contents:
+    if isinstance(content, TextResourceContents):
+        print(content.text)
+result = await client.call_tool("add", {"a": 1, "b": 7})
+if result.is_error:
+    raise RuntimeError(str(result.content))
+print(result.structured_content)
 ```
 
-Eelnevas koodis me:
+Eelnevas koodis tegime järgmist:
 
-- Kutsusime ressurssi nimega `greeting` funktsiooniga `read_resource`.
-- Kutsusime tööriista nimega `add` funktsiooniga `call_tool`.
+- Kutsusime ressurssi nimega `greeting` kasutades `read_resource`.
+- Käivitasime tööriista nimega `add` kasutades `call_tool`.
 
 #### .NET
 
-1. Lisame koodi tööriista kutsumiseks:
+1. Lisame tööriista kutsumiseks veidi koodi:
 
   ```csharp
   var result = await mcpClient.CallToolAsync(
-      "Add",
+      "add",
       new Dictionary<string, object?>() { ["a"] = 1, ["b"] = 3  },
       cancellationToken:CancellationToken.None);
   ```
 
-1. Tulemuse väljastamiseks on siin kood selle haldamiseks:
+1. Tulemuse kuvamiseks lisa järgmine kood:
 
   ```csharp
-  Console.WriteLine(result.Content.First(c => c.Type == "text").Text);
-  // Sum 4
+  Console.WriteLine("Result: " + ((TextContentBlock)result.Content[0]).Text);
+  // Result: Sum 4
   ```
 
 #### Java
 
 ```java
-// Kutsu erinevaid kalkulaatori tööriistu
-CallToolResult resultAdd = client.callTool(new CallToolRequest("add", Map.of("a", 5.0, "b", 3.0)));
+// Call various calculator tools
+CallToolResult resultAdd = client.tool("add").arguments(Map.of("a", 5.0, "b", 3.0)).call();
 System.out.println("Add Result = " + resultAdd);
 
-CallToolResult resultSubtract = client.callTool(new CallToolRequest("subtract", Map.of("a", 10.0, "b", 4.0)));
+CallToolResult resultSubtract = client.tool("subtract").arguments(Map.of("a", 10.0, "b", 4.0)).call();
 System.out.println("Subtract Result = " + resultSubtract);
 
-CallToolResult resultMultiply = client.callTool(new CallToolRequest("multiply", Map.of("a", 6.0, "b", 7.0)));
+CallToolResult resultMultiply = client.tool("multiply").arguments(Map.of("a", 6.0, "b", 7.0)).call();
 System.out.println("Multiply Result = " + resultMultiply);
 
-CallToolResult resultDivide = client.callTool(new CallToolRequest("divide", Map.of("a", 20.0, "b", 4.0)));
+CallToolResult resultDivide = client.tool("divide").arguments(Map.of("a", 20.0, "b", 4.0)).call();
 System.out.println("Divide Result = " + resultDivide);
 
-CallToolResult resultHelp = client.callTool(new CallToolRequest("help", Map.of()));
+CallToolResult resultHelp = client.tool("help").arguments(Map.of()).call();
 System.out.println("Help = " + resultHelp);
 ```
 
-Eelnevas koodis me:
+Eelnevas koodis tegime järgmist:
 
-- Kutsusime mitmeid kalkulaatoritööriistu kasutades `callTool()` meetodit `CallToolRequest` objektidega.
-- Iga tööriista kutsumine määrab tööriista nime ja selle tööriista poolt nõutavate parameetrite `Map`-i.
-- Serveri tööriistad ootavad kindlaid parameetrinimesid (nt "a", "b" matemaatiliste operatsioonide jaoks).
-- Vastused tagastatakse `CallToolResult` objektidena, mis sisaldavad serveri vastuseid.
+- Kutsusime kalkulaatori tööriistu moodsa SDK `client.tool(...).arguments(...).call()` koostajaga.
+- Igas tööriistakutses määratakse tööriista nimi ja `Map` sellele tööriistale vajalikest argumentidest koosnev objekt.
+- Serveri tööriistad ootavad kindlaid parameetrinimesid, (näiteks matemaatiliste tehete korral "a" ja "b").
+- Tulemused tagastatakse `CallToolResult` objektidena, mis sisaldavad serveri vastust.
 
 #### Rust
 
 ```rust
-// Kutsu lisamise tööriist argumendidega = {"a": 3, "b": 2}
+// Call add tool with arguments = {"a": 3, "b": 2}
 let a = 3;
 let b = 2;
 let tool_result = client
-    .call_tool(CallToolRequestParam {
-        name: "add".into(),
-        arguments: serde_json::json!({ "a": a, "b": b }).as_object().cloned(),
-    })
+    .call_tool(
+        CallToolRequestParams::new("add").with_arguments(
+            serde_json::json!({ "a": a, "b": b })
+                .as_object()
+                .cloned()
+                .unwrap_or_default(),
+        ),
+    )
     .await?;
 println!("Result of {:?} + {:?}: {:?}", a, b, tool_result);
 ```
 
 ### -5- Kliendi käivitamine
 
-Kliendi käivitamiseks tippige terminali järgmine käsk:
+Kliendi käivitamiseks sisesta terminalis järgmine käsk:
 
 #### TypeScript
 
-Lisa oma *package.json* "scripts" sektsiooni järgmine kirjeldus:
-
-```json
-"client": "tsc && node build/client.js"
-```
+Käivita asukohast `solution/typescript`:
 
 ```sh
+npm ci
+npm run build
 npm run client
 ```
 
+Klient käivitab kõrvalasuva `build/index.js` serveri; serverit pole vaja eraldi terminalis käivitada.
+
 #### Python
 
-Käivita klient järgmise käsuga:
+Liigu kausta `solution/python`ja järgi
+[seadistamisjuhiseid](./solution/python/README.md), seejärel käivita:
 
 ```sh
 python client.py
@@ -617,34 +567,40 @@ python client.py
 
 #### .NET
 
+Koosta kõrvalasuv [serveri projekt](./solution/server/README.md)ja käivita seejärel
+klient asukohast `solution/dotnet`:
+
 ```sh
 dotnet run
 ```
 
 #### Java
 
-Veendu, et MCP server töötab aadressil `http://localhost:8080`. Seejärel aja klient käima:
+Veendu kõigepealt, et MCP-server töötab aadressil `http://localhost:8080`. Seejärel käivita klient:
 
 ```bash
-# Koosta oma projekt
+# Build you project
 ./mvnw clean compile
 
-# Käivita klient
+# Run the client
 ./mvnw exec:java -Dexec.mainClass="com.microsoft.mcp.sample.client.SDKClient"
 ```
 
-Võid ka käivitada kogu kliendiprojekti, mis on olemas lahenduskaustas `03-GettingStarted\02-client\solution\java`:
+Teise võimalusena saad käivitada lahenduse kaustas oleva täieliku kliendiprojekti `03-GettingStarted\02-client\solution\java`:
 
 ```bash
-# Liigu lahenduse kataloogi
+# Navigate to the solution directory
 cd 03-GettingStarted/02-client/solution/java
 
-# Koosta ja käivita JAR
+# Build and run the JAR
 ./mvnw clean package
 java -jar target/calculator-client-0.0.1-SNAPSHOT.jar
 ```
 
 #### Rust
+
+Liigu kausta `solution/rust`ja järgi
+[Rusti seadistusjuhendit](./solution/rust/README.md), seejärel käivita:
 
 ```bash
 cargo fmt
@@ -653,35 +609,38 @@ cargo run
 
 ## Ülesanne
 
-Selles ülesandes kasutad õpitut kliendi loomiseks, kuid teed selle ise.
+Selles ülesandes kasutad kliendi loomisel õpitut, kuid lood oma kliendi.
 
-Siin on server, mida saad kutsuda oma kliendikoodiga. Proovi lisada serverile rohkem funktsioone, et see huvitavam oleks.
+Kasuta järgmist serverit, mida pead oma kliendikoodi kaudu kutsuma. Vaata, kas saad serverile huvitavamaks muutmiseks funktsioone lisada.
 
 ### TypeScript
 
+Kasuta ülesandes seda olemasolevat serverit. Lisa veel üks tööriist ja täienda seejärel fikseeritud versiooniga klienti, et see seda kutsuks:
+
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 
-// Loo MCP server
+function createServer(): McpServer {
 const server = new McpServer({
   name: "Demo",
   version: "1.0.0"
 });
 
-// Lisa liitmistööriist
-server.tool("add",
-  { a: z.number(), b: z.number() },
+// Add an addition tool
+server.registerTool("add",
+  { inputSchema: z.object({ a: z.number(), b: z.number() }) },
   async ({ a, b }) => ({
     content: [{ type: "text", text: String(a + b) }]
   })
 );
 
-// Lisa dünaamiline tervitusressurss
-server.resource(
+// Add a dynamic greeting resource
+server.registerResource(
   "greeting",
   new ResourceTemplate("greeting://{name}", { list: undefined }),
+  { mimeType: "text/plain" },
   async (uri, { name }) => ({
     contents: [{
       uri: uri.href,
@@ -690,43 +649,52 @@ server.resource(
   })
 );
 
-// Alusta sõnumite vastuvõttu stdin-ist ja sõnumite saatmist stdout-i
+server.registerPrompt(
+  "review-code",
+  { argsSchema: z.object({ code: z.string() }) },
+  ({ code }) => ({
+    messages: [{
+      role: "user",
+      content: {
+        type: "text",
+        text: `Please review this code:\n\n${code}`
+      }
+    }]
+  })
+);
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("MCPServer started on stdin/stdout");
+return server;
 }
 
-main().catch((error) => {
-  console.error("Fatal error: ", error);
-  process.exit(1);
-});
+serveStdio(createServer, { legacy: "reject", onerror: console.error });
 ```
 
 ### Python
 
 ```python
 # server.py
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-# Loo MCP server
-mcp = FastMCP("Demo")
+# Create an MCP server
+mcp = MCPServer("Demo")
 
 
-# Lisa liitmistööriist
+# Add an addition tool
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two numbers"""
     return a + b
 
 
-# Lisa dünaamiline tervitusressurss
+# Add a dynamic greeting resource
 @mcp.resource("greeting://{name}")
 def get_greeting(name: str) -> str:
     """Get a personalized greeting"""
     return f"Hello, {name}!"
 
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
 ### .NET
@@ -759,154 +727,117 @@ public static class CalculatorTool
 }
 ```
 
-Vaata seda projekti, et näha, kuidas saad [lisa juhendeid ja ressursse](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/samples/EverythingServer/Program.cs).
+Vaata ametlikke näiteid, kuidas lisada [viipasid](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Prompts) ja [ressursse](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/EverythingServer.Core/Resources).
 
-Samuti, vaata seda linki, kuidas kutsuda [juhendeid ja ressursse](https://github.com/modelcontextprotocol/csharp-sdk/blob/main/src/ModelContextProtocol/Client/).
+Vaata ka seda linki, kust leiad juhised [viipade ja ressursside käivitamiseks](https://github.com/modelcontextprotocol/csharp-sdk/tree/main/src/ModelContextProtocol.Core/Client).
 
 ### Rust
 
-[Eelnevas sektsioonis](../../../../03-GettingStarted/01-first-server) õppisid, kuidas luua lihtne MCP server Rustiga. Sa võid sellele edasi ehitada või vaadata lisaks Rust-põhiseid MCP serveri näiteid siin: [MCP Server Examples](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
+Eelmises [jaotises](../../../../03-GettingStarted/01-first-server)õppisid Rustiga lihtsat MCP-serverit looma. Võid selle arendamist jätkata või vaadata siit veel Rustil põhinevaid MCP-serveri näiteid: [MCP-serveri näited](https://github.com/modelcontextprotocol/rust-sdk/tree/main/examples/servers)
 
 ## Lahendus
 
-**lahenduskaust** sisaldab täielikke, valmis töötavaid klienditeostusi, mis demonstreerivad kõiki selle juhendi käsitletud kontseptsioone. Iga lahendus sisaldab nii kliendi- kui serverikoodi, mis on korraldatud eraldi, iseseisvates projektides.
+Lahenduse **kaust** sisaldab eri keeltes kliente. Mõni neist käivitab
+kohaliku serveri, Java klient aga ühendub eraldi käivitatud serveriga.
+Võimalused ja seadistus erinevad; järgi oma keele README-faili juhiseid.
 
 ### 📁 Lahenduse struktuur
 
-Lahenduse kataloog on korraldatud programmeerimiskeelte kaupa:
-
-```text
-solution/
-├── typescript/          # TypeScript client with npm/Node.js setup
-│   ├── package.json     # Dependencies and scripts
-│   ├── tsconfig.json    # TypeScript configuration
-│   └── src/             # Source code
-├── java/                # Java Spring Boot client project
-│   ├── pom.xml          # Maven configuration
-│   ├── src/             # Java source files
-│   └── mvnw             # Maven wrapper
-├── python/              # Python client implementation
-│   ├── client.py        # Main client code
-│   ├── server.py        # Compatible server
-│   └── README.md        # Python-specific instructions
-├── dotnet/              # .NET client project
-│   ├── dotnet.csproj    # Project configuration
-│   ├── Program.cs       # Main client code
-│   └── dotnet.sln       # Solution file
-├── rust/                # Rust client implementation
-|  ├── Cargo.lock        # Cargo lock file
-|  ├── Cargo.toml        # Project configuration and dependencies
-|  ├── src               # Source code
-|  │   └── main.rs       # Main client code
-└── server/              # Additional .NET server implementation
-    ├── Program.cs       # Server code
-    └── server.csproj    # Server project file
-```
+Vali keel [lahenduste loendist](./solution/README.md). Igal lahendusel on
+oma projektifailid ja seadistusjuhend. Kaustas `solution/server` on
+täiendav .NET-server.
 
 ### 🚀 Mida iga lahendus sisaldab
 
-Iga keelepõhine lahendus sisaldab:
-
-- **Täielikku kliendi teostust** kõikide selle juhendi funktsioonidega
-- **Töötavat projektistruktuuri** koos sobivate sõltuvuste ja konfiguratsiooniga
-- **Vaigistamise ja käivitamise skripte** lihtsaks seadistuseks ja käivitamiseks
-- **Üksikasjalikku README-d** koos keelega seotud juhistega
-- **Vigade käsitlemise** ja tulemuste töötlemise näited
+Iga keele lahendus sisaldab projekti või skripti ning README-faili,
+kus on seadistamise ja käivitamise juhised.
 
 ### 📖 Lahenduste kasutamine
 
-1. **Mine oma valitud keele kausta**:
+Järgi valitud keele README-faili, et installida sõltuvused ning koostada ja käivitada
+klient. **TypeScripti näidisväljund** sisaldab viibaobjekti ja tervitust
+malli, ressursi teksti ja tööriista tulemust. Näiteks:
 
-   ```bash
-   cd solution/typescript/    # TypeScripti jaoks
-   cd solution/java/          # Java jaoks
-   cd solution/python/        # Pythoni jaoks
-   cd solution/dotnet/        # .NET jaoks
-   ```
+```text
+Prompt:  { type: 'text', text: 'Please review this code:\n\nconsole.log("hello");' }
+Resource template:  greeting
+Resource:  Hello, hello!
+Tool result:  { _meta: ..., content: [ { type: 'text', text: '9' } ] }
+```
 
-2. **Järgi iga kausta README juhiseid**:
-   - Sõltuvuste installeerimine
-   - Projekti kompileerimine
-   - Kliendi käivitamine
-
-3. **Näide väljundist, mida peaksid nägema**:
-
-   ```text
-   Prompt: Please review this code: console.log("hello");
-   Resource template: file
-   Tool result: { content: [ { type: 'text', text: '9' } ] }
-   ```
-
-Täieliku dokumentatsiooni ja samm-sammult juhiste jaoks vaata: **[📖 Lahenduse dokumentatsioon](./solution/README.md)**
+Täieliku dokumentatsiooni ja samm-sammuliste juhiste saamiseks vaadake: **[📖 Lahenduse dokumentatsioon](./solution/README.md)**
 
 ## 🎯 Täielikud näited
 
-Oleme pakkunud täielikke, töötavaid klienditeostusi kõigis selles juhendis käsitletud programmeerimiskeeltes. Need näited demonstreerivad kogu ülalkirjeldatud funktsionaalsust ja neid saab kasutada viitenäitena või aluspunktidena oma projektide jaoks.
+Need eraldiseisvad näited tutvustavad erinevaid klienditoiminguid. Need ei
+rakenda kõik samu funktsioone ega kasuta sama transpordiviisi.
 
-### Saadaval olevad täielikud näited
+### Saadaolevad täielikud näited
 
 | Keel | Fail | Kirjeldus |
 |----------|------|-------------|
-| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Täielik Java klient kasutades SSE transporti koos põhjaliku veahaldusega |
-| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Täielik C# klient kasutades stdio transporti koos automaatse serveri käivitusega |
-| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | Täielik TypeScript klient, mis toetab täielikult MCP protokolli |
-| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Täielik Python klient kasutades async/await mustreid |
-| **Rust** | [`client_example_rust.rs`](../../../../03-GettingStarted/02-client/client_example_rust.rs) | Täielik Rust klient kasutades Tokio asünkroonsete toimingute jaoks |
+| **Java** | [`client_example_java.java`](../../../../03-GettingStarted/02-client/client_example_java.java) | Java klient, mis kasutab Streamable HTTP-d |
+| **C#** | [`client_example_csharp.cs`](../../../../03-GettingStarted/02-client/client_example_csharp.cs) | Täielik C# klient, mis kasutab stdio-transpordiviisi ja käivitab serveri automaatselt |
+| **TypeScript** | [`client_example_typescript.ts`](../../../../03-GettingStarted/02-client/client_example_typescript.ts) | TypeScripti klient, mis tutvustab tööriistu, ressurssi ja viipa |
+| **Python** | [`client_example_python.py`](../../../../03-GettingStarted/02-client/client_example_python.py) | Asünkroonne Pythoni klient, mis kasutab kõigi saadaolevate tööriistade loetlemiseks lehekülgede kaupa päringute kursoreid |
+| **Rust** | [`solution/rust/README.md`](./solution/rust/README.md) | Praegune Rusti klient, mis kasutab asünkroonseteks toiminguteks Tokiot |
 
-Iga täisnäide sisaldab:
+**Mis selle asendas:** Duplikaatne Rusti kirje eemaldati, kuna see kasutas
+pärand-elutsüklit ja olematut serveri kõrvalteed. Kasutage käivitatavat
+[Rusti lahendust](./solution/rust/README.md), mis kasutab nüüdisaegset tuvastamist.
+Vaadake [2026-07-28 muudatuste logi](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+eemaldatud käepigistuse kohta.
 
-- ✅ **Ühenduse loomist** ja veahaldust
-- ✅ **Serveri avastamist** (tööriistad, ressursid, juhendid, kui need on olemas)
-- ✅ **Kalkulaatori operatsioone** (liida, lahuta, korruta, jaga, abi)
-- ✅ **Tulemuste töötlemist** ja vormindatud väljundit
-- ✅ **Põhjalikku veahaldust**
+### Täielike näidetega alustamine
 
-- ✅ **Puhas, dokumenteeritud kood** samm-sammuliste kommentaaridega  
+1. **Valige eelistatud keel** ülaltoodud tabelist
+2. **Tutvuge täieliku näitefailiga** et mõista terviklikku teostust
+3. **Käivitage näide** kasutades [`complete_examples.md`](./complete_examples.md)
+   või Rusti lahenduse juhendit
+4. **Muutke näidet ja laiendage seda** oma konkreetse kasutusjuhtumi jaoks
 
-### Alustamine täielike näidetega  
+Üksikasjaliku dokumentatsiooni saamiseks nende näidete käivitamise ja kohandamise kohta vaadake: **[📖 Täielike näidete dokumentatsioon](./complete_examples.md)**
 
-1. **Vali ülalolevast tabelist eelistatud keel**  
-2. **Vaata täielikku näidist faili** mõistmaks kogu teostust  
-3. **Käivita näide** järgnedes juhistele failis [`complete_examples.md`](./complete_examples.md)  
-4. **Muuda ja laienda** näidet oma konkreetse vajaduse jaoks  
+### 💡 Lahendus ja täielikud näited
 
-Täpse dokumentatsiooni ja näidete käivitamise ning kohandamise kohta vaata: **[📖 Täielike näidete dokumentatsioon](./complete_examples.md)**  
+| **Lahenduse kaust** | **Täielikud näited** |
+|--------------------|--------------------- |
+| Täielik projekti struktuur koos järkude koostamise failidega | Ühe failiga teostused |
+| Valmis käivitamiseks koos sõltuvustega | Keskendunud koodinäited |
+| Keelepõhine projekt | Õppematerjal |
+| Keelepõhised tööriistad | Keelteülene võrdlus |
 
-### 💡 Lahendus vs Täielikud Näited  
+Mõlemad lähenemisviisid on kasulikud – kasutage **lahenduse kausta** täielike projektide jaoks ja **täielikke näiteid** õppimiseks ja viitematerjalina.
 
-| **Lahenduste kaust** | **Täielikud näited** |  
-|--------------------|--------------------- |  
-| Täis projektistruktuur koos ehituse failidega | Ühekahelised teostused |  
-| Valmis käivitamiseks koos sõltuvustega | Keskendunud koodi näited |  
-| Tootmisle valguses seadistus | Hariduslik viitamine |  
-| Keelespetsiifilised tööriistad | Keelteülene võrdlus |  
+## Peamised järeldused
 
-Mõlemad lähenemised on väärtuslikud - kasuta **lahenduste kausta** täielike projektide jaoks ja **täielikke näiteid** õppimiseks ning viiteks.  
+Selle peatüki peamised järeldused klientide kohta on järgmised:
 
-## Peamised järeldused  
+- Saab kasutada serveri funktsioonide avastamiseks ja käivitamiseks.
+- Saab serveri käivitada samal ajal, kui see ise käivitub (nagu selles peatükis) kuid kliendid saavad ühenduda ka juba töötavate serveritega.
+- See on suurepärane viis serveri võimaluste proovimiseks kõrvuti alternatiividega, näiteks Inspectoriga, mida kirjeldati eelmises peatükis.
 
-Selle peatüki peamised järeldused klientide kohta on järgmised:  
+## Kontrolli oma arusaamist
 
-- Saab kasutada nii serveri funktsioonide avastamiseks kui ka kutseks.  
-- Saab serveri käivitada samal ajal kui see ise käivitatakse (nagu selles peatükis), aga kliendid võivad ka juba töötavaga ühendada.  
-- On suurepärane viis testida serveri võimalusi alternatiivide kõrval nagu Inspector, nagu eelnevas peatükis kirjeldatud.  
+Miks loetleda tööriistad enne ühe väljakutsumist? Loend ütleb kliendile, millised tööriistad on
+saadaval ja millist sisendit iga tööriist ootab.
 
-## Täiendavad ressursid  
+## Lisamaterjalid
 
-- [Kliendi loomine MCP-s](https://modelcontextprotocol.io/quickstart/client)  
+- [Klientide loomine MCP-s](https://modelcontextprotocol.io/quickstart/client)
 
-## Näited  
+## Näidised
 
-- [Java kalkulaator](../samples/java/calculator/README.md)  
-- [.NET kalkulaator](../../../../03-GettingStarted/samples/csharp)  
-- [JavaScript kalkulaator](../samples/javascript/README.md)  
-- [TypeScript kalkulaator](../samples/typescript/README.md)  
-- [Python kalkulaator](../../../../03-GettingStarted/samples/python)  
-- [Rust kalkulaator](../../../../03-GettingStarted/samples/rust)  
+- [Java kalkulaator](../samples/java/calculator/README.md)
+- [.NET-i kalkulaator](../../../../03-GettingStarted/samples/csharp)
+- [JavaScripti kalkulaator](../samples/javascript/README.md)
+- [TypeScripti kalkulaator](../samples/typescript/README.md)
+- [Pythoni kalkulaator](../../../../03-GettingStarted/samples/python)
+- [Rusti kalkulaator](../../../../03-GettingStarted/samples/rust)
 
-## Mis järgmiseks  
+## Mis edasi
 
-- Järgmine: [Klient LLM-iga loomine](../03-llm-client/README.md)  
+- Järgmisena: [LLM-iga kliendi loomine](../03-llm-client/README.md)
 
 ---
 

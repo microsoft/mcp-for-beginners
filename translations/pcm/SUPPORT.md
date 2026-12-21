@@ -1,18 +1,18 @@
-# Support
+# Help
 
-## How to file issues and get help  
+## How to report issues and get help  
 
-Dis project dey use GitHub Issues to track bugs and feature requests. Abeg search the existing 
-issues before you file new issues to avoid duplicates. For new issues, file your bug or 
-feature request as new Issue.
+Dis project dey use GitHub Issues to track bugs and requests for new features. Abeg search the existing 
+issues before you report new ones, make e no duplicate. For new issues, report your bug or 
+request for new feature as a new Issue.
 
-For help and questions about how to use dis project, abeg:
-- Check di [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) wey experts and fellow developers dey gather
-- Use di [Model Context Protocol Community](https://modelcontextprotocol.io/community/) resources for protocol-related questions
+If you need help or get questions about how to use this project, abeg:
+- Make you check di [Microsoft Foundry Discord](https://discord.com/invite/ByRwuEEgH4) where experts and fellow developers dey gather
+- Use di [Model Context Protocol Community](https://modelcontextprotocol.io/community/) resources for questions wey concern protocol
 
 ## Microsoft Support Policy  
 
-Support for di Model Context Protocol (MCP) for Beginners project dey limited to di resources wey dem list above.
+Support for di Model Context Protocol (MCP) for Beginners project get support only through the resources wey dey listed above.
 
 ---
 

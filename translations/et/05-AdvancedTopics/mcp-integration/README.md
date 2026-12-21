@@ -1,307 +1,120 @@
-# Ettevõtte integreerimine
+# MCP integreerimine ettevõtte AI-teenustega
 
-Kui ehitate MCP servereid ettevõtte kontekstis, peate sageli integreerima olemasolevate tehisintellekti platvormide ja teenustega. See jaotis käsitleb, kuidas integreerida MCP ettevõtte süsteemidega nagu Azure OpenAI ja Microsoft AI Foundry, võimaldades täiustatud tehisintellekti võimekust ja tööriistade orkestreerimist.
+See õppetund on suunatud [MCP spetsifikatsioon 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Kasuta Pythoni **3.13.17**, `mcp` **2.3.0**, `openai` **3.44.0**,
+`azure-identity` **1.27.0**, `azure-ai-projects` **2.10.0**, ja
+`azure-ai-ml` **1.35.2**, failis [requirements.txt](../../../../05-AdvancedTopics/requirements.txt).
 
-## Sissejuhatus
-
-Selles õppetükis õpite, kuidas integreerida Mudeli kontekstiprotocoli (MCP) ettevõtte tehisintellekti süsteemidega, keskendudes Azure OpenAI-le ja Microsoft AI Foundryle. Need integratsioonid võimaldavad teil kasutada võimsaid tehisintellekti mudeleid ja tööriistu, säilitades samal ajal MCP paindlikkuse ja laiendatavuse.
+**5. etapp · edasijõudnuile · eeldatav kestus 60–120 minutit**, (v.a seadistamine, allalaadimised,
+ja pilvekeskkonna ettevalmistamine. Läbi [moodul 09](../../09-CaseStudy/README.md)
+enne selle õppetunni juurde naasmist. Kohaliku testikeskkonna seadistamiseks järgi
+[mooduli seadistusjuhiseid](../README.md#run-and-validate).
+Rollipõhine juurdepääsukontroll (RBAC) annab õigused määratud rollide kaudu.
+Microsoft Foundry pakub teenuseid tehisintellektirakenduste loomiseks. Azure
+Machine Learning (Azure ML) pakub teenuseid ML-tööde ja mudelite haldamiseks.
 
 ## Õpieesmärgid
 
-Selle õppetüki lõpuks oskate:
+- Käivita konfigureeritud Azure OpenAI/Foundry mudel MCP-tööriistast.
+- Ühenda Microsoft Foundry agent ametliku MCP-kliendi kaudu tööriistadega.
+- Esita operaatori konfigureeritud Azure ML-i konveier ja avalda mudeli metaandmed.
+- Hoia pilvemandaadid ja ressursside valik mudeli juhitavast sisendist väljaspool.
 
-- Integreerida MCP Azure OpenAI-ga, et kasutada selle tehisintellekti võimeid.
-- Rakendada MCP tööriistade orkestreerimist Azure OpenAI-ga.
-- Ühendada MCP Microsoft AI Foundry-ga täiustatud AI agendi võimekuse jaoks.
-- Kasutada Azure Machine Learningut (ML) ML torujuhtmete täitmiseks ja mudelite registreerimiseks MCP tööriistadena.
+## Näite valimine
 
-## Azure OpenAI integratsioon
+Need lähtefailid kasutavad ajakohaseid SDK-sid. Nende testides kasutatakse simuleeritud pakkujaid ja
+ametlikke MCP-kliente:
 
-Azure OpenAI pakub ligipääsu võimsatele tehisintellekti mudelitele nagu GPT-4 ja teised. MCP integreerimine Azure OpenAI-ga võimaldab teil neid mudeleid kasutada, säilitades MCP tööriistade orkestreerimise paindlikkuse.
+| Integratsioon | Lähtekood | Piir |
+| --- | --- | --- |
+| Otsene mudeli genereerimine | [generation_server.py](../../../../05-AdvancedTopics/samples/generation_server.py) | MCP-tööriist käivitab konfigureeritud Responses API juurutuse |
+| Foundry agendi orkestreerimine | [foundry_bridge.py](../../../../05-AdvancedTopics/mcp-foundry-agent-integration/foundry_bridge.py) | Host vastendab heakskiidetud funktsioonikutsed kaasaegse MCP-ga |
+| Azure Machine Learning | [ml_server.py](../../../../05-AdvancedTopics/samples/ml_server.py) | Kohalik server avaldab ülevaadatud töö ja täpse registreeritud mudeliversiooni |
 
-### C# rakendus
+MCP edastab päringuid, skeeme ja tulemusi. Mudeli järeldamine, agendi
+vestluse olek ja ML-arvutus jäävad protokollivälisteks teenusteks.
+Ei avastamine ega tööriista annotatsioon anna nende kasutamiseks luba.
 
-Selles koodilõigus demonstreerime, kuidas integreerida MCP Azure OpenAI-ga, kasutades Azure OpenAI SDK-d.
+## Otsese mudeli ja agendi seadistamine
 
-```csharp
-// .NET Azure OpenAI Integration
-using Microsoft.Mcp.Client;
-using Azure.AI.OpenAI;
-using Microsoft.Extensions.Configuration;
-using System.Threading.Tasks;
+Järgi [otsepakkuja genereerimist](../mcp-sampling/README.md) OpenAI-ühilduva lõpp-punkti ja
+ning [Foundry integratsiooni](../mcp-foundry-agent-integration/README.md)
+projekti lõpp-punkti jaoks. Kasuta oma ressursi tegelikku juurutuse nime,
+mitte õppetükist kopeeritud mudelinime. Lõpp-punktide tüübid ei ole omavahel asendatavad.
 
-namespace EnterpriseIntegration
-{
-    public class AzureOpenAiMcpClient
-    {
-        private readonly string _endpoint;
-        private readonly string _apiKey;
-        private readonly string _deploymentName;
-        
-        public AzureOpenAiMcpClient(IConfiguration config)
-        {
-            _endpoint = config["AzureOpenAI:Endpoint"];
-            _apiKey = config["AzureOpenAI:ApiKey"];
-            _deploymentName = config["AzureOpenAI:DeploymentName"];
-        }
-        
-        public async Task<string> GetCompletionWithToolsAsync(string prompt, params string[] allowedTools)
-        {
-            // Create OpenAI client
-            var client = new OpenAIClient(new Uri(_endpoint), new AzureKeyCredential(_apiKey));
-            
-            // Create completion options with tools
-            var completionOptions = new ChatCompletionsOptions
-            {
-                DeploymentName = _deploymentName,
-                Messages = { new ChatMessage(ChatRole.User, prompt) },
-                Temperature = 0.7f,
-                MaxTokens = 800
-            };
-            
-            // Add tool definitions
-            foreach (var tool in allowedTools)
-            {
-                completionOptions.Tools.Add(new ChatCompletionsFunctionToolDefinition
-                {
-                    Name = tool,
-                    // In a real implementation, you'd add the tool schema here
-                });
-            }
-            
-            // Get completion response
-            var response = await client.GetChatCompletionsAsync(completionOptions);
-            
-            // Handle tool calls in the response
-            foreach (var toolCall in response.Value.Choices[0].Message.ToolCalls)
-            {
-                // Implementation to handle Azure OpenAI tool calls with MCP
-                // ...
-            }
-            
-            return response.Value.Choices[0].Message.Content;
-        }
-    }
-}
+`DefaultAzureCredential` kasutab sinu volitatud arendajaidentiteeti või
+juurutuse hallatavat identiteeti. Anna ainult iga teenuse jaoks vajalikud rollid.
+Mudeliteenuse bearer-token ei ole MCP juurdepääsutoken; ära edasta seda
+teisele ressursile.
+
+## Azure ML-i konfiguratsioon
+
+ML-i näide ei aktsepteeri tööriistaargumentides suvalist tellimust, mudelit, failisüsteemi teed
+ega käivitatavat tööd. Operaator määrab:
+
+| Muutuja | Väärtus |
+| --- | --- |
+| `AZURE_SUBSCRIPTION_ID` | Tööruumi sisaldav tellimus |
+| `AZURE_RESOURCE_GROUP` | Tööruumi ressursirühm |
+| `AZURE_ML_WORKSPACE` | Olemasolev tööruum |
+| `AZURE_ML_JOB_FILE` | Ülevaadatud töö absoluutne tee/konveieri YAML-fail |
+| `AZURE_ML_MODEL_NAME` | Olemasoleva registreeritud mudeli nimi |
+| `AZURE_ML_MODEL_VERSION` | Registreeritud mudeli täpne versioon |
+
+Asukohast `05-AdvancedTopics`, kuhu on installitud fikseeritud sõltuvused ja millel on
+volitatud identiteet:
+
+```powershell
+python samples\ml_server.py
 ```
 
-Ülaltoodud koodis oleme:
+Seadista oma MCP-host selle stdio-käsu käivitamiseks. `model_metadata` loeb
+konfigureeritud mudeli identiteedi ja versiooni. `submit_pipeline` kutsub
+`MLClient.jobs.create_or_update` käsuga, mille töö on laaditud failist `load_job`; tööriist
+tagastab esitamise nime, ID ja oleku, mitte ei väida, et töö on lõpetatud.
+Ülevaadatud YAML peab viitama volitatud arvutusressurssidele, keskkondadele ja sisenditele.
 
-- Konfigureerinud Azure OpenAI kliendi lõpp-punkti, juurutuse nime ja API võtmega.
-- Loonud meetodi `GetCompletionWithToolsAsync`, et saada täiendusi tööriistade toetusega.
-- Töötlenud tööriistakõnesid vastuses.
+**Konveieri esitamine on kõrvalmõjuga toiming ja võib kaasa tuua kulusid.** Nõua hosti
+kinnitust ja Azure RBAC-i enne käivitamist. Hävitavad/mitte-idempotentsed
+annotatsioonid on vihjed, mitte jõustamismehhanism. Ära avalda seda kohalikku
+protsessi autentimata kaugteenusena ega proovi ebakindla tulemusega esitamist automaatselt uuesti.
+Uue veebipõhise mudeli lõpp-punkti juurutamine on teadlikult
+operaatori ülesanne, mitte kõrvalmõju, mis on peidetud mudeli avastamise sisse.
 
-Soovitame teil rakendada tegeliku tööriistakäsitluse loogika vastavalt teie konkreetsele MCP serveri seadistusele.
+## Valideerimine ja harjutus
 
-## Microsoft Foundry integratsioon
-
-Microsoft Foundry pakub platvormi tehisintellekti agentide ehitamiseks ja juurutamiseks. MCP integreerimine Microsoft Foundryga võimaldab kasutada selle võimeid, säilitades samal ajal MCP paindlikkuse.
-
-Järgmises koodis arendame välja agendi integratsiooni, mis töötleb päringuid ja käitleb tööriistakõnesid MCP abil.
-
-### Java rakendus
-
-```java
-// Java AI Foundry agendi integratsioon
-package com.example.mcp.enterprise;
-
-import com.microsoft.aifoundry.AgentClient;
-import com.microsoft.aifoundry.AgentToolResponse;
-import com.microsoft.aifoundry.models.AgentRequest;
-import com.microsoft.aifoundry.models.AgentResponse;
-import com.mcp.client.McpClient;
-import com.mcp.tools.ToolRequest;
-import com.mcp.tools.ToolResponse;
-
-public class AIFoundryMcpBridge {
-    private final AgentClient agentClient;
-    private final McpClient mcpClient;
-    
-    public AIFoundryMcpBridge(String aiFoundryEndpoint, String mcpServerUrl) {
-        this.agentClient = new AgentClient(aiFoundryEndpoint);
-        this.mcpClient = new McpClient.Builder()
-            .setServerUrl(mcpServerUrl)
-            .build();
-    }
-    
-    public AgentResponse processAgentRequest(AgentRequest request) {
-        // Töötle AI Foundry agendi päringut
-        AgentResponse initialResponse = agentClient.processRequest(request);
-        
-        // Kontrolli, kas agent palus tööriistu kasutada
-        if (initialResponse.getToolCalls() != null && !initialResponse.getToolCalls().isEmpty()) {
-            // Iga tööriistakutse puhul suuna see sobivale MCP tööriistale
-            for (AgentToolCall toolCall : initialResponse.getToolCalls()) {
-                String toolName = toolCall.getName();
-                Map<String, Object> parameters = toolCall.getArguments();
-                
-                // Käivita tööriist MCP abil
-                ToolResponse mcpResponse = mcpClient.executeTool(toolName, parameters);
-                
-                // Loo tööriista vastus AI Foundry jaoks
-                AgentToolResponse toolResponse = new AgentToolResponse(
-                    toolCall.getId(),
-                    mcpResponse.getResult()
-                );
-                
-                // Esita tööriista vastus tagasi agendile
-                initialResponse = agentClient.submitToolResponse(
-                    request.getConversationId(), 
-                    toolResponse
-                );
-            }
-        }
-        
-        return initialResponse;
-    }
-}
+```powershell
+python -m pytest tests\test_providers.py -q
 ```
 
-Ülaltoodud koodis oleme:
+Testid kasutavad ajakohaseid SDK mudelitüüpe ning tasuliste/pilvetoimingute jaoks makette.
+Need ei testi Foundry reaalajas genereerimist, agentide loomist, Azure ML-i
+esitamist, mudeli juurdepääsu ega juurutamist. Testi neid mandaatide ja
+ettevalmistatud ressurssidega; makettide käitumine ei tõesta reaalsete õiguste ega mudeli
+kättesaadavust.
 
-- Loonud `AIFoundryMcpBridge` klassi, mis integreerub nii AI Foundry kui ka MCP-ga.
-- Rakendanud meetodi `processAgentRequest`, mis töötleb AI Foundry agendi päringut.
-- Töötlenud tööriistakõnesid, täites neid MCP kliendi kaudu ja esitades tulemused tagasi AI Foundry agendile.
+Vali üks integratsioon ja joonista selle identiteedi, nõusoleku, andmete säilitamise ja
+kulude piirid. Testi enne reaalajas harjutuse käivitamist pakkuja tõrget ja keelatud toimingut.
+Säilita tagastatud tööde ID-d, et operaator saaks tööd kontrollida või
+tühistada ilma seda uuesti esitamata.
 
-## MCP integreerimine Azure ML-iga
+## Kontroll ja kokkuvõte
 
-MCP integreerimine Azure Machine Learninguga (ML) võimaldab kasutada Azure võimsaid ML võimeid, säilitades samal ajal MCP paindlikkuse. Seda integratsiooni saab kasutada ML torujuhtmete täitmiseks, mudelite registreerimiseks tööriistadena ja arvutusressursside haldamiseks.
+Kui `submit_pipeline` tagastab töö ID, kas treening on lõpetatud? Ei. ID
+kinnitab esitamist, mitte lõpetamist; kontrolli töö olekut eraldi. Host
+peab kõrvalmõjuga toimingu heaks kiitma ja pilvemandaadid jäävad
+MCP autoriseerimisest eraldi.
 
-### Python rakendus
+## Viited
 
-```python
-# Python Azure AI integratsioon
-from mcp_client import McpClient
-from azure.ai.ml import MLClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.ml.entities import Environment, AmlCompute
-import os
-import asyncio
+- [Azure ML SDK 1.35.2](https://learn.microsoft.com/python/api/overview/azure/ai-ml-readme)
+- [Foundry funktsioonikutsed](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/function-calling)
+- [Azure OpenAI SDK tugi](https://learn.microsoft.com/azure/foundry/openai/supported-languages)
 
-class EnterpriseAiIntegration:
-    def __init__(self, mcp_server_url, subscription_id, resource_group, workspace_name):
-        # Määra MCP klient
-        self.mcp_client = McpClient(server_url=mcp_server_url)
-        
-        # Määra Azure ML klient
-        self.credential = DefaultAzureCredential()
-        self.ml_client = MLClient(
-            self.credential,
-            subscription_id,
-            resource_group,
-            workspace_name
-        )
-    
-    async def execute_ml_pipeline(self, pipeline_name, input_data):
-        """Executes an ML pipeline in Azure ML"""
-        # Töötle sisendandmeid esmalt MCP tööriistadega
-        processed_data = await self.mcp_client.execute_tool(
-            "dataPreprocessor",
-            {
-                "data": input_data,
-                "operations": ["normalize", "clean", "transform"]
-            }
-        )
-        
-        # Esita töövoog Azure ML-ile
-        pipeline_job = self.ml_client.jobs.create_or_update(
-            entity={
-                "name": pipeline_name,
-                "display_name": f"MCP-triggered {pipeline_name}",
-                "experiment_name": "mcp-integration",
-                "inputs": {
-                    "processed_data": processed_data.result
-                }
-            }
-        )
-        
-        # Tagasta töö teave
-        return {
-            "job_id": pipeline_job.id,
-            "status": pipeline_job.status,
-            "creation_time": pipeline_job.creation_context.created_at
-        }
-    
-    async def register_ml_model_as_tool(self, model_name, model_version="latest"):
-        """Registers an Azure ML model as an MCP tool"""
-        # Hangi mudeli üksikasjad
-        if model_version == "latest":
-            model = self.ml_client.models.get(name=model_name, label="latest")
-        else:
-            model = self.ml_client.models.get(name=model_name, version=model_version)
-        
-        # Loo juurutuskeskkond
-        env = Environment(
-            name="mcp-model-env",
-            conda_file="./environments/inference-env.yml"
-        )
-        
-        # Määra arvutusressursid
-        compute = self.ml_client.compute.get("mcp-inference")
-        
-        # Juuri mudel veebipõhisena lõpp-punktina
-        deployment = self.ml_client.online_deployments.create_or_update(
-            endpoint_name=f"mcp-{model_name}",
-            deployment={
-                "name": f"mcp-{model_name}-deployment",
-                "model": model.id,
-                "environment": env,
-                "compute": compute,
-                "scale_settings": {
-                    "scale_type": "auto",
-                    "min_instances": 1,
-                    "max_instances": 3
-                }
-            }
-        )
-        
-        # Loo MCP tööriista skeem mudeli skeemi põhjal
-        tool_schema = {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
-        
-        # Lisa sisendomadused mudeli skeemi põhjal
-        for input_name, input_spec in model.signature.inputs.items():
-            tool_schema["properties"][input_name] = {
-                "type": self._map_ml_type_to_json_type(input_spec.type)
-            }
-            tool_schema["required"].append(input_name)
-        
-        # Registreeri MCP tööriistana
-        # Tõelises rakenduses looksid tööriista, mis kutsub lõpp-punkti
-        return {
-            "model_name": model_name,
-            "model_version": model.version,
-            "endpoint": deployment.endpoint_uri,
-            "tool_schema": tool_schema
-        }
-    
-    def _map_ml_type_to_json_type(self, ml_type):
-        """Maps ML data types to JSON schema types"""
-        mapping = {
-            "float": "number",
-            "int": "integer",
-            "bool": "boolean",
-            "str": "string",
-            "object": "object",
-            "array": "array"
-        }
-        return mapping.get(ml_type, "string")
-```
+## Mis järgmiseks
 
-Ülaltoodud koodis oleme:
-
-- Loonud `EnterpriseAiIntegration` klassi, mis integreerib MCP Azure ML-iga.
-- Rakendanud `execute_ml_pipeline` meetodi, mis töötleb sisendandmeid MCP tööriistade abil ja esitab ML torujuhtme Azure ML-ile.
-- Rakendanud `register_ml_model_as_tool` meetodi, mis registreerib Azure ML mudeli MCP tööriistana, sealhulgas loob vajaliku juurutuskeskkonna ja arvutusressursid.
-- Kaardistanud Azure ML andmetüübid JSON skeemi tüüpideks tööriistade registreerimiseks.
-- Kasutanud asünkroonset programmeerimist pikaajaliste operatsioonide, nagu ML torujuhtme täitmine ja mudeli registreerimine, käsitlemiseks.
-
-## Mis edasi
-
-- [5.2 Mitme modaaliga](../mcp-multi-modality/README.md)
+**Eelmine:** [Mooduli 09 juhtumiuuring](../../09-CaseStudy/README.md) ·
+**Järgmine:** [multimodaalne sisu](../mcp-multi-modality/README.md).
 
 ---
 

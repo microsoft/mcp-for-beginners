@@ -1,356 +1,342 @@
-# Mudelikonteksti protokoll (MCP) algajatele - õpi juhend
+# MCP algajate õpijuhend
 
-See õpi juhend annab ülevaate "Mudelikonteksti protokoll (MCP) algajatele" õppekava hoidla struktuurist ja sisust. Kasutage seda juhendit hoidla tõhusaks sirvimiseks ja olemasolevate ressursside maksimaalseks kasutamiseks.
+Järgi viit etappi: MCP mõistmisest enda integratsiooni loomise, turvamise ja rakendamiseni
+enda integratsioon. Alusta [põhi-README-st](./README.md), kasuta õppetundide
+allolevat kaarti õpingute kavandamiseks ning hoia
+[sõnastik](./00-Introduction/glossary.md) tundmatute terminite leidmiseks käepärast.
 
-## Hoidla ülevaade
+See õppetund käsitleb [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Spetsifikatsiooni ja lingitud õppekava sissepääsupunkte kontrolliti
+3. detsembril 2026. Õppetunni sihtversioon ei taga, et iga
+väline host või teenus seda toetab; järgi vastava õppetunni ühilduvusmärkusi.
 
-Mudelikonteksti protokoll (MCP) on standardiseeritud raamistik suhtlemiseks tehisintellekti mudelite ja kliendirakenduste vahel. Algupäraselt Anthropicu loodud MCP-d haldab nüüd laiem MCP kogukond ametliku GitHubi organisatsiooni kaudu. See hoidla pakub põhjalikku õppekava praktiliste koodinäidetega C#, Java, JavaScripti, Pythonis ja TypeScriptis, suunatud AI arendajatele, süsteemiarhitektidele ja tarkvarainseneridele.
+## Vali oma õpitee
 
-## Visuaalne õppekava kaart
+- **MCP on sulle uus:** Alusta etapist [Mõista](#stage-1-understand), seejärel läbi
+  [Loo](#stage-2-build), [Turva](#stage-3-secure)ja
+  [Rakenda](#stage-4-apply) enne, kui valid mõne [Süvitsi](#stage-5-go-further) teema.
+- **Valikuline kiirtee:** [00](./00-Introduction/README.md) ->
+  [01](./01-CoreConcepts/README.md) ->
+  [03.01](./03-GettingStarted/01-first-server/README.md) ->
+  [03.02](./03-GettingStarted/02-client/README.md) ->
+  [03.13](./03-GettingStarted/13-mcp-inspector/README.md) ->
+  [02](./02-Security/README.md).
+  **Eeldatav aeg: 180–345 minutit (umbes 3–6 tundi), seadistamisele kuluvat aega arvestamata.** See tee
+  jätab Loo etapi õppetunnid vahele; mine nende juurde tagasi [2. etapist](#stage-2-build) enne, kui hakkad
+  tuginema LLM-klientidele, hosti integratsioonidele või kaugtranspordile.
+- **Oled juba kohaliku serveri loonud:** Kontrolli Mõista ja Loo etapi vahe-eesmärke,
+  seejärel alusta Turva etapist. Vali üks programmeerimiskeel, mitte kõik teostused.
+- **Avastad võimalusi pilveühenduseta:** Läbi Mõista etapp ning Loo etapi kohaliku
+  serveri/ja kliendi harjutused. Mudelipakkuja, identiteedipakkuja ja
+  juurutamise harjutustel on eraldi eeltingimused; ära seadista teenuseid
+  ainult selleks, et õppekava lugeda.
 
-```mermaid
-mindmap
-  root((MCP for Beginners))
-    00. Introduction
-      ::icon(fa fa-book)
-      (Protocol Overview)
-      (Standardization Benefits)
-      (Real-world Use Cases)
-      (AI Integration Fundamentals)
-    01. Core Concepts
-      ::icon(fa fa-puzzle-piece)
-      (Client-Server Architecture)
-      (Protocol Components)
-      (Messaging Patterns)
-      (Transport Mechanisms)
-      (Tasks - Experimental)
-      (Tool Annotations)
-    02. Security
-      ::icon(fa fa-shield)
-      (AI-Specific Threats)
-      (Best Practices 2025)
-      (Azure Content Safety)
-      (Auth & Authorization)
-      (Microsoft Prompt Shields)
-      (OWASP MCP Top 10)
-      (Sherpa Security Workshop)
-    03. Getting Started
-      ::icon(fa fa-rocket)
-      (First Server Implementation)
-      (Client Development)
-      (LLM Client Integration)
-      (VS Code Extensions)
-      (SSE Server Setup)
-      (HTTP Streaming)
-      (AI Toolkit Integration)
-      (Testing Frameworks)
-      (Advanced Server Usage)
-      (Simple Auth)
-      (Deployment Strategies)
-      (MCP Hosts Setup)
-      (MCP Inspector)
-    04. Practical Implementation
-      ::icon(fa fa-code)
-      (Multi-Language SDKs)
-      (Testing & Debugging)
-      (Prompt Templates)
-      (Sample Projects)
-      (Production Patterns)
-      (Pagination Strategies)
-    05. Advanced Topics
-      ::icon(fa fa-graduation-cap)
-      (Context Engineering)
-      (Foundry Agent Integration)
-      (Multi-modal AI Workflows)
-      (OAuth2 Authentication)
-      (Real-time Search)
-      (Streaming Protocols)
-      (Root Contexts)
-      (Routing Strategies)
-      (Sampling Techniques)
-      (Scaling Solutions)
-      (Security Hardening)
-      (Entra ID Integration)
-      (Web Search MCP)
-      (Protocol Features Deep Dive)
-      (Adversarial Multi-Agent Reasoning)
-      
-    06. Community
-      ::icon(fa fa-users)
-      (Code Contributions)
-      (Documentation)
-      (MCP Client Ecosystem)
-      (MCP Server Registry)
-      (Image Generation Tools)
-      (GitHub Collaboration)
-    07. Early Adoption
-      ::icon(fa fa-lightbulb)
-      (Production Deployments)
-      (Microsoft MCP Servers)
-      (Azure MCP Service)
-      (Enterprise Case Studies)
-      (Future Roadmap)
-    08. Best Practices
-      ::icon(fa fa-check)
-      (Performance Optimization)
-      (Fault Tolerance)
-      (System Resilience)
-      (Monitoring & Observability)
-    09. Case Studies
-      ::icon(fa fa-file-text)
-      (Azure API Management)
-      (AI Travel Agent)
-      (Azure DevOps Integration)
-      (Documentation MCP)
-      (GitHub MCP Registry)
-      (VS Code Integration)
-      (Real-world Implementations)
-    10. Hands-on Workshop
-      ::icon(fa fa-laptop)
-      (MCP Server Fundamentals)
-      (Advanced Development)
-      (AI Toolkit Integration)
-      (Production Deployment)
-      (4-Lab Structure)
-    11. Database Integration Labs
-      ::icon(fa fa-database)
-      (PostgreSQL Integration)
-      (Retail Analytics Use Case)
-      (Row Level Security)
-      (Semantic Search)
-      (Production Deployment)
-      (13-Lab Structure)
-      (Hands-on Learning)
-    12. Tooling
-      ::icon(fa fa-wrench)
-      (MCP in Copilot app)
-```
+## Enne alustamist
 
-## Hoidla struktuur
+Mõista etapp ei eelda MCP-kogemust ega pilvekontot. Loo etapi jaoks oska
+muuta faili ja käivitada toetatud keeles terminalikäsku.
+Kasuta [Alustamine](./03-GettingStarted/README.md) selle keele
+käituskeskkonna, paketihalduri ja redaktori ettevalmistamiseks. Iga näite README sisaldab
+vajalikke sõltuvusi ja käske.
 
-Hoidla on korraldatud kaheteistkümne põhiosana, millest igaüks keskendub MCP erinevatele aspektidele:
+Üks [host](./00-Introduction/glossary.md#host) haldab mudelile juurdepääsu ja õigusi;
+selle [kliendid](./00-Introduction/glossary.md#client) suhtlevad
+[serveritega](./00-Introduction/glossary.md#server). Mudel võib pakkuda välja
+[tööriista](./00-Introduction/glossary.md#tool) väljakutse, kuid ta pole MCP-klient.
+Alusta kohaliku kalkulaatoriga, enne kui ühendad pärisandmed või kirjutamisõigusega tööriistad.
 
-1. **Sissejuhatus (00-Introduction/)**
-   - Mudelikonteksti protokolli ülevaade
-   - Miks standardimine on AI torudes oluline
-   - Praktilised kasutusjuhud ja eelised
+**Tasemed kirjeldavad algteadmisi:** Algaja tähendab, et sul pole varasemat MCP-kogemust;
+kesktase tähendab, et oskad luua ja uurida kohalikku tööriista; edasijõudnu tähendab, et
+oskad seda ka testida ja selgitada selle autoriseerimise piire.
 
-2. **Põhimõisted (01-CoreConcepts/)**
-   - Kliendi-serveri arhitektuur
-   - Peamised protokolli komponendid
-   - Sõnumivahetuse mustrid MCP-s
-   - Praegune spetsifikatsioon: [Mis on MCP-s muutunud: 2026-07-28 spetsifikatsioon](./01-CoreConcepts/mcp-2026-07-28.md) — riistvarata protokolli tuum, laienduste raamistik ja Roots/Sampling/Logging mahajätmised
+**Kõik ajad on kavandamiseks mõeldud hinnangud, mitte mõõdetud läbimisajad.** Arvesta
+20–40 minutiga mõiste või juhtumiuuringu lugemiseks, 45–90 minutiga tavalise
+praktilise õppetunni läbimiseks ja 60–120 minutiga edasijõudnute integratsiooni jaoks. Erandid on
+allpool ära toodud. Ajad ei hõlma käituskeskkonna installimist, allalaadimisi, pilveressursside seadistamist
+ega tõrkeotsingut. Navigeerimisindeksid ja alternatiivsed keelelahendused
+ei ole täiendavad ajaliselt hinnastatud õppetunnid.
 
-3. **Turvalisus (02-Security/)**
-   - Ohud MCP-põhistes süsteemides
-   - Parimad tavad turvaliseks rakendamiseks
-   - Autentimises ja autoriseerimises kasutatavad strateegiad
-   - Praktiline [CIMD ja DCR autoriseerimise näide](./02-Security/samples/cimd-dcr-auth/README.md)
-   - **Üldine turvalisuse dokumentatsioon**:
-     - MCP turvalisuse parimad tavad
-     - Azure sisu ohutuse juhend
-     - MCP turvakontrollid ja tehnikad
-     - MCP parimate tavade lühijuhend
-   - **Olulised turvateemad**:
-     - Kiirjuhendite süstimine ja tööriistamürgituse rünnakud
-     - Seansi kaaperdamine ja segadusse aetud asetäitja probleemid
-     - Tokeni läbipääsu haavatavused
-     - Liigne õiguste ja juurdepääsu kontroll
-     - Tarnija ahela turvalisus AI komponentidele
-     - Microsoft Prompt Shields integratsioon
+## Viie etapi õpitee
 
-4. **Alustamine (03-GettingStarted/)**
-   - Keskkonna seadistamine ja konfigureerimine
-   - Põhiliste MCP serverite ja klientide loomine
-   - Integratsioon olemasolevate rakendustega
-   - Sisaldab järgmisi osi:
-     - Esimene serveri rakendus
-     - Klientide arendus
-     - LLM kliendi integratsioon
-     - VS Code integratsioon
-     - Server-Sent Events (SSE) server
-     - Täiustatud serverikasutus
-     - HTTP voogedastus
-     - AI komplekti integratsioon
-     - Testimise strateegiad
-     - Deployment juhised
+| Etapp | Eesmärk | Valmis edasi liikuma, kui oskad... |
+| --- | --- | --- |
+| [1. Mõista](#stage-1-understand) | Selgitada protokolli ja selle piire | Eristada hosti, klienti, serverit, tööriista, ressurssi ja prompti. |
+| [2. Loo](#stage-2-build) | Käivitada ja uurida kohalikku serverit ja klienti | Kutsuda tööriista, uurida selle argumente ja tulemust ning selgitada transpordiviisi. |
+| [3. Turva](#stage-3-secure) | Kaitsta juurdepääsu enne integratsiooni jagamist | Eristada autentimist autoriseerimisest ja tagasi lükata autoriseerimata toiming. |
+| [4. Rakenda](#stage-4-apply) | Testida ja kasutada integratsiooni päris olukorras | Näidata edukat testi, selgitada tõrget ning põhjendada juurutamise kontrolle. |
+| [5. Süvitsi](#stage-5-go-further) | Valida spetsialiseerumissuund või panustada | Läbida valitud haru ning dokumenteerida selle eeldused ja piirangud. |
 
-5. **Praktiline rakendus (04-PracticalImplementation/)**
-   - SDK-de kasutamine erinevates programmeerimiskeeltes
-   - Silumine, testimine ja valideerimise tehnikad
-   - Taaskasutatavate kiirjuhendi mallide ja töövoogude loomine
-   - Näidisprojektid rakendustega
+Igal õppetunnil on allpool üks **põhietapp** . Kaustade numbrid jäävad samaks:
+õppimisjärjekord ei ole lihtsalt kataloogide järjekord. Täiendavad näidiste ja lahenduste
+README-failid kuuluvad vanemõppetunniga samasse etappi. Viiteid ja
+sõnastikku võib kasutada uuesti igas etapis.
 
-6. **Edasijõudnud teemad (05-AdvancedTopics/)**
-   - Konteksti inseneritehnikad
-   - Foundry agendi integratsioon
-   - Multi-modaalsed AI töövood
-   - OAuth2 autentimisdemonstraatsioonid
-   - Reaalajas otsingu võimalused
-   - Reaalajas voogedastus
-   - Root konteksti rakendused
-   - Marsruutimise strateegiad
-   - Proovi võtmise tehnikad
-   - Skaala lähenemised
-   - Turva kaalutlused
-   - Entra ID turva integratsioon
-   - Veebipõhine otsingu integratsioon
-   - Vastandlik mitme agendi arutelu (debati mustrid)
+## 1. etapp: Mõista
 
-7. **Kogukonna panused (06-CommunityContributions/)**
-   - Kuidas panustada koodi ja dokumentatsiooni
-   - Koostöö GitHubi kaudu
-   - Kogukonna eestvedamisel täiustused ja tagasiside
-   - Erinevate MCP klientide kasutamine (Claude Desktop, Cline, VSCode)
-   - Töö populaarsete MCP serveritega, kaasa arvatud pildigeneratsioon
+**Eeltingimus:** MCP-kogemust pole vaja. **Tase:** Algaja.
+Loe selles järjekorras; kasuta sõnastikku teatmematerjalina, mitte päheõppimiseks.
 
-8. **Esialgsest rakendusest õpitud õppetunnid (07-LessonsfromEarlyAdoption/)**
-   - Reaalmaailma rakendused ja edulood
-   - MCP-põhiste lahenduste loomine ja juurutamine
-   - Trendide ja tuleviku tee kaart
-   - **Microsoft MCP serverite juhend**: Põhjalik juhend 10 tootmiskõlbuliku Microsoft MCP serveri kohta, sealhulgas:
-     - Microsoft Learn Docs MCP server
-     - Azure MCP server (15+ spetsialiseeritud ühendajat)
-     - GitHub MCP server
-     - Azure DevOps MCP server
-     - MarkItDown MCP server
-     - SQL Server MCP server
-     - Playwright MCP server
-     - Dev Box MCP server
-     - Microsoft Foundry MCP server
-     - Microsoft 365 Agents Toolkit MCP server
+| Järjekord | Õppetund | Eeldatav aeg |
+| --- | --- | --- |
+| 1 | [00 Sissejuhatus](./00-Introduction/README.md) | 20–40 min |
+| 2 | [01 Põhimõisted](./01-CoreConcepts/README.md) | 20–40 min |
+| 3 | [2026-07-28 spetsifikatsioon](./01-CoreConcepts/mcp-2026-07-28.md) | 20–40 min |
 
-9. **Parimad tavad (08-BestPractices/)**
-   - Jõudluse häälestamine ja optimeerimine
-   - Veakindlate MCP süsteemide projekteerimine
-   - Testimise ja vastupidavuse strateegiad
+**Vahe-eesmärk:** Kirjelda, kuidas host kasutab klienti serveri väljakutse tegemiseks, ning too
+üks näide igaühe kohta: [ressurss](./00-Introduction/glossary.md#resource),
+[prompt](./00-Introduction/glossary.md#prompt)ja tööriist. Selgita, miks tööriista
+kirjeldus ei anna luba selle käivitamiseks. Jätka Loo etapiga.
 
-10. **Juhtumiuuringud (09-CaseStudy/)**
-    - **Seitse põhjalikku juhtumiuuringut**, mis demonstreerivad MCP mitmekülgsust erinevates stsenaariumites:
-    - **Azure AI Reiseagentuurid**: Mitmeagendi orkestreerimine Azure OpenAI ja AI Otsingu abil
-    - **Azure DevOps integratsioon**: töövoogude automatiseerimine YouTube andmete uuendustega
-    - **Reaalajas dokumentatsiooni pärimine**: Python'i konsooli klient koos HTTP voogedastusega
-    - **Interaktiivne õppekava generaator**: Chainlit veebirakendus jutustava AI-ga
-    - **Redaktoris dokumentatsioon**: VS Code integratsioon GitHub Copiloti töövoogudega
-    - **Azure API haldus**: Ettevõtte API integratsioon MCP serveri loomisega
-    - **GitHub MCP registratuur**: Ökosüsteemi areng ja agentne integratsiooniplatvorm
-    - Rakendusnäited hõlmates ettevõtte integratsiooni, arendaja tootlikkust ja ökosüsteemi arengut
+## 2. etapp: Loo
 
-11. **Praktiline töötuba (10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/)**
-    - Põhjalik praktiline töötuba, mis ühendab MCP AI tööriistakomplektiga
-    - Tarkade rakenduste loomine, mis ühendavad AI mudelid pärismaailma tööriistadega
-    - Praktilised moodulid hõlmates aluseid, kohandatud serveri arendust ja tootmisjuurutamise strateegiaid
-    - **Töötoa struktuur**:
-      - Töötuba 1: MCP serveri alused
-      - Töötuba 2: Täiustatud MCP serveri arendus
-      - Töötuba 3: AI tööriistakomplekti integratsioon
-      - Töötuba 4: Tootmisjuurutus ja skaleerimine
-    - Töötubadepõhine õppe lähenemine samm-sammult juhistega
+**Eeltingimus:** Mõista etapi vahe-eesmärk ja üks seadistatud programmeerimiskeskkond.
+**Tase:** Algaja. Alusta
+[keskkonna seadistamisest](./03-GettingStarted/README.md), seejärel järgi põhijärjekorda.
+LLM-klient vajab selles õppetunnis kirjeldatud pakkuja konfiguratsiooni;
+ära lisa mandaate lähtefailidesse.
 
-12. **MCP serveri andmebaasi integratsiooni töökohad (11-MCPServerHandsOnLabs/)**
-    - **Põhjalik 13-töötuba õppeprogramm** tootmiskõlblike MCP serverite ehitamiseks PostgreSQL integratsiooniga
-    - **Tegeliku maailma jaekaubanduse analüütika rakendus** kasutades Zava Retail kasutusjuhtumit
-    - **Ettevõtte taseme mustrid**, sh rea tasandi turvalisus (RLS), semantiline otsing ja mitme kliendi andmejuurdepääs
-    - **Täielik töötoastruktuur**:
-      - **Töötuba 00-03: Alused** - Sissejuhatus, arhitektuur, turvalisus, keskkonna seadistamine
-      - **Töötuba 04-06: MCP serveri ehitus** - Andmebaasi disain, MCP serveri rakendus, tööriistade arendus
-      - **Töötuba 07-09: Täiustatud funktsioonid** - Semantiline otsing, testimine ja silumine, VS Code integratsioon
-      - **Töötuba 10-12: Tootmine & parimad tavad** - Juurutus, jälgimine, optimeerimine
-    - **Kaasatud tehnoloogiad**: FastMCP raamistik, PostgreSQL, Azure OpenAI, Azure Container Apps, Application Insights
-    - **Õpitulemused**: Tootmiskõlblikud MCP serverid, andmebaasi integratsioonimustrid, AI-põhine analüütika, ettevõtte turvalisus
+| Järjekord | Õppetund | Eeldatav aeg |
+| --- | --- | --- |
+| 1 | [03.01 Sinu esimene server](./03-GettingStarted/01-first-server/README.md) | 45–90 min |
+| 2 | [03.02 Klient](./03-GettingStarted/02-client/README.md) | 45–90 min |
+| 3 | [03.03 LLM-iga klient](./03-GettingStarted/03-llm-client/README.md) | 45–90 min |
+| 4 | [03.04 VS Code'i integratsioon](./03-GettingStarted/04-vscode/README.md) | 45–90 min |
+| 5 | [03.05 stdio-transport](./03-GettingStarted/05-stdio-server/README.md) | 45–90 min |
+| 6 | [03.06 Streamable HTTP](./03-GettingStarted/06-http-streaming/README.md) | 45–90 min |
+| 7 | [03.13 MCP Inspector](./03-GettingStarted/13-mcp-inspector/README.md) | 30–45 min |
+| Valikuline | [03.07 Microsoft Foundry Toolkit](./03-GettingStarted/07-aitk/README.md) | 45–90 min |
+| Valikuline | [03.12 MCP-hostide seadistamine](./03-GettingStarted/12-mcp-hosts/README.md) | 45–90 min |
+| Valikuline – vajalik pilveühendus | [03.16 Mis on Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (Azure, tasulised ressursid) | 30–45 min |
 
-13. **Tööriistad (12-tooling/)**
-    - Õppige, kuidas kasutada MCP-d Copilot rakenduses ja muudes tööriistades
+Õppetunni 03.02 puhul on [täielikud kliendinäited](./03-GettingStarted/02-client/complete_examples.md)
+valikuline lisamaterjal, mitte järjekordne ajaliselt hinnastatud põhietapp.
 
-## Täiendavad ressursid
+Valikulised õppetunnid harjutavad alternatiivsete hostide/tööriistade kasutamist, need pole eeltingimuseks
+kõigile hilisematele õppetundidele. Järgi loetletud redaktori- ja kontonõudeid.
+Kui sul pole mudelipakkuja kontot, tee esmalt läbi kohaliku serveri/ja kliendi
+ning transpordi harjutused ja tule hiljem LLM-harjutuse juurde tagasi.
 
-Hoidla sisaldab toetavaid ressursse:
+Inspectori jaoks kasuta parandatud versiooni 2.18.0 ja vali moodne protokoll.
+Kui sinu registris seda versiooni pole, viitab
+[Inspectori juhend](./03-GettingStarted/13-mcp-inspector/README.md) sellele
+lähtekoodist koostatud CLI-alternatiivile. Ära kasuta selle asemel mõjutatud versiooni 2.17.0.
 
-- **Pildikaust**: Sisaldab skeeme ja illustratsioone, mida kasutatakse kogu õppekavas
-- **Tõlked**: Mitmekeelne tugi koos dokumentatsiooni automaatsete tõlgetega
-- **Ametlikud MCP ressursid**:
-  - [MCP dokumentatsioon](https://modelcontextprotocol.io/)
-  - [MCP spetsifikatsioon](https://modelcontextprotocol.io/specification/2026-07-28/)
-  - [MCP GitHub hoidlasse](https://github.com/modelcontextprotocol)
+**Vahe-eesmärk:** Tee kliendi kaudu kalkulaatori väljakutse, uuri tulemust
+ja selgita [stdio](./00-Introduction/glossary.md#stdio) võrreldes valikuga
+[Streamable HTTP](./00-Introduction/glossary.md#streamable-http).
+Soovi korral harjuta nüüd kohalikke kontrolle õppetunnist [03.08 Testimine](./03-GettingStarted/08-testing/README.md)
+; selle põhietapp on Rakenda. Hoia autentimata näited kohalikuna
+ning jätka enne tundlike andmete kasutamist või serveri jagamist Turva etapiga.
 
-## Kuidas seda hoidlat kasutada
+## 3. etapp: Turva
 
-1. **Järjestikune õppimine**: Järgige peatükke järjestikku (00 kuni 11) struktureeritud õppimiskogemuse saamiseks.
-2. **Keelepõhine fookus**: Kui olete huvitatud konkreetsest programmeerimiskeelest, uurige näidiste kaustu oma eelistatud keeles tehtud rakendustega.
-3. **Praktiline rakendus**: Alustage jaotise "Alustamine" alt oma keskkonna seadistamisest ja esimese MCP serveri ning kliendi loomisest.
-4. **Edasijõudnud uurimine**: Kui baasteadmised on omandatud, sukelduge edasijõudnud teemadesse oma teadmiste laiendamiseks.
-5. **Kogukonnaga suhtlemine**: Liituge MCP kogukonnaga GitHubi arutelude ja Discordi kanalite kaudu, et suhelda ekspertide ja teiste arendajatega.
+**Eeltingimus:** Loo etapi vahe-eesmärk. **Tase:** Praktiline töö on kesktasemel;
+turvaülevaade sobib algajale. Täiendavate lugemismaterjalide
+tasemed on allpool eraldi märgitud.
+Enne rakendusse mandaatide lisamist loe turvaülevaade läbi.
 
-## MCP kliendid ja tööriistad
+| Järjekord | Õppetund | Eeldatav aeg |
+| --- | --- | --- |
+| 1 | [02 Turvaülevaade](./02-Security/README.md) | 20–40 min |
+| 2 | [03.11 Lihtne autentimine](./03-GettingStarted/11-simple-auth/README.md) | 60–120 min |
+| 3 | [05 OAuthi autoriseerimine](./05-AdvancedTopics/mcp-oauth2-demo/README.md) | 60–120 min |
+| 4 | [05 Microsoft Entra ID](./05-AdvancedTopics/mcp-security-entra/README.md) | 60–120 min |
 
-Õppekava hõlmab erinevaid MCP kliente ja tööriistu:
+Entra harjutus vajab rentniku/rakenduse konfiguratsiooni, mida kirjeldatakse selle
+README-s. Kui sul puudub vajalik juurdepääs, loe disain läbi ilma ressursse seadistamata.
+Lihtne autentimine või eraldiseisev
+[JWT](./00-Introduction/glossary.md#json-web-token-jwt) näide ei asenda
+MCP HTTP autoriseerimisvoogu.
 
-1. **Ametlikud kliendid**:
-   - Visual Studio Code 
-   - MCP Visual Studio Codes
-   - Claude Desktop
-   - Claude VSCode-is 
-   - Claude API
+Kasuta neid lisalugemisi vajaduse korral; kõik kuuluvad Turva etappi. Ettevõtetele mõeldud
+kontrollnimekirjad on valikulised viited, mitte kohaliku serveri esmakordse käivitamise eeltingimused.
 
-2. **Kogukonna kliendid**:
-   - Cline (terminalipõhine)
-   - Cursor (koodi redaktor)
-   - ChatMCP
-   - Windsurf
+| Lugemine või harjutus | Tase | Eeldatav aeg |
+| --- | --- | --- |
+| [Turvalisuse head tavad](./02-Security/mcp-security-best-practices.md) | Kesktasemest edasijõudnuni | 30 min |
+| [Turvakontrollid](./02-Security/mcp-security-controls.md) | Edasijõudnu | 40 min |
+| [Heade tavade kiirjuhend](./02-Security/mcp-best-practices.md) | Kesktase | 30 min |
+| [Azure Content Safety põhimõtted](./02-Security/azure-content-safety.md) | Algajast kesktasemeni | 20 min |
+| [Azure Content Safety teostus](./02-Security/azure-content-safety-implementation.md) (disainiviide) | Kesktase | 20 min |
+| [CIMD ja pärand-DCR-i võrdlus](./02-Security/samples/cimd-dcr-auth/README.md) | Edasijõudnu | 60–120 min |
 
-3. **MCP haldustööriistad**:
-   - MCP CLI
-   - MCP Manager
-   - MCP Linker
-   - MCP Router
+[CIMD](./00-Introduction/glossary.md#client-id-metadata-document-cimd) kirjeldab
+kliendi metaandmeid; [DCR](./00-Introduction/glossary.md#dynamic-client-registration-dcr)
+on aegunud registreerimisalternatiiv.
 
-## Populaarsed MCP serverid
+**Vahe-eesmärk:** Selgita [autentimist](./00-Introduction/glossary.md#authentication)
+ja [autoriseerimist](./00-Introduction/glossary.md#authorization), tee kindlaks,
+millise teenuse jaoks juurdepääsutoken on mõeldud, ja näita kohalikus harjutuses, kuidas
+autoriseerimata päring tagasi lükatakse. OAuthi ja Entra õppetunnid asuvad
+siin, kuigi need on salvestatud moodulisse 05. Vaata need uuesti läbi enne
+juurutamise õppetundi ning kõiki identiteedist sõltuvaid Süvitsi etapi integratsioone.
 
-Hoidla tutvustab erinevaid MCP servereid, sealhulgas:
+## 4. etapp: Rakenda
 
-1. **Ametlikud Microsofti MCP serverid**:
-   - Microsoft Learn Docs MCP server
-   - Azure MCP server (15+ spetsialiseeritud ühendajat)
-   - GitHub MCP server
-   - Azure DevOps MCP server
-   - MarkItDown MCP server
-   - SQL Server MCP server
-   - Playwright MCP server
-   - Dev Box MCP server
-   - Microsoft Foundry MCP server
-   - Microsoft 365 Agents Toolkit MCP server
+**Eeltingimus:** Turva etapi vahe-eesmärk. **Tase:** Kesktase.
+Testimise ja juurutamise jaoks mine tagasi moodulisse 03, seejärel rakenda neid oskusi
+moodulis 04, vaata töökindluse teemasid moodulis 08 ja vali juhtumiuuring moodulist 09.
+Juurutamine eeldab õppetunnis nimetatud platvormipõhiseid eeltingimusi ja võib
+tekitada kulusid; juurutamise kavandamine ei tõenda, et keskkond on selleks valmis.
 
-2. **Ametlikud referentsserverid**:
-   - Failisüsteem
-   - Fetch
-   - Mälu
-   - Järjestikune mõtlemine
+| Järjekord | Õppetund | Eeldatav aeg |
+| --- | --- | --- |
+| 1 | [03.08 Testimine](./03-GettingStarted/08-testing/README.md) | 45–90 min |
+| 2 | [03.09 Juurutamine](./03-GettingStarted/09-deployment/README.md) | 60–120 min |
+| 3 | [04 Praktiline teostus](./04-PracticalImplementation/README.md) | 60–120 min |
+| 4 | [04 Lehekülgede kaupa laadimine](./04-PracticalImplementation/pagination/README.md) | 45–90 min |
+| Valikuline harjutus | [04 Puhverdamine](./04-PracticalImplementation/caching/README.md) | 30–45 min |
+| 5 | [08 Head tavad](./08-BestPractices/README.md) | 20–40 min |
+| Valikuline harjutus | [08 Töökindluse sidecar'id](./08-BestPractices/reliability-sidecars/README.md) | 60–120 min |
+| Valikuline harjutus | [08 Tööriistade disain](./08-BestPractices/tool-design/README.md) | 60–90 min |
+| 6 | [09 Juhtumiuuringute ülevaade](./09-CaseStudy/README.md) | 20–40 min |
 
-3. **Pildigeneratsioon**:
-   - Azure OpenAI DALL-E 3
-   - Stable Diffusion WebUI
-   - Replicate
+Vali juhtumiuuring pärast põhiharjutusi. Need on alternatiivid, mitte
+nõue juurutada kõiki viidatud teenuseid:
 
-4. **Arendustööriistad**:
-   - Git MCP
-   - Terminali juhtimine
-   - Koodi assistent
+| Juhtumiuuring | Eeldatav aeg |
+| --- | --- |
+| [Reisibürood](./09-CaseStudy/travelagentsample.md) | 20–40 min |
+| [Azure DevOps ja YouTube](./09-CaseStudy/UpdateADOItemsFromYT.md) | 20–40 min |
+| [Dokumentatsiooniotsing, õppekavad ja redaktoriintegratsioon](./09-CaseStudy/docs-mcp/README.md) | 45–90 min |
+| [Azure API Management](./09-CaseStudy/apimsample.md) | 20–40 min |
+| [GitHubi MCP register](./09-CaseStudy/README.md#7-github-mcp-registry--accelerating-agentic-integration) | 20–40 min |
+| [Sotsiaalmeedias avaldamine](./09-CaseStudy/publora-social-publishing.md) | 20–40 min |
 
-5. **Spetsialiseeritud serverid**:
-   - Salesforce
-   - Microsoft Teams
-   - Jira & Confluence
+**Kontrollpunkt:** Käivitage valitud näidise kontrollid, selgitage üht eeldatavat
+tõrget ning määratlege selle välisteenuse ja õiguste nõuded.
+Enne jagamist naaske jaotisse Secure ning korrake pärast konfiguratsiooni
+muudatusi jaotise Testing toiminguid. Jätkake haruga Go further; kõiki harusid pole vaja läbida.
 
-## Panustamine
+## 5. etapp: liigu edasi
 
-See hoidla ootab kogukonna panuseid. Vaadake jaotist Kogukonna panused juhiste saamiseks, kuidas tõhusalt MCP ökosüsteemi panustada.
+**Alguspunkt:** Rakendage kontrollpunkti nõudeid ja allpool toodud haru eeltingimusi.
+Valige oma eesmärki toetavad teemad, mitte ärge lugege kõiki edasijõudnute õppetunde
+kataloogi järjekorras. Jaotised [edasijõudnute teemade register](./05-AdvancedTopics/README.md)
+ja [näidiste register](./05-AdvancedTopics/samples/README.md) seovad lugemismaterjalid
+nende teostustega. OAuth ja Entra jäävad jaotise Secure ülesannete hulka.
 
-----
+### Laiendage oma teostust
 
-*See õpi juhend uuendati viimati 9. septembril 2026. See kajastab MCP
-spetsifikatsiooni `2026-07-28`, praegust protokolli versiooni. Mõned praktilised
-näited on selgelt versioonitud `2025-11-25` kuupäevaks, samas kui nende SDK-d ja tööriistad
-kasutavad riistvarata protokolli API-sid.*
+**Tase:** Edasijõudnutele. Alustage enda testitud kohalikust serverist.
+Teenusepakkujal põhinevate teemade jaoks on vaja iga õppetunni juures nimetatud
+mandaate ja ressursse; teenusepakkujalt otse genereerimine ei ole iganenud MCP Samplingu funktsioon.
+Otsese genereerimise harjutuseks valige toetatud juurutus, mis ühildub
+Responses API ja arutluse pingutuse sätetega. Kontrollige õppetunni
+eeltingimusi ja kulusid; kohalikeks testideks pole pilvekontot vaja.
+
+| Õppetund | Täiendav eeltingimus või fookus | Eeldatav aeg |
+| --- | --- | --- |
+| [03.10 Serveri kasutamise edasijõudnud võimalused](./03-GettingStarted/10-advanced/README.md) | Tööriistad, ressursid ja viibad | 60–120 min |
+| [03.14 Kasutaja või mudeli küsimine (teisaldatud)](./03-GettingStarted/14-sampling/README.md) | Säilitatud vanade järjehoidjate jaoks; viib õppetunni 3.18 juurde (kasutajalt küsimine) ja õppetunni 5.6 või 3.3 juurde (mudelilt küsimine) | 5 min |
+| [03.15 MCP Apps](./03-GettingStarted/15-mcp-apps/README.md) | Apps-tuge toetav ühilduv host | 60–120 min |
+| [03.16 Mis on Foundry Toolbox?](./03-GettingStarted/16-foundry-toolbox/README.md) (valikuline – nõuab pilveteenust) | Azure'i tellimus ja Toolboxiga Foundry projekt (tasulised ressursid) | 30–45 min |
+| [03.17 Olekuta päringud ja selgesõnalised käepidemed](./03-GettingStarted/17-stateless-core/README.md) | Esimesed serveri-/ja kliendiõppetunnid; Python, TypeScript või C# (Java ja Rusti pordid hõlmavad ainult põhivahetust); pilveteenust pole vaja | 45–60 min |
+| [03.18 Kasutaja sisend mitme päringuringi jooksul](./03-GettingStarted/18-multi-round-trip/README.md) | Olekuta päringud; Python, TypeScript või C#; mitte-tundlik kohalik sisend; Pythonis URL-režiim koos Java URL-režiimi ühilduvuskliendiga | 45–60 min |
+| [03.19 Tellimused ja muutmissündmused](./03-GettingStarted/19-subscriptions/README.md) | Olekuta päringud ja vahemällu salvestamise labor; ainult Python; pilveteenust pole vaja | 30–45 min |
+| [03.20 Novembri partneri migreerimine ja kasutatud protokolli tuvastamise tõendamine](./03-GettingStarted/20-migrate-legacy-peer/README.md) | Olekuta päringud; Pythoni labor koos Pythoni, TypeScripti, C, Java#ja Rusti migreerimiskaartidega; pilveteenust pole vaja | 60–75 min |
+| [05 Azure'i integratsioon](./05-AdvancedTopics/mcp-integration/README.md) | Azure'i konfigureerimine reaalseks tööks | 60–120 min |
+| [05 Multimodaalsus](./05-AdvancedTopics/mcp-multi-modality/README.md) | Mudelite/valitud meediumite tugi teenusepakkuja poolt | 60–120 min |
+| [05 OAuthi juurutusdisaini lisa](./05-AdvancedTopics/mcp-oauth2-demo/apimoauth.md) (valikuline) | [Kohalik OAuthi õppetund](./05-AdvancedTopics/mcp-oauth2-demo/README.md) ja [juhtumiuuringud](./09-CaseStudy/README.md) | 60–120 min |
+| [05 Selgesõnaline kontekst](./05-AdvancedTopics/mcp-root-contexts/README.md) | Ressursside URI-d ja autoriseerimine | 60–120 min |
+| [05 Marsruutimine](./05-AdvancedTopics/mcp-routing/README.md) | Päringute töötlemine ja tööriistade skeemid | 60–120 min |
+| [05 Mudeli otsekutsumine](./05-AdvancedTopics/mcp-sampling/README.md) | Selgesõnaline mudeliteenuse pakkuja konfiguratsioon, kulupiirangud ja nõusolek | 60–120 min |
+| [05 Skaleerimine](./05-AdvancedTopics/mcp-scaling/README.md) | Rakendage töökindluse ja juurutamise õppetunde | 60–120 min |
+| [05 Turvalisuse tugevdamine](./05-AdvancedTopics/mcp-security/README.md) | Vaadake kõigepealt uuesti jaotist Secure | 60–120 min |
+| [05 Veebiotsingu tööriista näidis](./05-AdvancedTopics/web-search-mcp/README.md) | SerpAPI mandaadid reaalajas otsinguks | 60–120 min |
+| [05 Reaalajas voogedastus](./05-AdvancedTopics/mcp-realtimestreaming/README.md) | Voogedastusega HTTP ja tühistamine | 60–120 min |
+| [05 Reaalajas otsing](./05-AdvancedTopics/mcp-realtimesearch/README.md) | Otsingu töövoog ja tulemuste töötlemine | 60–120 min |
+| [05 Foundry agendi integratsioon](./05-AdvancedTopics/mcp-foundry-agent-integration/README.md) | Foundry konfigureerimine reaalajas integratsiooniks | 60–120 min |
+| [05 Konteksti kujundamine](./05-AdvancedTopics/mcp-contextengineering/README.md) | Selgesõnaline kontekst ja tööriistade tulemused | 60–120 min |
+| [05 Kohandatud transpordid](./05-AdvancedTopics/mcp-transport/README.md) | Standardsed transpordid ja JSON-RPC | 60–120 min |
+| [05 Protokolli funktsioonid](./05-AdvancedTopics/mcp-protocol-features/README.md) | Avastamine, metaandmed ja vead | 60–120 min |
+| [05 Võistlev mitme agendi arutlus](./05-AdvancedTopics/mcp-adversarial-agents/README.md) | Agentide orkestreerimine ja piiratud juurdepääs tööriistadele | 60–120 min |
+| [05.18 Majutatud agent koos Foundry Toolboxiga](./05-AdvancedTopics/mcp-foundry-toolbox/README.md) (valikuline – nõuab pilveteenust) | Õppetund 03.16; Azure'i tellimus, Toolboxiga Foundry projekt ja juurutatud mudel (tasulised ressursid); ainult Python või .NET | 60–90 min |
+| [05.19 Beetalaiendused: Skills, Server Cards ja Events](./05-AdvancedTopics/mcp-beta-extensions/README.md) (valikaine) | Protokolli funktsioonid; ainult Python; kohalik poll-režiimi Events-fixture | 45–60 min |
+| [05.20 Tasks-laiendus: tagasta ülesanne, mitte lubadus](./05-AdvancedTopics/mcp-tasks/README.md) | Protokolli funktsioonid; Python või C#; kohalik ülesannete salvesti | 60–75 min |
+| [05.21 Lüüsipoliitika: volita päring, mille lüüs tegelikult edasi saadab](./05-AdvancedTopics/mcp-gateway-policy/README.md) | Olekuta päringud ja OAuthi põhialused; Python või TypeScript; kohalik väljastaja; valikulist APIM-i poliitikat ei rakendata | 75–90 min |
+| [05.22 Ettevõtte autentimine: kes selle loa väljastas ja kellele?](./05-AdvancedTopics/mcp-enterprise-auth/README.md) | OAuthi põhialused ja [turvalisuse õppetund](./02-Security/README.md); Python või TypeScript; ainult kohalikud väljastajad, Entra ega Okta rentnikku pole vaja | 60–90 min |
+
+### Õppige kogukonnalt
+
+**Tase:** Kesktase. Võtke kaasa konkreetne küsimus või väike muudatus, mida arutada.
+Lugege kõigepealt 06 ja seejärel 07; kasutage serverijuhendit viitena, mitte kõigi loetletud integratsioonide
+heakskiiduna.
+
+| Õppetund | Eeldatav aeg |
+| --- | --- |
+| [06 Kogukonna panused](./06-CommunityContributions/README.md) | 20–40 min |
+| [06 Avastamine ei ole sama mis usaldamine](./06-CommunityContributions/discover-vs-trust/README.md) | 45–60 min |
+| [07 Varase kasutuselevõtu õppetunnid](./07-LessonsfromEarlyAdoption/README.md) | 20–40 min |
+| [07 Microsofti MCP-serverite juhend](./07-LessonsfromEarlyAdoption/microsoft-mcp-servers.md) | 20–40 min |
+
+### Koostage täielik töövoog
+
+**Tase:** Kesktase. Järgige
+[10. mooduli eeltingimusi](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/README.md)
+Pythoni, Giti, redaktori ja valitud brauseri/mudeliharjutuste jaoks.
+Läbige need laborid järjekorras:
+
+| Labor | Eeldatav aeg |
+| --- | --- |
+| [10.1 Tutvuge mudelite ja agentidega](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab1/README.md) | 45–90 min |
+| [10.2 Ühendage brauseriagent](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab2/README.md) | 45–90 min |
+| [10.3 Koostage ilmaserver](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/README.md) | 45–90 min |
+| [10.4 Automatiseerige arenduse töövoog](./10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab4/README.md) | 45–90 min |
+
+### Lisage andmebaasist otsimine
+
+**Tase:** Edasijõudnutele. Kasutage
+[andmebaasi ja RAG-labori ülevaadet](./11-MCPServerHandsOnLabs/README.md)
+võrguühenduseta harjutuste või konfigureeritud PostgreSQL-i/jaoks Azure'is.
+Õppige tundma [RAG-i](./00-Introduction/glossary.md#retrieval-augmented-generation-rag)
+ja [manuseid](./00-Introduction/glossary.md#embedding) rakenduse kontseptsioonidena,
+mitte täiendavate MCP primitiividena. Läbige laborid järjekorras; nende abil koostate ühe rakenduse.
+
+| Labor | Eeldatav aeg |
+| --- | --- |
+| [11.00 Sissejuhatus](./11-MCPServerHandsOnLabs/00-Introduction/README.md) | 45–90 min |
+| [11.01 Arhitektuur](./11-MCPServerHandsOnLabs/01-Architecture/README.md) | 45–90 min |
+| [11.02 Turvalisus](./11-MCPServerHandsOnLabs/02-Security/README.md) | 45–90 min |
+| [11.03 Seadistamine](./11-MCPServerHandsOnLabs/03-Setup/README.md) | 45–90 min |
+| [11.04 Andmebaas](./11-MCPServerHandsOnLabs/04-Database/README.md) | 45–90 min |
+| [11.05 MCP-server](./11-MCPServerHandsOnLabs/05-MCP-Server/README.md) | 45–90 min |
+| [11.06 Tööriistad](./11-MCPServerHandsOnLabs/06-Tools/README.md) | 45–90 min |
+| [11.07 Semantiline otsing](./11-MCPServerHandsOnLabs/07-Semantic-Search/README.md) | 45–90 min |
+| [11.08 Testimine](./11-MCPServerHandsOnLabs/08-Testing/README.md) | 45–90 min |
+| [11.09 VS Code](./11-MCPServerHandsOnLabs/09-VS-Code/README.md) | 45–90 min |
+| [11.10 Juurutamine](./11-MCPServerHandsOnLabs/10-Deployment/README.md) | 45–90 min |
+| [11.10 Valikaine: kaks päriselt töötavat koopiat](./11-MCPServerHandsOnLabs/10-Deployment/two-replicas/README.md) | 45–60 min |
+| [11.11 Seire](./11-MCPServerHandsOnLabs/11-Monitoring/README.md) | 45–90 min |
+| [11.12 Head tavad](./11-MCPServerHandsOnLabs/12-Best-Practices/README.md) | 45–90 min |
+
+### Tutvuge mõne teise hostiga
+
+**Tase:** Kesktase. Kasutage
+[tööriistade ülevaadet](./12-tooling/README.md) ja kontrollige enne serveri ühendamist hosti toetatud
+protokolli versiooni ning õiguste mudelit.
+
+| Õppetund | Eeldatav aeg |
+| --- | --- |
+| [12.01 MCP GitHub Copiloti rakenduses](./12-tooling/01-copilot-app/README.md) | 45–90 min |
+
+**Kontrollpunkt:** Selgitage, mida teie valitud haru lisab, korrake selle kohalikku
+harjutust, kui see on saadaval, ning eristage kohalikke fixture'eid teenusepakkuja
+reaalsest käitumisest. Transpordi, mandaatide, andmetele juurdepääsu või kõrvalmõjude
+muutmisel naaske jaotistesse Testing ja Secure.
+
+## Jätkake õppimist
+
+Kasutage [sõnastikku](./00-Introduction/glossary.md) mõistete selgitamiseks,
+[MCP ametlikku dokumentatsiooni](https://modelcontextprotocol.io/) protokollijuhiste saamiseks
+ning [MCP GitHubi organisatsiooni](https://github.com/modelcontextprotocol)
+SDK-de ja spetsifikatsiooni arendamise jälgimiseks.
+
+Väikese täiustuse tegemiseks järgige juhiseid
+[Kogukonna panused](./06-CommunityContributions/README.md).
+Õppekava sisaldab keelepõhiseid näidiseid, lähtekoodi illustratsioone ja
+automaatselt loodud tõlkeid; kasutage lähtekoodi muutmise lähtekohana
+ingliskeelset õppetundi ja selle näidise README-faili.
 
 ---
 

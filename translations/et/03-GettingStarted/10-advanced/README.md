@@ -1,107 +1,89 @@
-# Täiustatud serveri kasutamine
+# Serveri edasijõudnud kasutus
 
-MCP SDK-s on kaks erinevat serveritüüpi, normaalsed serverid ja madala tasemega serverid. Tavaliselt kasutate tavalist serverit selle võimaluste laiendamiseks. Mõnel juhul aga soovite tugineda madala tasemega serverile, näiteks:
+See õppetund põhineb spetsifikatsioonil [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-- Parem arhitektuur. On võimalik luua puhas arhitektuur nii tavalise serveri kui madala taseme serveriga, kuid väidetavalt on see natuke lihtsam madala taseme serveriga.
-- Funktsioonide kättesaadavus. Mõnda täiustatud funktsiooni saab kasutada ainult madala taseme serveriga.
-    Hilisemates peatükkides käsitletakse Elicitationi ja vananenud Sampling
-    funktsiooni, mida MCP `2026-07-28` enam ei toetata.
+**Tase:** Edasijõudnutele; valikuline. **Hinnanguline kestus:** 60–120 minutit, arvestamata
+seadistamist. **Eeldus:** Serveri loomine ja testimine
+[põhiõpperajal](../README.md#your-learning-path).
 
-## Tavaline server vs madala taseme server
+**Valikuline õpperada:** Alusta siit: [õpperada](../README.md#your-learning-path);
+seejärel naase selle juurde või tutvu
+[MRTR-i andmepäringuga](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
-Siin on, kuidas MCP serveri loomine välja näeb tavalise serveri puhul
+## Mida õpid
+
+Võrdle kõrgtaseme registreerimist madalataseme töötlejatega ja valideeri tööriista
+argumente Pydantici või Zodiga.
+
+Allolevad koodilõigud illustreerivad teostuse üksikuid osi.
+Täieliku seadistuse ja käivitatavate näidete jaoks vali
+[Pythoni või TypeScripti juhend](./code/README.md).
+
+MCP SDK-s on kahte tüüpi servereid: tavaline server ja madalataseme server. Tavaliselt kasutad funktsioonide lisamiseks tavalist serverit. Mõnel juhul soovid aga kasutada madalataseme serverit, näiteks järgmistel põhjustel:
+
+- Parem arhitektuur. Nii tavalise kui ka madalataseme serveriga on võimalik luua puhas arhitektuur, kuid võib väita, et madalataseme serveriga on see veidi lihtsam.
+- Protokolli juhtimine. Madalataseme server pakub tüübistatud päringutöötlejaid
+  otse. Kliendi hallatavate mudelikutsete jaoks kasuta
+  [otse teenusepakkujaga ühenduvaid LLM-kliente](../03-llm-client/README.md), mitte aegunud
+  Näidiste võtmine. Mittetundlike kasutajasisendite jaoks kasuta
+  [MRTR-i andmepäringut](../../05-AdvancedTopics/mcp-protocol-features/README.md).
+
+## Tavaline server vs. madalataseme server
+
+Tavalise serveriga MCP-serveri loomine näeb välja järgmine
 
 **Python**
 
 ```python
-mcp = FastMCP("Demo")
+from mcp.server import MCPServer
 
-# Lisa lisamise tööriist
+mcp = MCPServer("Demo")
+
+# Add an addition tool
+
 @mcp.tool()
+
 def add(a: int, b: int) -> int:
+
     """Add two numbers"""
+
     return a + b
 ```
 
 **TypeScript**
 
 ```typescript
-const server = new McpServer({
-  name: "demo-server",
-  version: "1.0.0"
-});
-
-// Lisa liitmise tööriist
-server.registerTool("add",
-  {
-    title: "Addition Tool",
-    description: "Add two numbers",
-    inputSchema: { a: z.number(), b: z.number() }
-  },
-  async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
-  })
-);
+import { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+const server = new McpServer({ name: "demo-server", version: "1.0.0" });
+server.registerTool("add", { inputSchema: z.object({ a: z.number(), b: z.number() }) }, async ({ a, b }) => ({ content: [{ type: "text", text: String(a + b) }] }));
 ```
 
-Peamine mõte on see, et peate selgesõnaliselt lisama iga tööriista, ressursi või käsku, mis soovite serverile lisada. Sellega pole midagi valesti.
+Põhimõte on see, et lisad selgesõnaliselt iga tööriista, ressursi või viiba, mida soovid serverisse lisada. Selles pole midagi halba.  
 
-### Madala taseme serveri lähenemine
+### Madalataseme serveri lähenemine
 
-Madala taseme serveri kasutamisel tuleb sellele teistmoodi mõelda. Selle asemel, et registreerida iga tööriist eraldi, loote iga funktsioonitüübi (tööriistad, ressursid või käsud) jaoks kaks töötlejat. Näiteks on tööriistadel siis ainult kaks funktsiooni:
+Madalataseme lähenemise korral käsitled protokolli meetodeid otse. Näites toodud
+tööriistade jaoks defineeri kaks töötlejat:
 
-- Kõigi tööriistade loetelu koostamine. Üks funktsioon vastutab kõigi tööriistade loetlemise katsete eest.
-- Kõigi tööriiskutsete töötlemine. Siin on samuti ainult üks funktsioon, mis haldab tööriistakõnesid.
+- Kõigi tööriistade loetlemine. Üks funktsioon vastutab kõigi tööriistade loetlemise katsete eest.
+- Kõigi tööriistade väljakutsete käsitlemine. Ka siin tegeleb tööriistale tehtud kutsetega vaid üks funktsioon
 
-Tundub, et see võib olla vähem tööd, eks? Niisiis, selle asemel, et registreerida tööriist, pean ma lihtsalt veenduma, et tööriista loetletakse, kui ma loetlen kõik tööriistad, ja et seda kutsutakse, kui toimub tööriista kutsumise päring.
+See kõlab nii, et tööd võib olla vähem, eks? Seega ei pea ma tööriista registreerima, vaid pean lihtsalt tagama, et tööriist oleks kõigi tööriistade loendis ja et seda kutsutaks siis, kui saabub tööriista väljakutse päring. 
 
-Vaatame, kuidas kood nüüd välja näeb:
+Vaatame, milline kood nüüd välja näeb:
 
-**Python**
+**Python:** SDK versioonis 2.x (`mcp>=2.3.0,<3`)anna asünkroonsed töötlejad üle
+`Server` konstruktorile. Iga töötleja saab päringu konteksti ja tüübistatud parameetrid
+ning tagastab täieliku tulemuseobjekti. Harjutuses on näidatud
+[loendi töötlejat](#-3--handle-tool-listing).
 
-```python
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    """List available tools."""
-    return [
-        types.Tool(
-            name="add",
-            description="Add two numbers",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number", "description": "number to add"}, 
-                    "b": {"type": "number", "description": "number to add"}
-                },
-                "required": ["query"],
-            },
-        )
-    ]
-```
+Sama [TypeScripti loendi töötleja](#-3--handle-tool-listing) on esitatud samas
+harjutuses.
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Tagasta registreeritud tööriistade nimekiri
-  return {
-    tools: [{
-        name: "add",
-        description: "Add two numbers",
-        inputSchema: {
-            "type": "object",
-            "properties": {
-                "a": {"type": "number", "description": "number to add"},
-                "b": {"type": "number", "description": "number to add"}
-            },
-            "required": ["query"],
-        }
-    }]
-  };
-});
-```
-
-Nüüd on meil funktsioon, mis tagastab funktsioonide loendi. Igal tööriistal on nüüd väljad nagu `name`, `description` ja `inputSchema`, et vastata tagastustüübile. See võimaldab meil tööriistade ja funktsioonide määratluse paigutada mujale. Saame kõik oma tööriistad paigutada tööriistade kausta ning sama kehtib kõigi teie funktsioonide kohta, nii et projekt võib järsku olla organiseeritud nii:
+Need töötlejad tagastavad tööriistade definitsioonid. Igal tööriistal on nimi ja sisendi
+skeem; Pythoni harjutuses on lisatud ka kirjeldus. Definitsioonid võivad
+asuda eraldi kaustas, näiteks:
 
 ```text
 app
@@ -115,211 +97,62 @@ app
 ----| product-description
 ```
 
-See on suurepärane, meie arhitektuur võib välja näha väga puhas.
+Väga hea, meie arhitektuur võib nüüd olla üsna puhas.
 
-Kuidas on tööriistade kutsumisega, kas see on sama mõte, üks töötleja tööriista kutsumiseks, ükskõik millise tööriista puhul? Jah, täpselt, siin on kood selle jaoks:
+Aga tööriistade väljakutsumine? Kas see käib samamoodi, ühe töötlejaga, mis kutsub välja ükskõik millise tööriista? Jah, täpselt. Siin on selle kood:
 
-**Python**
+**Python:** Vaata [väljakutse töötlejat](#-4--handle-calling-a-tool) harjutuses.
+See valib nime järgi tööriista, valideerib selle argumendid ja tagastab tööriista tulemuse.
 
-```python
-@server.call_tool()
-async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tööriistad on sõnastik, kus võtmeteks on tööriistade nimed
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+Siin on [TypeScripti näide](#-3--handle-tool-listing) mõlema töötlejaga: see
+leiab nime järgi tööriista, valideerib argumendid ja kutsub välja tagasihelistuse.
 
-    result = "default"
-    try:
-        result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+## Lähenemise täiustamine valideerimisega
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ] 
-```
+Tööriistatöötlejad peavad valideerima ka neile saabuvad argumendid. Selles näites kasutab Python
+Pydanticut ja TypeScript Zodi. Eesmärk on:
 
-**TypeScript**
-
-```typescript
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if(!tool) {
-        return {
-            error: {
-                code: "tool_not_found",
-                message: `Tool ${name} not found.`
-            }
-       };
-    }
-    
-    // args: request.params.arguments
-    // TEE KORRAL tööriista kutsumine,
-
-    return {
-       content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-    };
-});
-```
-
-Nagu näete ülaltoodud koodist, peame tööstuse kutsumiseks ja argumentide eraldamiseks analüüsima ning seejärel kutse tegemiseks tööriista edasi kutsuma.
-
-## Lähenemise parandamine valideerimisega
-
-Seni olete näinud, kuidas kõik teie registreerimised tööriistade, ressursside ja käskude lisamiseks saab asendada nende kahe töötlejaga iga funktsioonitüübi kohta. Mida veel peame tegema? Peaksime lisama mingisuguse valideerimise, et veenduda, et tööriist kutsutakse õige argumendiga. Iga käitusaeg kasutab selleks oma lahendust, näiteks Python kasutab Pydanticut ja TypeScript Zod'i. Mõte on see:
-
-- Viia funktsiooni loomise loogika (tööriist, ressurss või käsk) oma pühendatud kausta.
-- Lisada viis valideerida saabuvat päringut, mis küsib näiteks tööriista kutsumist.
+- Paigutada funktsiooni loomise loogika (tööriista, ressursi või viiba jaoks) selleks ette nähtud kausta.
+- Lisada viis sissetuleva päringu valideerimiseks, näiteks tööriista väljakutsumise korral.
 
 ### Funktsiooni loomine
 
-Funktsiooni loomiseks peame selle funktsiooni jaoks looma faili ja veenduma, et selles on funktsioonile vajalikud kohustuslikud väljad. Väljad erinevad tööriistadel, ressurssidel ja käskudel natuke.
-
-**Python**
-
-```python
-# schema.py
-from pydantic import BaseModel
-
-class AddInputModel(BaseModel):
-    a: float
-    b: float
-
-# add.py
-
-from .schema import AddInputModel
-
-async def add_handler(args) -> float:
-    try:
-        # Kontrolli sisendit, kasutades Pydantic mudelit
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: lisa Pydantic, et saaksime luua AddInputModeli ja valideerida argumente
-
-    """Handler function for the add tool."""
-    return float(input_model.a) + float(input_model.b)
-
-tool_add = {
-    "name": "add",
-    "description": "Adds two numbers",
-    "input_schema": AddInputModel,
-    "handler": add_handler 
-}
-```
-
-siin näete, kuidas me teeme järgmist:
-
-- Luuakse skeem Pydanticuga `AddInputModel` koos väljadega `a` ja `b` failis *schema.py*.
-- Püüab sisenevat päringut analüüsida kui tüüpi `AddInputModel`; kui parameetrid ei ühti, siis programm kunagi kokku jookseb:
-
-   ```python
-   # add.py
-    try:
-        # Sisendi valideerimine Pydantic mudeli abil
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-   ```
-
-Võite valida, kas panna see analüüsiloogika tööriista kutsesse või töötleja funktsiooni.
+Funktsioonidel on erinevad kohustuslikud väljad. Tööriista [harjutuses](#-2--creating-a-tool)
+määratletakse `add` tööriist ja selle sisendskeem. Pythoni töötleja valideerib selle
+argumendid Pydanticuga; valideerimisveast antakse kliendile teada
+väljakutse töötleja kaudu.
 
 **TypeScript**
 
 ```typescript
-// server.ts
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { params: { name } } = request;
-    let tool = tools.find(t => t.name === name);
-    if (!tool) {
-       return {
-        error: {
-            code: "tool_not_found",
-            message: `Tool ${name} not found.`
-        }
-       };
-    }
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-
-       // @ts-ignore
-       const result = await tool.callback(input);
-
-       return {
-          content: [{ type: "text", text: `Tool ${name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}` }]
-      };
-    } catch (error) {
-       return {
-          error: {
-             code: "invalid_arguments",
-             message: `Invalid arguments for tool ${name}: ${error instanceof Error ? error.message : String(error)}`
-          }
-    };
-   }
-
-});
-
-// schema.ts
+// tools/tool.ts
 import { z } from 'zod';
-
-export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
-
-// add.ts
-import { Tool } from "./tool.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
 
-export default {
-    name: "add",
-    rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
-    callback: async ({ a, b }) => {
-        return {
-            content: [{ type: "text", text: String(a + b) }]
-        };
-    }
-} as Tool;
+export interface Tool {
+    name: string;
+    inputSchema: z.core.JSONSchema.JSONSchema;
+    rawSchema: typeof MathInputSchema;
+    callback: (args: z.infer<typeof MathInputSchema>) => Promise<CallToolResult>;
+}
 ```
 
-- Tööriistakõnede töötlejas proovitakse nüüd sisenev päring tõlgendada tööriista määratletud skeemi järgi:
+TypeScripti [väljakutse töötleja](#-3--handle-tool-listing) parsib saabuvad
+argumendid tööriista Zodi skeemiga enne tagasihelistuse käivitamist. Nii
+on valideerimine ja tööriista loogika serveri päringutöötlejatest eraldatud.
 
-    ```typescript
-    const Schema = tool.rawSchema;
-
-    try {
-       const input = Schema.parse(request.params.arguments);
-    ```
-
-    kui see õnnestub, jätkatakse tegeliku tööriista kutsumisega:
-
-    ```typescript
-    const result = await tool.callback(input);
-    ```
-
-Nagu näete, loob see lähenemine suurepärase arhitektuuri, sest kõigil on oma koht; *server.ts* on väga väike fail, mis seob ainult päringutöötlejad kokku ning iga funktsioon on oma vastavas kaustas, nt tools/, resources/ või /prompts.
-
-Väga hea, proovime nüüd selle üles ehitada.
-
-## Harjutus: Madala taseme serveri loomine
+## Harjutus: madalataseme serveri loomine
 
 Selles harjutuses teeme järgmist:
 
-1. Loome madala taseme serveri, mis tegeleb tööriistade loetlemise ja kutsumisega.
-1. Rakendame arhitektuuri, millele saate edasi ehitada.
-1. Lisame valideerimise, et teie tööriistakutsed oleksid korrektselt valideeritud.
+1. Loome madalataseme serveri, mis käsitleb tööriistade loetlemist ja väljakutsumist.
+1. Rakendame arhitektuuri, millele saab edasi ehitada.
+1. Lisame valideerimise, et tagada tööriistakutsete korrektne valideerimine.
 
 ### -1- Arhitektuuri loomine
 
-Esimene asi, mida peame lahendama, on arhitektuur, mis aitab meil suures mahus funktsioone lisada; see näeb välja selline:
+Esimene asi, millega peame tegelema, on arhitektuur, mis aitab meil funktsioonide lisamisel skaleeruda. See näeb välja järgmiselt:
 
 **Python**
 
@@ -342,11 +175,11 @@ server.ts
 client.ts
 ```
 
-Nüüd oleme loonud arhitektuuri, mis tagab, et saame hõlpsalt lisada uusi tööriistu tööriistade kausta. Võite sama teha ka ressursside ja käskude jaoks alamkaustadena.
+Nüüd oleme loonud arhitektuuri, mis võimaldab tööriistade kausta hõlpsalt uusi tööriistu lisada. Soovi korral järgi seda eeskuju, et lisada alamkaustad ressursside ja viipade jaoks.
 
 ### -2- Tööriista loomine
 
-Vaatame, kuidas tööriista loomine välja näeb. Esiteks tuleb see luua oma *tool* alamkausta nii:
+Vaatame järgmisena, kuidas tööriista luua. Kõigepealt tuleb see luua oma *tööriista* alamkaustas, näiteks nii:
 
 **Python**
 
@@ -354,60 +187,55 @@ Vaatame, kuidas tööriista loomine välja näeb. Esiteks tuleb see luua oma *to
 from .schema import AddInputModel
 
 async def add_handler(args) -> float:
-    try:
-        # Kontrolli sisendit Pydantic mudeli abil
-        input_model = AddInputModel(**args)
-    except Exception as e:
-        raise ValueError(f"Invalid input: {str(e)}")
-
-    # TODO: lisa Pydantic, et saaksime luua AddInputModeli ja valideerida argumendid
-
     """Handler function for the add tool."""
+    input_model = AddInputModel.model_validate(args)
     return float(input_model.a) + float(input_model.b)
 
-tool_add = {
+add = {
     "name": "add",
     "description": "Adds two numbers",
     "input_schema": AddInputModel,
-    "handler": add_handler 
+    "handler": add_handler
 }
 ```
 
-Siin näeme, kuidas määratleme nime, kirjelduse ja sisendskeemi Pydanticuga ning töötleja, mis käivitatakse tööriista kutsumisel. Lõpuks ekspordime `tool_add`, mis on sõnastik kõigi nende omadustega.
+Sõnastik `add` sisaldab nime, kirjeldust, sisendskeemi ja töötlejat.
 
-Samuti on olemas *schema.py*, mida kasutatakse meie tööriista sisendskeemi määramiseks:
+Lisaks on olemas fail *schema.py* mida kasutatakse tööriista sisendskeemi määratlemiseks:
 
 ```python
 from pydantic import BaseModel
 
 class AddInputModel(BaseModel):
+
     a: float
+
     b: float
 ```
 
-Peame täiendavalt täitma *__init__.py*, et tööriistade kaust oleks moodulina käsitletud. Lisaks peame moodulid ekspordima nii:
+Samuti peame täitma faili *__init__.py* et tööriistade kausta käsitletaks moodulina. Lisaks peame selle moodulid järgmiselt avalikustama:
 
 ```python
-from .add import tool_add
+from .add import add
 
 tools = {
-  tool_add["name"] : tool_add
+  add["name"] : add
 }
 ```
 
-Võime sellesse faili lisada juurde, kui lisame uusi tööriistu.
+Saame seda faili täiendada, kui lisame uusi tööriistu.
 
 **TypeScript**
 
 ```typescript
 import { Tool } from "./tool.js";
 import { MathInputSchema } from "./schema.js";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 
 export default {
     name: "add",
     rawSchema: MathInputSchema,
-    inputSchema: zodToJsonSchema(MathInputSchema),
+    inputSchema: z.toJSONSchema(MathInputSchema, { target: "draft-7" }),
     callback: async ({ a, b }) => {
         return {
             content: [{ type: "text", text: String(a + b) }]
@@ -416,27 +244,14 @@ export default {
 } as Tool;
 ```
 
-Siin loome sõnastiku, mis koosneb omadustest:
+Siin loome sõnastiku, mis koosneb järgmistest omadustest:
 
-- name, see on tööriista nimi.
-- rawSchema, see on Zod skeem, mida kasutatakse tööriista kutsumise päringute valideerimiseks.
-- inputSchema, selle skeemiga töötab töötleja.
-- callback, seda kasutatakse tööriista käivitamiseks.
+- name – tööriista nimi.
+- rawSchema – Zodi skeem, mida kasutatakse sellesse tööriista tehtavate sissetulevate päringute valideerimiseks.
+- inputSchema – JSON-skeem, mida klientidele tööriistade loetlemisel tutvustatakse.
+- callback – seda kasutatakse tööriista käivitamiseks.
 
-Samuti on olemas tüüp `Tool`, mis teisendab selle sõnastiku tüüpi, mida mcp serveri töötleja saab vastu võtta, ja see näeb välja nii:
-
-```typescript
-import { z } from 'zod';
-
-export interface Tool {
-    name: string;
-    inputSchema: any;
-    rawSchema: z.ZodTypeAny;
-    callback: (args: z.infer<z.ZodTypeAny>) => Promise<{ content: { type: string; text: string }[] }>;
-}
-```
-
-Ja on olemas *schema.ts*, kuhu salvestame iga tööriista sisendskeemid, praegu on ainult üks skeem, kuid tööriistu lisades saab lisada rohkem:
+Fail `schema.ts` määratleb sisendskeemi:
 
 ```typescript
 import { z } from 'zod';
@@ -444,120 +259,174 @@ import { z } from 'zod';
 export const MathInputSchema = z.object({ a: z.number(), b: z.number() });
 ```
 
-Suurepärane, liigume edasi tööriistade listimise töötlejale.
+Fail `index.ts` koondab serveri tööriistad:
 
-### -3- Tööriistade loendi töötlemine
+```typescript
+import addTool from "./add.js";
+import subtractTool from "./subtract.js";
+import type { Tool } from "./tool.js";
 
-Järgmiseks peame loonudgi päringu töötleja tööriistade loetlemiseks. See, mida peame lisama serveri failile:
+export const tools: Tool[] = [addTool, subtractTool];
+```
+
+Suurepärane, liigume nüüd edasi tööriistade loetlemise käsitlemise juurde.
+
+### -3- Tööriistade loetlemise käsitlemine
+
+Tööriistade loetlemise käsitlemiseks peame järgmisena seadistama päringutöötleja. Siin on, mida peame serverifaili lisama:
 
 **Python**
 
 ```python
-# kood on lühendatud
+import sys
+import mcp.types as types
+from mcp.server import ServerRequestContext
 from tools import tools
 
-@server.list_tools()
-async def handle_list_tools() -> list[types.Tool]:
-    tool_list = []
-    print(tools)
+def convert_to_json(model_cls: type) -> dict:
+    return model_cls.model_json_schema()
 
+async def handle_list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    """List available tools."""
+    vm_tools = []
     for tool in tools.values():
-        tool_list.append(
+        # stdio servers must keep stdout for MCP messages, so log to stderr
+        print(f"Registered tool: {tool['name']}", file=sys.stderr)
+        vm_tools.append(
             types.Tool(
                 name=tool["name"],
                 description=tool["description"],
-                inputSchema=pydantic_to_json(tool["input_schema"]),
+                input_schema=convert_to_json(tool["input_schema"]),
             )
         )
-    return tool_list
+    return types.ListToolsResult(tools=vm_tools)
 ```
 
-Siin lisame dekoratsiooni `@server.list_tools` ja funktsiooni `handle_list_tools`. Viimases peame tagastama tööriistade nimekirja. Pane tähele, et igal tööriistal peab olema nimi, kirjeldus ja inputSchema.
+Siin rakendame funktsiooni `handle_list_tools` ja anname selle hiljem serverile üle kui `on_list_tools=handle_list_tools`. Selles funktsioonis peame koostama tööriistade loendi. Pane tähele, et igal tööriistal peab olema nimi, kirjeldus ja sisendskeem (`input_schema` Pythonis `inputSchema` juhtmeedastusel). `convert_to_json` teisendab Pydantici mudeli JSON-skeemiks; teostust vaata failist [server.py](../../../../03-GettingStarted/10-advanced/code/python/server.py) .   
 
 **TypeScript**
 
-Tööriistade loendamise päringu töötleja seadistamiseks kutsume serveril `setRequestHandler` sobiva skeemiga, antud juhul `ListToolsRequestSchema`.
+Kasuta `setRequestHandler` meetodiga stringi `"tools/list"` loetlemise töötleja paigaldamiseks:
 
 ```typescript
-// index.ts
-import addTool from "./add.js";
-import subtractTool from "./subtract.js";
-import {server} from "../server.js";
-import { Tool } from "./tool.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { tools } from "./tools/index.js";
+import { z } from "zod";
 
-export let tools: Array<Tool> = [];
-tools.push(addTool);
-tools.push(subtractTool);
+function createServer(): McpServer {
+  const server = new McpServer({ name: "Demo", version: "1.0.0" }, { capabilities: { tools: {} } });
+  server.server.setRequestHandler("tools/list", async () => ({
+    tools: tools.map(tool => ({
+      name: tool.name, inputSchema: {
+        ...tool.inputSchema,
+        type: "object" as const,
+        properties: z.record(z.string(), z.json()).parse(tool.inputSchema.properties),
+      },
+    })),
+  }));
+  server.server.setRequestHandler("tools/call", async request => {
+    const tool = tools.find(tool => tool.name === request.params.name);
+    if (!tool) {
+      return { isError: true, content: [{ type: "text", text: `Tool ${request.params.name} not found.` }] };
+    }
+    const parsed = tool.rawSchema.safeParse(request.params.arguments);
+    if (!parsed.success) {
+      return { isError: true, content: [{ type: "text", text: `Invalid arguments: ${parsed.error.message}` }] };
+    }
+    const input = parsed.data;
+    const result = await tool.callback(input);
+      return {
+        content: [{
+          type: "text",
+          text: `Tool ${tool.name} called with arguments: ${JSON.stringify(input)}, result: ${JSON.stringify(result)}`,
+        }],
+      };
+  });
+  return server;
+}
 
-// server.ts
-// Kood on lühendatud
-import { tools } from './tools/index.js';
-
-server.setRequestHandler(ListToolsRequestSchema, async (request) => {
-  // Tagasta registreeritud tööriistade nimekiri
-  return {
-    tools: tools
-  };
-});
+export async function start(): Promise<void> {
+  serveStdio(createServer, { legacy: "reject", onerror: console.error });
+  console.error("Starting modern MCP server...");
+}
 ```
 
-Väga hea, nüüd on tööriistade listimise osa lahendatud, vaatame, kuidas võiks tööriistu kutsuda.
+Suurepärane, nüüd oleme tööriistade loetlemise osa lahendanud. Vaatame järgmisena, kuidas tööriistu välja kutsuda.
 
-### -4- Tööriista kutsumise töötlemine
+### -4- Tööriista väljakutse käsitlemine
 
-Tööriista kutsumiseks peame seadistama teise päringu töötleja, mis tegeleb päringuga, mis näitab, millist funktsiooni kutsuda ja milliste argumentidega.
+Tööriista väljakutsumiseks peame seadistama veel ühe päringutöötleja, mis keskendub päringutele, milles määratakse, millist funktsiooni milliste argumentidega välja kutsuda.
 
 **Python**
 
-Kasutame dekoratsiooni `@server.call_tool` ja rakendame selle funktsiooniga nagu `handle_call_tool`. Selle funktsiooni sees peame välja analüüsima tööriista nime, selle argumendid ning veenduma, et argumendid on antud tööriista jaoks õiged. Võime argumendid valideerida selles funktsioonis või hiljem tegelikus tööriistas.
+Rakendame funktsiooni, näiteks `handle_call_tool` ja anname selle serverile üle kui `on_call_tool=handle_call_tool`. Selles funktsioonis peame eraldama tööriista nime ja argumendid ning tagama, et vastava tööriista argumendid oleksid kehtivad. Argumente saame valideerida selles funktsioonis või allpool tegeliku tööriista juures.
 
 ```python
-@server.call_tool()
 async def handle_call_tool(
-    name: str, arguments: dict[str, str] | None
-) -> list[types.TextContent]:
-    
-    # tools on sõnastik, kus tööriistade nimed on võtmeteks
-    if name not in tools.tools:
-        raise ValueError(f"Unknown tool: {name}")
-    
-    tool = tools.tools[name]
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    name = params.name
+    arguments = params.arguments or {}
 
-    result = "default"
+    # tools is a dictionary with tool names as keys
+    if name not in tools:
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Unknown tool: {name}")],
+            is_error=True,
+        )
+
+    tool = tools[name]
+
     try:
-        # kutsu tööriist välja
         result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)
-    except Exception as e:
-        raise ValueError(f"Error calling tool {name}: {str(e)}")
+    except ValueError as e:
+        # Report tool failures as a result with is_error set, so the client
+        # (and the LLM behind it) sees the message instead of a protocol error
+        return types.CallToolResult(
+            content=[types.TextContent(type="text", text=f"Error calling tool {name}: {e}")],
+            is_error=True,
+        )
 
-    return [
-        types.TextContent(type="text", text=str(result))
-    ]
+    return types.CallToolResult(
+        content=[types.TextContent(type="text", text=str(result))]
+    )
+
+server = Server("example-server", on_list_tools=handle_list_tools, on_call_tool=handle_call_tool)
 ```
 
-Siin toimub järgnev:
+Toimub järgmiselt:
 
-- Meie tööriista nimi on juba olemas sisendiparameetrina `name` ja see kehtib ka argumentide kohta sõnastikus `arguments`.
+- Tööriista nimi ja argumendid pärinevad päringu parameetritest `params.name` ning `params.arguments`.
 
-- Tööriist kutsutakse `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)` abil. Argumentide valideerimine toimub `handler` omaduses, mis on funktsioon; kui see ebaõnnestub, visatakse erind.
+- Tööriist kutsutakse välja omadusega `result = await tool["handler"](../../../../03-GettingStarted/10-advanced/arguments)`. Argumentide valideerimine toimub `handler` omaduse kaudu, mis viitab funktsioonile; valideerimise nurjumisel tekitatakse erand. 
 
-Nüüd oleme täielikult aru saanud, kuidas tööriistu loetleda ja kutsuda madala taseme serveri abil.
+Nüüd mõistame täielikult, kuidas madalataseme serveriga tööriistu loetleda ja välja kutsuda.
 
 Vaata [täielikku näidet](./code/README.md) siit
 
-## Kodune ülesanne
+## Ülesanne
 
-Laienda antud koodi mitme tööriista, ressursi ja käsuga ning pane tähele, kuidas tuleb faile lisada ainult tööriistade kataloogi ega kusagile mujale.
+Lisa tööriistade kausta tööriist ja lisa see ka registrisse. Ressursside või viipade puhul
+lisa ka vastavad töötlejad ja registreeringud.
 
-*Lahendust ei anta*
+Kasuta [täielikke näiteid](./code/README.md) lähtepunktina.
 
 ## Kokkuvõte
 
-Selles peatükis nägime, kuidas madala taseme serveri lähenemine töötab ja kuidas see aitab luua kena arhitektuuri, millele saame edasi ehitada. Rääkisime ka valideerimisest ning näidati teile, kuidas töötada valideerimisteekidega skeemide loomiseks sisendite kontrollimiseks.
+Selles peatükis nägime, kuidas madalataseme serveri lähenemine toimib ja kuidas see aitab luua korraliku arhitektuuri, mida saab edasi arendada. Arutasime ka valideerimist ning näitasime, kuidas kasutada valideerimisteeke sisendite valideerimiseks mõeldud skeemide loomiseks.
 
-## Mis järgmiseks
+## Kontrolli oma arusaamist
 
-- Järgmine: [Lihtne autentimine](../11-simple-auth/README.md)
+Miks valideerida argumente madalataseme töötlejas? Väljakutsuja võib saata vigased sisendid;
+töötleja peab need tagasi lükkama, mitte eeldama, et need vastavad reklaamitud skeemile.
+
+## Järgmisena
+
+Naase [õpperajale](../README.md#your-learning-path) või tutvu
+[MRTR-i andmepäringuga](../../05-AdvancedTopics/mcp-protocol-features/README.md).
 
 ---
 

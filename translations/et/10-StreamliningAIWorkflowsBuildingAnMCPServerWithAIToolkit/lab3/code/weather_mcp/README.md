@@ -1,69 +1,100 @@
-# Ilma MCP server
+# Ilma-MCP-server
 
-See on näidis MCP-server Pythoni keeles, mis rakendab ilma tööriistu koos imiteeritud vastustega. Seda saab kasutada oma MCP-serveri raamistiku alusena. See sisaldab järgmisi funktsioone:
+Õpi tundma tüübistatud tööriistu, ressursse ja viipasid.
+See õppetund vastab [MCP spetsifikatsioonile 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+Kasuta CPythoni **3.13.17**, MCP SDK-d **2.3.0**, valikulist debugpy-d **1.8.22**,
+ja valikulist Inspectorit **2.18.0**. Ilmaandmed on deterministlik näidisandmestik,
+mitte reaalajas prognoos; välist ilmakontot pole vaja.
 
-- **Ilmatööriist**: tööriist, mis pakub antud asukoha põhjal imiteeritud ilmainfot.
-- **Ühendamine Agent Builderiga**: omadus, mis võimaldab MCP-serveri ühendamist Agent Builderiga testimiseks ja silumiseks.
-- **Silumine rakenduses [MCP Inspector](https://github.com/modelcontextprotocol/inspector)**: omadus, mis võimaldab MCP-serverit siluda, kasutades MCP Inspectorit.
+See on käivitatav kaasjuhend [praktikumile 3](../../README.md). Tööriist teostab
+ilmateabe päringu, ressurss kirjeldab näidisandmestikku ja viip annab
+mudelile korduvkasutatava päringu.
 
-## Alustamine Ilma MCP serveri malliga
+## Paigaldamine ja käivitamine
 
-> **Eeltingimused**
->
-> MCP-serveri käivitamiseks oma lokaalsel arendusseadmel on sul vaja:
->
-> - [Pythoni](https://www.python.org/)
-> - (*Valikuline – kui eelistad uv-d*) [uv](https://github.com/astral-sh/uv)
-> - [Pythoni silumispikendus](https://marketplace.visualstudio.com/items?itemName=ms-python.debugpy)
+Käivita PowerShellis sellest kataloogist:
 
-## Keskkonna ettevalmistamine
+```powershell
+python -m venv "$env:TEMP\mcp10-weather"
+$python = "$env:TEMP\mcp10-weather\Scripts\python.exe"
+& $python -m pip install --require-hashes -r requirements.lock
+& $python .\src\__init__.py http
+```
 
-Selle projekti keskkonna seadistamiseks on kaks võimalust. Sa võid valida endale sobivaima.
+Jäta server tööle. Selle lõpp-punkt on `http://127.0.0.1:3001/mcp`.
+stdio kasutamiseks käivita selle asemel `& $python .\src\__init__.py stdio` MCP
+kliendi kaudu; stdout on reserveeritud protokollisõnumitele. Kui oled lõpetanud, peata HTTP-server klahvikombinatsiooniga
+Ctrl+C.
 
-> Märkus: On soovitatav laadida VSCode või terminal uuesti, et pärast virtuaalse keskkonna loomist kasutataks õiget pythonit.
+uv kasutamisel määra `UV_PROJECT_ENVIRONMENT` lühike eraldi asukoht, näiteks
+`$env:TEMP\mcp10-weather-uv`. Kinnitatud transitiivse sõltuvuslahenduse kasutamiseks käivita
+`uv sync --frozen --extra dev
+--python 3.13.17`, seejärel `uv run --frozen python src/__init__.py http`.
+Vaata [mooduli häälestus- ja platvormimärkusi](../../../README.md#install-and-test-the-complete-module).
 
-| Lähenemisviis | Sammud |
-| ------------- | ------ |
-| Kasutades `uv` | 1. Loo virtuaalne keskkond: `uv venv` <br>2. Käivita VSCode käsk "***Python: Select Interpreter***" ja vali loodud virtuaalse keskkonna python <br>3. Paigalda sõltuvused (sh arendus-sõltuvused): `uv pip install -r pyproject.toml --extra dev` |
-| Kasutades `pip` | 1. Loo virtuaalne keskkond: `python -m venv .venv` <br>2. Käivita VSCode käsk "***Python: Select Interpreter***" ja vali loodud virtuaalse keskkonna python <br>3. Paigalda sõltuvused (sh arendus-sõltuvused): `pip install -e .[dev]` | 
+## Proovi kõiki võimalusi
 
-Pärast keskkonna seadmestamist saad serveri oma lokaalsel arendusseadmel Agent Builderi kaudu MCP kliendina käivitada, et alustada:
-1. Ava VS Code silumise paneel. Vali `Debug in Agent Builder` või vajuta `F5`, et alustada MCP serveri silumist.
-2. Kasuta Microsoft Foundry Toolkit Agent Builderit, et testida serverit [sellega käsklusega](../../../../../../../../../../../open_prompt_builder). Server ühendub Automaatselt Agent Builderiga.
-3. Klõpsa `Run`, et testida serverit antud käsklusega.
+Järgi [Inspectori jagatud häälestusjuhendit](../../../inspector/README.md) selle asemel et
+paigaldada vana Inspectori 2.0 sõltuvuste komplekti. See on valikuline ega kuulu
+serveri käitusaja sõltuvuste hulka.
 
-**Palju õnne!** Oled edukalt käivitanud Ilma MCP serveri oma lokaalsel arendusseadmel Agent Builderi kaudu MCP kliendina.
-![DebugMCP](https://raw.githubusercontent.com/microsoft/windows-ai-studio-templates/refs/heads/dev/mcpServers/mcp_debug.gif)
+| Toiming | Sisend | Oodatav tulemus |
+| --- | --- | --- |
+| `server/discover` | Argumentideta | Sisaldab `2026-07-28` ja serveri identiteeti |
+| `tools/list` | Argumentideta | `get_weather` koos sisend- ja väljundskeemidega |
+| `tools/call` | `get_weather`, Seattle | `temperature_c: 21`, `condition: Sunny`ja sünteetiliste andmete allikas |
+| `resources/read` | `weather://guide` | Selgitab näidisandmeid |
+| `prompts/get` | `weather_report`, Seattle | Sünteetiliste andmete märkus |
 
-## Mida mall sisaldab
+Loetle ressursid ja viibad enne nende lugemist. Tühjade asukohtade korral tagastab tööriist
+tulemuse, mille väärtus on `isError: true`; puuduvate ressursside puhul tagastatakse JSON-RPC tõrge
+`-32602`. SDK lisab vajalikud `resultType`, identiteedi metaandmed ja
+vahemäluvihjed ilma kohandatud protokollijadastuseta.
 
-| Kaust / Fail | Sisu                                          |
-| ------------ | --------------------------------------------- |
-| `.vscode`    | VSCode failid silumise jaoks                  |
-| `.aitk`      | Konfiguratsioonid Microsoft Foundry Toolkitile |
-| `src`        | Allikakood ilma mcp serveri jaoks             |
+Agent Builderi kasutamiseks lisa käsitsi kohalik Streamable HTTP lõpp-punkt ja
+vali endale sobiv saadaolev juurutus. Ühtegi `.aitk` konfiguratsiooni ega automaatset
+ühendust pole seadistatud. Pilves hostitud agent ei pääse ligi sinu loopback-serverile.
 
-## Kuidas siluda Ilma MCP serverit
+## Silumine ja testimine
 
-> Märkused:
-> - [MCP Inspector](https://github.com/modelcontextprotocol/inspector) on visuaalne arendustööriist MCP serverite testimiseks ja silumiseks.
-> - Kõik silumismeetodid toetavad murrupunkte, seega saad lisada murrupunkte tööriista rakenduskoodi.
+Peata olemasolev kuulaja, vali VS Code'is see keskkond ja käivita:
 
-| Silumismeetod | Kirjeldus | Silumise sammud |
-| ------------- | --------- | -------------- |
-| Agent Builder | MCP serveri silumine Agent Builderis Microsoft Foundry Toolkiti kaudu. | 1. Ava VS Code silumise paneel. Vali `Debug in Agent Builder` ja vajuta `F5`, et alustada MCP serveri silumist.<br>2. Kasuta Microsoft Foundry Toolkit Agent Builderit, et testida serverit [sellega käsklusega](../../../../../../../../../../../open_prompt_builder). Server ühendub automaatselt Agent Builderiga.<br>3. Klõpsa `Run`, et testida serverit antud käsklusega. |
-| MCP Inspector | MCP serveri silumine MCP Inspectoriga. | 1. Paigalda [Node.js](https://nodejs.org/)<br> 2. Valmista Inspector: `cd inspector` && `npm install` <br> 3. Ava VS Code silumise paneel. Vali `Debug SSE in Inspector (Edge)` või `Debug SSE in Inspector (Chrome)`. Vajuta F5, et alustada silumist.<br> 4. Kui MCP Inspector käivitub brauseris, klõpsa `Connect`, et ühendada see MCP server.<br> 5. Seejärel saad `List Tools` käskluse abil valida tööriista, sisestada parameetrid ja `Run Tool`-ga oma serveri koodi siluda.<br> |
+```powershell
+& $python -m debugpy --listen 127.0.0.1:5678 --wait-for-client `
+    .\src\__init__.py http
+```
 
-## Vaikimisi pordid ja kohandused
+Lisa Python Debugger siluma `127.0.0.1:5678`ja määra katkestuspunkt failis `get_weather`,
+ning ühenda Inspector eraldi. Eelseadistatud liitkäivitusprofiili pole. Automaatseks valideerimiseks paigalda
+profiil. Automaatseks valideerimiseks paigalda
+[mooduli juurkausta testkeskkond](../../../README.md#install-and-test-the-complete-module),
+seejärel käivita mooduli kataloogist:
 
-| Silumismeetod | Pordid | Definitsioonid | Kohandused | Märkus |
-| ------------- | ------ | ------------- | ---------- | ------ |
-| Agent Builder | 3001 | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Muuda [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json), et muuta ülaltoodud porte. | Puudub |
-| MCP Inspector | 3001 (server); 5173 ja 3000 (Inspector) | [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json) | Muuda [launch.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/launch.json), [tasks.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.vscode/tasks.json), [\_\_init\_\_.py](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/src/__init__.py), [mcp.json](../../../../../../10-StreamliningAIWorkflowsBuildingAnMCPServerWithAIToolkit/lab3/code/weather_mcp/.aitk/mcp.json), et muuta ülaltoodud porte. | Puudub |
+```powershell
+& $python -m pytest -q tests\test_protocol.py tests\test_tools.py
+```
 
-## Tagasiside
+Testid hõlmavad ilma tööriista, ressurssi ja viipa päris SDK kaudu.
+Visuaalne silumine ja Agent Builderi ühendused tuleb interaktiivselt üle kontrollida.
 
-Kui sul on selle malli kohta tagasisidet või ettepanekuid, palun ava teema [Microsoft Foundry Toolkit GitHubi hoidlasse](https://github.com/microsoft/vscode-ai-toolkit/issues)
+## HTTP turvaline seadistamine
+
+Määra `PORT` enne käivitamist teise pordi valimiseks ja uuenda kliendi URL-i.
+Server aktsepteerib ainult vastavat loopback-aadressi Host/Origin-päist. Sellel puudub
+autentimine: ära avalda seda tunneli kaudu ega seo avaliku liidesega.
+Tootmiskeskkonna autoriseerimise, TLS-i, isoleerimise ja kasutajapõhiste õiguste kohta loe
+lähemalt [juurutamise piiridest](../../../README.md#connect-and-deploy-safely).
+
+## Tõrkeotsing
+
+- Kui server ei saa käivituda, sest port 3001 on hõivatud, peata teine
+  server või määra `PORT` ja uuenda kliendi URL-i.
+- Kui Inspector ei saa ühendust luua, kontrolli, kas server töötab ja kas
+  valisid loopback-URL-i jaoks HTTP või Pythoni käsu jaoks stdio.
+- Kui tööriist teatab vigasest asukohast, sisesta mittetühi string, mille pikkus on kuni
+  120 tähemärki. Puuduv ressurss on protokollitõrge, mitte ilmaandmed.
+
+Naase lehele [Praktikum 3](../../README.md).
 
 ---
 

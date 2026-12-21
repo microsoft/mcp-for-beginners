@@ -1,192 +1,246 @@
-# How to use server from AI Toolkit extension for Visual Studio Code
+# Yusim server wit Microsoft Foundry Toolkit for Visual Studio Code
 
-Wen yu dey build AI agent, e no be only to generate correct answer; e still mean say yu gots make ur agent fit do action. Na so Model Context Protocol (MCP) come dey important. MCP make am easy for agents to access tools and services outside in one sure way. Think am like na if yu jux plug ur agent inside toolbox Wey e fit really use well.
+Dis lesson dey target [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Make we say yu connect agent to ur calculator MCP server. Suddenly, ur agent fit do maths work by just seeing prompt like “Wetin be 47 multiply 89?”—no need to code tori or build custom API dem.
+**Level:** Beginner; e no compulsory. **Time wey you fit plan:** 45–90 minutes, no include
+setup. **Wetin you need know before:** [Your first server](../01-first-server/README.md).
+
+**Optional way:** Start from [your first server](../01-first-server/README.md);
+den come back to [the learning path](../README.md#your-learning-path).
+
+Wen you dey build AI agent, no be only to generate smart answers; na still to give your agent ability to take action. Na so Model Context Protocol (MCP) come enter. MCP make am easy for agents to access external tools and services for one consistent way. Think am like say you plug your agent enter toolbox wey e fit *really* use.
+Na only example, e no be Microsoft Foundry Toolbox product; see
+[Toolkit vs Toolbox vs bridge](#toolkit-vs-toolbox-vs-bridge).
+
+Make we talk say you connect agent to your calculator MCP server. Suddenly, your agent fit do maths just by receiving prompt like “Wetin be 47 times 89?”—no need to hardcode logic or build custom APIs.
 
 ## Overview
 
-This lesson go show how to connect calculator MCP server to agent with [AI Toolkit](https://aka.ms/AIToolkit) extension for Visual Studio Code, make ur agent fit do maths work like addition, subtraction, multiplication, and division with plain everyday talk.
+Dis lesson cover how to connect calculator MCP server to agent wit
+[Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit),
+so your agent fit do maths through natural language.
 
-AI Toolkit na strong extension for Visual Studio Code Wey dey help agent development well well. AI engineers fit build AI apps easily by testing and developing generative AI models—fit work locally or for cloud. Extension dey support most popular generative models wey dey today.
+Microsoft Foundry Toolkit dey make development and testing of generative
+AI applications wit local and cloud-hosted models easier.
 
-*Note*: AI Toolkit now dey support Python and TypeScript.
+*Note*: For now, Toolkit dey support Python and TypeScript MCP templates.
 
-## Wetin You Go Learn
+## Toolkit vs Toolbox vs bridge
 
-By di end of dis lesson, yu go sabi:
+Three similar names, but each one mean different thing
+([glossary](../../00-Introduction/glossary.md#foundry-toolkit)).
 
-- How to consume MCP server through AI Toolkit.
-- How to setup agent config make e fit find and use tools wey MCP server provide.
-- How to use MCP tools with normal language talk.
+| Name | Wetin e be | Use am wen | Learn more |
+| --- | --- | --- | --- |
+| **Foundry Toolkit** | VS Code extension wey dem use for dis lesson | You dey develop agents and MCP servers for your editor | [Toolkit overview](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/get-started-projects-visual-studio-code) |
+| **Foundry Toolbox** | MCP endpoint wey dem manage for Foundry project for plenty tools: MCP servers, OpenAPI, A2A, web search, and more | Several agents need one endpoint wey get governance; e need Azure (paid resources) | [Toolbox overview](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/toolbox-overview) |
+| **MCP bridge** | Course pattern: your host code dey offer MCP tools to Foundry agent as function tools | You want your code to approve and run every call | [Lesson 5.13](../../05-AdvancedTopics/mcp-foundry-agent-integration/README.md) and [function calling](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/function-calling) |
 
-## How We Go Take Do Am
+Toolkit fit scaffold starter code for toolbox. If dem mark Toolbox tool
+`require_approval=always` no dey block `tools/call`, so your agent code must
+[ask the user first](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/use-toolbox-hosted-agent#enforce-tool-approval).
 
-Na so we go take do am for high level:
+> **Protocol note:** Dem never
+> test compatibility wit MCP 2026-07-28; dis course no claim say dem compatible. Follow am for
+> [#1334](https://github.com/microsoft/mcp-for-beginners/issues/1334).
 
-- Create agent and set im system prompt.
-- Create MCP server wey get calculator tools.
+## Learning Objectives
+
+By di time you finish dis lesson, you go fit:
+
+- Use MCP server wit Microsoft Foundry Toolkit.
+- Configure agent settings so e fit discover and use tools wey MCP server provide.
+- Use MCP tools through natural language.
+
+## Approach
+
+Na so we go take handle am for high level:
+
+- Create agent and define im system prompt.
+- Create MCP server wit calculator tools.
 - Connect Agent Builder to MCP server.
-- Test how agent wan use tools through normal language.
+- Test how agent dey call tools through natural language.
 
-Correct, now we sabi di way, make we configure AI agent make e use tools outside through MCP, make e fit sabi knock better work!
+Good, now wey we understand how e go work, make we configure AI agent to use external tools through MCP, so e go fit do more things!
 
-## Wetin You Need Before
+## Wetin You Need Before You Start
 
 - [Visual Studio Code](https://code.visualstudio.com/)
-- [AI Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- [Microsoft Foundry Toolkit for Visual Studio Code](https://aka.ms/AIToolkit)
+- Python 3.13.17 and Microsoft Foundry project wey get model deployment. Model requests fit cost money.
+  Model requests fit cost money.
 
-## Exercise: How to Consume Server
+## Exercise: Yusim server
 
-> [!WARNING]
-> Note for macOS Users. Right now we dey look into problem Wey dey affect how dependencies dey install for macOS. So macOS users no go fit finish dis tutorial yet. We go update di instructions once we fix am. Thank you for your patience and understanding!
+For dis exercise, you go build, run, and improve AI agent wit tools from
+MCP server inside Visual Studio Code, using Microsoft Foundry Toolkit.
 
-For dis exercise, you go build, run, and sharpen AI agent wit tools from MCP server inside Visual Studio Code using AI Toolkit.
+### -0- Step before start: add Microsoft Foundry GPT-5.1 deployment
 
-### -0- Prestep, add OpenAI GPT-4o model to My Models
+Create Microsoft Foundry resource, deploy **GPT-5.1**, and add the deployment
+go **My Models**. Check the
+[model retirement schedule](https://learn.microsoft.com/azure/foundry/openai/concepts/model-retirement-schedule)
+wen you dey choose deployment.
 
-Dis exercise dey use **GPT-4o** model. You gots add am for **My Models** before you fit create agent.
+1. Open **Microsoft Foundry Toolkit** from di **Activity Bar**.
+1. For di **Catalog** section, choose **Models** to open di **Model Catalog**. If you choose **Models** e go open di **Model Catalog** inside new editor tab.
+1. Connect your Microsoft Foundry project and choose your **GPT-5.1** deployment.
+1. Click **+ Add** to add deployment to your **My Models** list.
+1. For di **Activity Bar**, check say deployment dey show for di list.
 
-![Screenshot of a model selection interface in Visual Studio Code's AI Toolkit extension. The heading reads "Find the right model for your AI Solution" with a subtitle encouraging users to discover, test, and deploy AI models. Below, under “Popular Models,” six model cards are displayed: DeepSeek-R1 (GitHub-hosted), OpenAI GPT-4o, OpenAI GPT-4.1, OpenAI o1, Phi 4 Mini (CPU - Small, Fast), and DeepSeek-R1 (Ollama-hosted). Each card includes options to “Add” the model or “Try in Playground](../../../../translated_images/pcm/aitk-model-catalog.2acd38953bb9c119.webp)
+### -1- Create agent
 
-1. Open **AI Toolkit** extension for **Activity Bar**.
-1. Inside **Catalog** section, pick **Models** to open **Model Catalog**. Selecting **Models** go open **Model Catalog** for new editor tab.
-1. Inside **Model Catalog** search bar, type **OpenAI GPT-4o**.
-1. Click **+ Add** to add model go **My Models** list. Make sure say na model Wey **GitHub dey host** you select.
-1. For **Activity Bar**, check say **OpenAI GPT-4o** model dey list.
+Di **Agent (Prompt) Builder** dey help you create and customize your own AI-powered agents. For dis section, you go create new agent and assign model wey go power the conversation.
 
-### -1- Create Agent
+1. Open **Microsoft Foundry Toolkit** from di **Activity Bar**.
+1. For di **Tools** section, choose **Agent (Prompt) Builder**. If you choose **Agent (Prompt) Builder** e go open di **Agent (Prompt) Builder** inside new editor tab.
+1. Click di **+ New Agent** button. The extension go start setup wizard through di **Command Palette**.
+1. Enter the name **Calculator Agent** and press **Enter**.
+1. For di **Agent (Prompt) Builder**, choose your **GPT-5.1** Foundry deployment.
 
-**Agent (Prompt) Builder** dey let you create and customize your own AI-powered agents. For here, you go create new agent and assign model to power conversation.
+### -2- Create system prompt for the agent
 
-![Screenshot of the "Calculator Agent" builder interface in the AI Toolkit extension for Visual Studio Code. On the left panel, the model selected is "OpenAI GPT-4o (via GitHub)." A system prompt reads "You are a professor in university teaching math," and the user prompt says, "Explain to me the Fourier equation in simple terms." Additional options include buttons for adding tools, enabling MCP Server, and selecting structured output. A blue “Run” button is at the bottom. On the right panel, under "Get Started with Examples," three sample agents are listed: Web Developer (with MCP Server, Second-Grade Simplifier, and Dream Interpreter, each with brief descriptions of their functions.](../../../../translated_images/pcm/aitk-agent-builder.901e3a2960c3e477.webp)
+Now wey the agent scaffold don ready, na time to define im personality and purpose. For dis section, you go use di **Generate system prompt** feature to describe how you want the agent to behave—in dis case, calculator agent—and make the model write the system prompt for you.
 
-1. Open **AI Toolkit** extension from **Activity Bar**.
-1. For **Tools** section, choose **Agent (Prompt) Builder**. E go open for new editor tab.
-1. Click **+ New Agent** button. Extension go launch setup wizard through **Command Palette**.
-1. Enter **Calculator Agent** as name and press **Enter**.
-1. For **Agent (Prompt) Builder**, under **Model** field, pick **OpenAI GPT-4o (via GitHub)** model.
+1. For di **Prompts** section, click di **Generate system prompt** button. Dis button dey open prompt builder wey dey use AI to generate system prompt for the agent.
+1. For di **Generate a prompt** window, enter dis: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
+1. Click di **Generate** button. Notification go show for bottom-right corner to confirm say e dey generate system prompt. Wen e finish, prompt go show for di **System prompt** field for di **Agent (Prompt) Builder**.
+1. Check di **System prompt** and change am if e need.
 
-### -2- Create System Prompt for Agent
+### -3- Create MCP server
 
-After you scaffold agent, time don reach to define personality and purpose. For here, you go use **Generate system prompt** feature to talk about how agent suppose behave—this case na calculator agent—and make model write system prompt for you.
+Now wey you don define system prompt for your agent—to guide how e dey behave and answer—na time to give am useful abilities. For dis section, you go create calculator MCP server wit tools wey fit do addition, subtraction, multiplication, and division. Dis server go let your agent do real-time maths wen e receive prompts for natural language.
 
-![Screenshot of the "Calculator Agent" interface in the AI Toolkit for Visual Studio Code with a modal window open titled "Generate a prompt." The modal explains that a prompt template can be generated by sharing basic details and includes a text box with the sample system prompt: "You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result." Below the text box are "Close" and "Generate" buttons. In the background, part of the agent configuration is visible, including the selected model "OpenAI GPT-4o (via GitHub)" and fields for system and user prompts.](../../../../translated_images/pcm/aitk-generate-prompt.ba9e69d3d2bbe2a2.webp)
+![Screenshot of the lower section of the Calculator Agent interface in Microsoft Foundry Toolkit for Visual Studio Code.](../../../../translated_images/pcm/aitk-add-mcp-server.9742cfddfe808353.webp)
 
-1. For **Prompts** section, click **Generate system prompt**. E go open prompt builder Wey use AI to create system prompt for agent.
-1. For **Generate a prompt** window, enter: `You are a helpful and efficient math assistant. When given a problem involving basic arithmetic, you respond with the correct result.`
-1. Click **Generate**. Notification go show for bottom-right confirm say system prompt dey generate. When e finish, the prompt go show for **System prompt** field of **Agent (Prompt) Builder**.
-1. Check **System prompt** and change am if need be.
+Microsoft Foundry Toolkit get templates wey you fit use create MCP servers. We go
+use Python template for calculator MCP server.
 
-### -3- Create MCP Server
+Make the server dey listen only for loopback for dis local exercise. No send sensitive
+data for prompts or share credentials; the model provider dey receive the prompts.
 
-Now we define agent system prompt—wey go clear im behavior and responses—time don dey to give agent real power. For here, you go create calculator MCP server with tools Wey fit do addition, subtraction, multiplication, and division calculations. This server go allow agent do maths calculation for real time based on normal speech prompts.
+*Note*: For now, Toolkit dey support Python and TypeScript MCP templates.
 
-!["Screenshot of the lower section of the Calculator Agent interface in the AI Toolkit extension for Visual Studio Code. It shows expandable menus for “Tools” and “Structure output,” along with a dropdown menu labeled “Choose output format” set to “text.” To the right, there is a button labeled “+ MCP Server” for adding a Model Context Protocol server. An image icon placeholder is shown above the Tools section.](../../../../translated_images/pcm/aitk-add-mcp-server.9742cfddfe808353.webp)
-
-AI Toolkit get templates to help you quickly create MCP server. We go use Python template to create calculator MCP server.
-
-*Note*: AI Toolkit now dey support Python and TypeScript.
-
-1. For **Tools** section of **Agent (Prompt) Builder**, click **+ MCP Server**. Extension go launch setup wizard through **Command Palette**.
-1. Pick **+ Add Server**.
-1. Pick **Create a New MCP Server**.
-1. Pick **python-weather** as template.
-1. Pick **Default folder** to save MCP server template.
-1. Enter server name: **Calculator**
-1. New Visual Studio Code window go open. Click **Yes, I trust the authors**.
-1. For terminal (**Terminal** > **New Terminal**), create virtual environment: `python -m venv .venv`
-1. For terminal, activate virtual environment:
-    1. Windows - `.venv\Scripts\activate`
+1. For di **Tools** section of di **Agent (Prompt) Builder**, click di **+ MCP Server** button. The extension go start setup wizard through di **Command Palette**.
+1. Choose **+ Add Server**.
+1. Choose **Create a New MCP Server**.
+1. Choose **python-weather** as the template.
+1. Choose **Default folder** to save MCP server template.
+1. Enter dis name for the server: **Calculator**
+1. New Visual Studio Code window go open. Choose **Yes, I trust the authors**.
+1. Use terminal (**Terminal** > **New Terminal**), create virtual environment: `python -m venv .venv`
+1. Use terminal to activate the virtual environment:
+    1. Windows PowerShell - `.\.venv\Scripts\Activate.ps1`
     1. macOS/Linux - `source .venv/bin/activate`
-1. For terminal, install dependencies: `pip install -e .[dev]`
-1. For **Explorer** view inside **Activity Bar**, open **src** directory and pick **server.py** to open for editor.
-1. Replace code for **server.py** with follow code and save am:
+1. Open **pyproject.toml** and make sure say the `mcp` dependency get pin to the 2.x Python SDK wey dis lesson dey use: `"mcp[cli]>=2.3.0,<3"`.
+1. Use terminal to install the dependencies: `pip install -e .[dev]`
+1. For di **Explorer** view for di **Activity Bar**, expand di **src** directory and choose **server.py** to open the file for editor.
+1. Replace the code wey dey inside di **server.py** file wit the one wey follow, den save am:
 
     ```python
-    """
-    Sample MCP Calculator Server implementation in Python.
+    """Calculator tools for an MCP server."""
 
-    
-    This module demonstrates how to create a simple MCP server with calculator tools
-    that can perform basic arithmetic operations (add, subtract, multiply, divide).
-    """
-    
-    from mcp.server.fastmcp import FastMCP
-    
-    server = FastMCP("calculator")
-    
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    server = MCPServer("calculator")
+
     @server.tool()
     def add(a: float, b: float) -> float:
         """Add two numbers together and return the result."""
         return a + b
-    
+
     @server.tool()
     def subtract(a: float, b: float) -> float:
         """Subtract b from a and return the result."""
         return a - b
-    
+
     @server.tool()
     def multiply(a: float, b: float) -> float:
         """Multiply two numbers together and return the result."""
         return a * b
-    
+
     @server.tool()
     def divide(a: float, b: float) -> float:
-        """
-        Divide a by b and return the result.
-        
-        Raises:
-            ValueError: If b is zero
-        """
+        """Divide a by b, or raise ToolError if b is zero."""
         if b == 0:
-            raise ValueError("Cannot divide by zero")
+            raise ToolError("Cannot divide by zero")
         return a / b
     ```
 
-### -4- Run Agent with Calculator MCP Server
+1. Open **src/\_\_init\_\_.py**. For mcp 2.x, `host` and `port` dem dey pass to `server.run()` instead of setting dem for `server.settings`. If the template get `server.settings.port = port` and `server.settings.host = "127.0.0.1"`, remove those two lines and change di `server.run(...)` call for the same branch so the server go use Streamable HTTP transport (endpoint `/mcp`) instead of the old SSE transport:
 
-Now we get tools for agent, na so time don reach to use dem! For here, you go send prompts to agent to test if e go use correct tool from calculator MCP server.
+    ```python
+    server.run(transport="streamable-http", host="127.0.0.1", port=port, stateless_http=True)
+    ```
 
-![Screenshot of the Calculator Agent interface in the AI Toolkit extension for Visual Studio Code. On the left panel, under “Tools,” an MCP server named local-server-calculator_server is added, showing four available tools: add, subtract, multiply, and divide. A badge shows that four tools are active. Below is a collapsed “Structure output” section and a blue “Run” button. On the right panel, under “Model Response,” the agent invokes the multiply and subtract tools with inputs {"a": 3, "b": 25} and {"a": 75, "b": 20} respectively. The final “Tool Response” is shown as 75.0. A “View Code” button appears at the bottom.](../../../../translated_images/pcm/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+1. Open **.aitk/mcp.json**. If the server entry dey use `"type": "sse"` wit URL wey end in `/sse`, change am so Agent Builder go connect to Streamable HTTP endpoint (keep the server name and port wey the template generate):
 
-You go run calculator MCP server for your local dev machine using **Agent Builder** as MCP client.
+    ```json
+    {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+    ```
 
-1. Press `F5` to start debugging MCP server. **Agent (Prompt) Builder** go open for new editor tab. Server status go show for terminal.
-1. For **User prompt** field of **Agent (Prompt) Builder**, put this prompt: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
-1. Click **Run** button to generate agent response.
-1. Check agent output. Model suppose talk say you pay **$55**.
-1. Dis na how e suppose happen:
-    - Agent select **multiply** and **subtract** tools to help do calculation.
-    - The correct `a` and `b` values go dey assign for **multiply** tool.
-    - The correct `a` and `b` values go dey assign for **subtract** tool.
-    - Response from every tool go show for **Tool Response**.
-    - Final answer from model go show for **Model Response**.
-1. Make you fit try other prompts to test agent more. You fit change prompt for **User prompt** field by clicking and replacing the prompt.
-1. When you finish, you fit stop server for **terminal** by pressing **CTRL/CMD+C** to quit.
+### -4- Run agent wit calculator MCP server
+
+Now wey your agent get tools, na time to use dem! For dis section, you go send prompts to the agent to test and check whether e dey use the correct tool from calculator MCP server.
+
+![Screenshot of the Calculator Agent invoking MCP calculator tools in Microsoft Foundry Toolkit.](../../../../translated_images/pcm/aitk-agent-response-with-tools.e7c781869dc8041a.webp)
+
+You go run calculator MCP server for your local machine. Di **Agent
+Builder** get MCP client wey go connect to am.
+
+1. Press `F5` to start debugging MCP server. Di **Agent (Prompt) Builder** go open inside new editor tab. You fit see server status for terminal.
+1. For di **User prompt** field for di **Agent (Prompt) Builder**, enter dis prompt: `I bought 3 items priced at $25 each, and then used a $20 discount. How much did I pay?`
+1. Click di **Run** button to generate the agent answer.
+1. Check the agent output. The correct maths answer na **$55**.
+1. Check the tool-call details. The model fit choose different tools or answer
+   without using tool. One run wey use tools fit follow these steps:
+    - The agent choose di **multiply** and **subtract** tools.
+    - The matching `a` and `b` values go enter di **multiply** tool.
+    - The matching `a` and `b` values go enter di **subtract** tool.
+    - The answer from each tool go show for the matching **Tool Response**.
+    - The model final answer go show for the final **Model Response**.
+1. Send more prompts to test the agent well-well. You fit change the prompt wey dey inside di **User prompt** field by clicking inside am and replacing the prompt wey dey there.
+1. Wen you don finish testing the agent, you fit stop the server through di **terminal** by entering **CTRL/CMD+C** to quit.
+
+## Troubleshooting
+
+If dependency installation no work, check Python version and wetin terminal
+output show, then try again after you don activate the virtual environment. If the agent
+no fit connect, check the port wey dem generate and wetin the server terminal dey show.
 
 ## Assignment
 
-Try add another tool for your **server.py** file (like make e return square root of number). Submit more prompts Wey go require agent to use your new tool or the tools wey already dey. Make sure say you restart server to load new tools.
+Try add another tool entry to your **server.py** file (for example, return the square root of number). Send more prompts wey go make the agent use your new tool (or tools wey already dey). Make sure say you restart the server so e go load the new tools.
 
 ## Solution
 
 [Solution](./solution/README.md)
 
-## Main Points to Remember
+## Main Things to Remember
 
-Main things wey you go carry go from dis chapter na:
+Na dis be the main things to remember from dis chapter:
 
-- AI Toolkit extension na good client wey allow you consume MCP Servers and their tools.
-- You fit add new tools to MCP servers, make agent fit do more things as e need grow.
-- AI Toolkit get templates (like Python MCP server templates) to make creating custom tools easy.
+- Microsoft Foundry Toolkit fit use MCP servers and their tools.
+- You fit add new tools to MCP servers, so the agent go fit handle new requirements.
+- Microsoft Foundry Toolkit get MCP server templates wey you fit use create custom tools.
+
+## Check Wetin You Understand
+
+After you add tool to server wey dey run, wetin you suppose do? Restart the
+server, then check say the host don discover and call the new tool.
 
 ## More Resources
 
-- [AI Toolkit docs](https://aka.ms/AIToolkit/doc)
+- [Microsoft Foundry Toolkit documentation](https://aka.ms/AIToolkit/doc)
 
 ## Wetin Next
-- Next: [Testing & Debugging](../08-testing/README.md)
+
+Go back to [the learning path](../README.md#your-learning-path) to continue the
+di main lessons and security stage.
 
 ---
 

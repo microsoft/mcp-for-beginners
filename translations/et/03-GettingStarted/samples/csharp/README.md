@@ -1,26 +1,47 @@
-# Põhiline Kalkulaatori MCP Teenus
+# Lihtne kalkulaatori MCP-teenus
 
-See teenus pakub põhilisi kalkulaatori funktsioone Model Context Protocoli (MCP) kaudu. See on loodud lihtsa näitena algajatele, kes õpivad MCP rakendusi.
+See õppetund kasutab [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) ja ametlikku C# SDK 2.4.1.
 
-Lisainfo saamiseks vaata [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+See teenus pakub Model Context Protocoli kaudu lihtsaid kalkulaatoritoiminguid (MCP). See on mõeldud lihtsa näitena algajatele, kes õpivad tundma MCP teostusi.
+
+Lisateavet leiate [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk)
+
+## Mida õpid
+
+Ühenda host kohaliku kalkulaatoriga ja uuri tööriista tulemust.
+
+## Eeltingimused ja automaattestid
+
+Kasuta [.NET 10 SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) (käituskeskkond 10.0.15). Täieliku hoidla kloonimisel järgi [.NET-i testimisjuhiseid](../../tests/dotnet/README.md) näidise koostamiseks ning aritmeetika ühiktestide ja range `2026-07-28` stdio suitsutesti käivitamiseks.
+Vaata üle [esimese serveri õppetund](../../01-first-server/README.md).
+
+SDK haldab tuvastamist, päringupõhiseid metaandmeid ja tulemuste ümbriseid. Suitsutest kutsub välja kõik tööriistad ja kontrollib, et nulliga jagamisel tagastatakse tööriista viga.
 
 ## Funktsioonid
 
-See kalkulaatori teenus pakub järgmisi võimalusi:
+See kalkulaatoriteenus pakub järgmisi võimalusi:
 
-1. **Põhilised aritmeetilised toimingud**:
+1. **Põhilised aritmeetilised tehted**:
    - Kahe arvu liitmine
    - Ühe arvu lahutamine teisest
    - Kahe arvu korrutamine
-   - Ühe arvu jagamine teisega (nulliga jagamise kontroll)
+   - Ühe arvu jagamine teisega (koos nulliga jagamise kontrolliga)
 
-## `stdio` Tüübi Kasutamine
-  
 ## Konfiguratsioon
 
-1. **MCP serverite seadistamine**:
+Uue Copiloti seansi jaoks järgi [VS Code'i õppetundi](../../04-vscode/README.md)
+et lisada **käsk (stdio)** server. Kasuta `dotnet run --project` millele järgneb
+absoluutne tee sinu `03-GettingStarted/samples/csharp/src/calculator.csproj`
+väljavõttes. Kui tee sisaldab tühikuid, pane see jutumärkidesse.
+
+Järgmine redaktori hallatav konfiguratsioon on mõeldud aegunud Local
+keskkonnale. Selle sisendviipa ei saa Copilotile edasi anda. Enne selle taaskasutamist vaata
+[konfiguratsiooni juhendit](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+.
+
+1. **Pärand-MCP-serveri seadistamine**:
    - Ava oma tööruum VS Code'is.
-   - Loo oma tööruumi kausta `.vscode/mcp.json` fail MCP serverite seadistamiseks. Näidis konfiguratsioon:
+   - Loo `.vscode/mcp.json` fail oma tööruumi kaustas MCP-serverite seadistamiseks. Näidiskonfiguratsioon:
 
      ```jsonc
      {
@@ -45,69 +66,99 @@ See kalkulaatori teenus pakub järgmisi võimalusi:
      }
      ```
 
-   - Sinult küsitakse GitHubi repositooriumi juurt, mida saab hankida käsuga `git rev-parse --show-toplevel`.
+   - Sul palutakse sisestada GitHubi hoidla juurkaust, mille saab käsu abil leida, `git rev-parse --show-toplevel`.
 
-## Teenuse Kasutamine
+## Teenuse kasutamine
 
-Teenus pakub järgmisi API lõpp-punkte MCP protokolli kaudu:
+Teenus pakub MCP-protokolli kaudu järgmisi API lõpp-punkte:
 
-- `add(a, b)`: Kahe arvu liitmine
-- `subtract(a, b)`: Teise arvu lahutamine esimesest
-- `multiply(a, b)`: Kahe arvu korrutamine
-- `divide(a, b)`: Esimese arvu jagamine teisega (nulliga jagamise kontroll)
-- isPrime(n): Kontrollib, kas arv on algarv
+- `add(numberA, numberB)`: liida kaks arvu
+- `subtract(numberA, numberB)`: lahuta esimene arv teisest
+- `multiply(numberA, numberB)`: korruta kaks arvu
+- `divide(numberA, numberB)`: jaga esimene arv teisega (koos nulliga jagamise kontrolliga)
+- `is_prime(number)`: kontrolli, kas arv on algarv
 
-## Testimine Github Copilot Chatiga VS Code'is
+## Testimine VS Code'i GitHub Copilot Chatiga
 
-1. Proovi teha päring teenusele MCP protokolli kaudu. Näiteks võid küsida:
-   - "Liida 5 ja 3"
-   - "Lahuta 10-st 4"
-   - "Korruta 6 ja 7"
-   - "Jaga 8 kahega"
-   - "Kas 37854 on algarv?"
-   - "Millised on 3 algarvu enne ja pärast 4242?"
-2. Veendumaks, et tööriistu kasutatakse, lisa #MyCalculator päringule. Näiteks:
-   - "Liida 5 ja 3 #MyCalculator"
-   - "Lahuta 10-st 4 #MyCalculator"
+1. Proovi teenusele MCP-protokolli kaudu päring esitada. Näiteks võid küsida:
+   - „Liida 5 ja 3”
+   - „Lahuta 4-st 10”
+   - „Korruta 6 ja 7”
+   - „Jaga 8 kahega”
+   - „Kas 37854 on algarv?”
+2. Vali Copilotis seadistatud kalkulaatoriserveri tööriistad. Vaata üle
+   tööriistakutse üksikasjad ja tulemus, et veenduda tööriista käivitumises.
 
-## Konteineriseeritud Versioon
 
-Eelnev lahendus on suurepärane, kui sul on .NET SDK paigaldatud ja kõik sõltuvused olemas. Kui aga soovid lahendust jagada või käivitada seda teises keskkonnas, saad kasutada konteineriseeritud versiooni.
+## Konteineriseeritud versioon
+
+Eelmine lahendus sobib hästi siis, kui .NET SDK on installitud ja kõik sõltuvused olemas. Kui aga soovid lahendust jagada või käivitada teises keskkonnas, võid kasutada konteineriseeritud versiooni.
 
 1. Käivita Docker ja veendu, et see töötab.
-1. Ava terminal ja liigu kausta `03-GettingStarted\samples\csharp\src`
-1. Kalkulaatori teenuse Docker-pildi loomiseks käivita järgmine käsk (asenda `<YOUR-DOCKER-USERNAME>` oma Docker Hubi kasutajanimega):
+1. Liigu terminalis vastavasse kausta `03-GettingStarted\samples\csharp\src` 
+1. Kalkulaatoriteenuse kohaliku Dockeri tõmmise loomiseks käivita:
    ```bash
-   docker build -t <YOUR-DOCKER-USERNAME>/mcp-calculator .
+   docker build -t mcp-calculator .
    ``` 
-1. Pärast pildi loomist laadi see Docker Hubi üles. Käivita järgmine käsk:
-   ```bash
-    docker push <YOUR-DOCKER-USERNAME>/mcp-calculator
-  ```
 
-## Use the Dockerized Version
+Tõmmise avaldamine on valikuline ning nõuab registrit ja sobivaid juurdepääsuõigusi.
+Kohaliku näite puhul pole üleslaadimine vajalik.
 
-1. In the `.vscode/mcp.json` file, replace the server configuration by the following:
+## Konteineriseeritud versiooni kasutamine pärandkonfiguratsiooniga
+
+Järgmine `servers` ja `envFile` näide on redaktori hallatav ega ole
+Copiloti algupärane konfiguratsioon. Uue Copiloti seansi jaoks lisa käsk
+`docker run --rm -i mcp-calculator` kasutades **MCP: Add Server** selle asemel.
+
+1. Failis `.vscode/mcp.json` asenda serveri konfiguratsioon järgmisega:
    ```json
-    "mcp-calc": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--rm",
-        "-i",
-        "<YOUR-DOCKER-USERNAME>/mcp-calc"
-      ],
-      "envFile": "",
-      "env": {}
+    {
+      "servers": {
+        "mcp-calculator": {
+          "command": "docker",
+          "args": [
+            "run",
+            "--rm",
+            "-i",
+            "mcp-calculator"
+          ],
+          "envFile": "",
+          "env": {}
+        }
+      }
     }
    ```
-   Konfiguratsiooni vaadates näed, et käsk on `docker` ja argumendid on `run --rm -i <YOUR-DOCKER-USERNAME>/mcp-calc`. `--rm` lipp tagab, et konteiner eemaldatakse pärast selle peatamist, ja `-i` lipp võimaldab suhelda konteineri standardse sisendiga. Viimane argument on pildi nimi, mille me just lõime ja Docker Hubi üles laadisime.
+   Lipp `--rm` eemaldab konteineri pärast selle peatumist ja `-i` hoiab
+   standardsisendi MCP-sõnumite jaoks avatuna. Viimane argument on kohalik tõmmis.
 
-## Dockeriseeritud Versiooni Testimine
+## Konteineriseeritud versiooni testimine
 
-Käivita MCP server, klõpsates väikest Start nuppu `"mcp-calc": {` kohal, ja nagu varem, saad kalkulaatori teenuselt küsida matemaatilisi tehteid.
+Redaktori hallatavas pärandkonfiguratsioonis käivita server selle
+**Käivita** toiminguga. Copiloti seansis kasuta selle asemel seadistatud käsku.
+Seejärel palu kalkulaatoril teha tehe ja uuri tööriista tulemust.
+
+## Tõrkeotsing
+
+Kui server ei käivitu, kontrolli projekti teed ja valitud .NET SDK-d.
+Konteinerivaliku puhul veendu, et Docker töötab ja kohalik tõmmis
+on edukalt loodud.
+
+## Kontrolli oma arusaamist
+
+Miks kasutab Dockeri käsk lippu `-i`? See hoiab standardsisendi MCP
+sõnumite jaoks avatuna.
+
+## Kokkuvõte
+
+Kohalik kalkulaator pakub stdio kaudu aritmeetika- ja algarvukontrolli tööriistu.
+
+## Järgmised sammud
+
+Jätka teemaga [esimene klient](../../02-client/README.md).
 
 ---
 
-**Lahtiütlus**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->

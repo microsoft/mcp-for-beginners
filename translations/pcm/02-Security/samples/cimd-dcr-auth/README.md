@@ -1,31 +1,51 @@
-# CIMD and DCR Authorization Sample
+# CIMD authorization example
 
-Dis TypeScript sample dey compare two ways wey OAuth client fit get identity
-before e fit access protected MCP server:
+Dis one lesson dey target [MCP specification 2026-07-28][mcp-spec].
 
-- **Client ID Metadata Documents (CIMD)** dey use one beta HTTPS URL as di
-  `client_id`. Na dis one be di best way for clients and authorization
-  servers wey no get any kain relationship before.
-- **Dynamic Client Registration (DCR)** dey ask di authorization server make e create
-  one opaque client ID when e dey run. MCP `2026-07-28` still get DCR for backward
+[mcp-spec]: https://modelcontextprotocol.io/specification/2026-07-28/
+
+**Optional advanced lab. Estimated time:** na 60–120 minutes, no include setup,
+downloads, provider configuration, and cloud provisioning. Complete the
+[security lesson](../../README.md), [simple authentication](../../../03-GettingStarted/11-simple-auth/README.md),
+and [OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md) first.
+Dis lab need compatible external authorization provider and public
+HTTPS endpoint; local tests no need am.
+The [advanced terms](../../README.md#terms-for-the-advanced-references)
+explain JWT, PKCE, and related authorization concepts.
+
+Dis TypeScript example dey compare two ways wey OAuth client fit get identity
+before e access protected MCP server:
+
+- **Client ID Metadata Documents (CIMD)** dey use stable HTTPS URL as the
+  `client_id`. Na dis be the preferred method for clients and authorization
+  servers wey no get any relationship before.
+- **Dynamic Client Registration (DCR)** dey ask authorization server make e create
+  opaque client ID for runtime. MCP `2026-07-28` keep DCR only for backward
   compatibility.
 
-Di sample dey use di beta MCP TypeScript SDK v2 and di stateless
-MCP `2026-07-28` request model. E go work with external OAuth 2.1/OpenID
-Connect authorization server like Auth0. Di MCP server na resource
-server: e dey check access tokens but e no dey authenticate users or give
+The example dey use stable MCP TypeScript SDK v2 and stateless
+MCP `2026-07-28` request model. Dem design am for external OAuth 2.1/OpenID
+Connect authorization server like Auth0. The MCP server na resource
+server: e dey validate access tokens but e no dey authenticate users or issue
 tokens.
+
+**Target:** [MCP `2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28/),
+TypeScript server/client/core **2.4.0**, Node adapter **2.1.2**, and Express
+adapter **2.0.2**. The server dey reject legacy traffic; test clients dey lock the
+revision instead of enabling automatic legacy fallback. Follow the
+[authorization requirements](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+and [security best practices](https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices).
 
 ## Learning Objectives
 
-If you finish dis sample, you go fit:
+When you complete dis example, you go fit:
 
-- Talk why CIMD better pass DCR for new MCP clients.
-- Publish correct CIMD document for public native client.
-- Configure MCP resource server for OAuth discovery and JWT check.
-- Use CIMD and DCR with di same MCP server and authorization server.
+- Explain why CIMD better pass DCR for new MCP clients.
+- Publish valid CIMD document for public native client.
+- Configure MCP resource server for OAuth discovery and JWT validation.
+- Test CIMD and DCR with the same MCP server and authorization server.
 - Enforce OAuth scope inside MCP tool.
-- Know which work belong to di client, resource server, and
+- Know which responsibilities belong to client, resource server, and
   authorization server.
 
 ## Architecture
@@ -38,36 +58,38 @@ flowchart LR
     MCP[MCP resource server]
 
     Client -->|CIMD: URL client_id| AS
-    AS -->|comot and check| CIMD
+    AS -->|fetch and validate| CIMD
     Client -->|DCR fallback: POST registration_endpoint| AS
     AS -->|access token| Client
     Client -->|Bearer token and MCP request| MCP
-    MCP -->|find keys and check token| AS
+    MCP -->|discover keys and validate token| AS
 ```
 
-Di authorization server dey choose and check registration method.
-Di MCP server go only see di verified `client_id` claim. HTTPS URL
-wey get path na wetin show CIMD. Opaque ID no reach to prove DCR because na
-pre-registered client fit also use opaque ID; di optional
-`DCR_CLIENT_ID_PREFIX` setting dey give provider-specific demo hint.
+Na authorization server dey choose and validate the registration method.
+The MCP server dey see only the verified `client_id` claim wey result from am. HTTPS URL
+wey get path get the CIMD identifier format; e no prove say the provider
+validate metadata document. Opaque ID no dey prove DCR, because pre-registered client fit use opaque ID too; the optional
+setting dey provide provider-specific demo hint.
+`DCR_CLIENT_ID_PREFIX` setting dey provide provider-specific demo hint.
 
 ## Registration Priority
 
-MCP clients wey fit support all di methods suppose use dis order:
+MCP clients wey support every method suppose use dis order:
 
-1. Use pre-registered client info if e don dey already.
-2. Use CIMD if di authorization server dey talk
+1. Use pre-registered client information if e don dey available.
+2. Use CIMD when authorization server advertise
    `client_id_metadata_document_supported: true`.
-3. Use DCR only if server talk say e get
+3. Use DCR only as fallback when the server advertise
    `registration_endpoint`.
-4. Ask user for pre-registered client info if nothing
-   dey.
+4. Ask user for pre-registered client information if none of the options above dey
+   available.
 
 ## Project Layout
 
 ```text
 src/
   config.ts          Environment validation
+  app.ts             Protected HTTP application and modern-only handler
   dcr.ts             DCR compatibility request
   mcp.ts             MCP tools and scope checks
   oauth.ts           Authorization metadata and JWT verification
@@ -79,70 +101,114 @@ test/
   oauth.test.ts
   registration.test.ts
   server.test.ts
+  flow.test.ts       Local authorization-code/PKCE exchange through the SDK
+  fixture.ts         Isolated test issuer, keys, and resource server
+  inspector.test.ts  Optional real Inspector CLI integration
 ```
 
 ## Prerequisites
 
-- Node.js 20.6 or newer. Scripts dey use `--env-file` and `--import`.
-- OAuth 2.1/OpenID Connect authorization server wey fit do:
+- Node.js **26.14.0 LTS** or newer. The scripts dey use `--env-file` and `--import`.
+- An OAuth 2.1/OpenID Connect authorization server wey dey support:
   - Authorization code flow with S256 PKCE.
   - OAuth Protected Resource Metadata and Resource Indicators.
   - JWT access tokens and JWKS endpoint.
-  - CIMD, plus DCR if you want compare old fallback.
-- MCP Inspector or another MCP `2026-07-28` client.
-- Public HTTPS URL for CIMD document. Development tunnel go work for lab,
-  but make sure say domain steady for production.
+  - CIMD, plus DCR if you wan compare the legacy fallback.
+- MCP Inspector **2.18.0** or another explicitly modern MCP `2026-07-28` client.
+- Public HTTPS URL for the CIMD document. Development tunnel dey okay
+  for the lab; use stable domain for production.
 
 ## Install and Test
 
+From repository root, enter the sample directory:
+
 ```bash
-npm install
+cd 02-Security/samples/cimd-dcr-auth
+```
+
+For PowerShell, use `cd 02-Security\samples\cimd-dcr-auth` instead. Then run:
+
+```bash
+npm ci
 npm run build
 npm test
 ```
 
-Di twelve tests dey use local keys and mock HTTP endpoints. Dem no need
-authorization server account. Dem go check:
+The tests dey use temporary local signing keys, loopback test issuer, and the
+same HTTP application and JWT verifier wey `npm start`dey use. Dem no need
+authorization server account. If e run successfully, no test go fail.
+The tests dey cover:
 
-- CIMD document shape and URL rules.
-- Honest classification of URL and opaque client IDs.
+- CIMD document format and URL limits.
+- Correct classification of URL and opaque client IDs.
 - DCR request and response handling.
-- Reject insecure non-loopback DCR endpoints.
-- JWT signature, issuer, audience, expiry, client ID, and scope check.
-- MCP `2026-07-28` call to `registration-info` inside process.
+- Rejecting insecure non-loopback DCR endpoints.
+- JWT signature, issuer, audience, expiry, client ID, and scope validation.
+- Discovery and both tools over real HTTP, with no handshake or session headers.
+- `resultType`, private cache hints, required HTTP headers, and `-32022` errors.
+- Host/Origin checks, Bearer parsing, token rejection, and HTTP `403` scope step-up.
+- S256 authorization-code exchange with RFC 8707 `resource` and credentials wey dey keyed by issuer
+  using official SDK client. The fixture dey simulate user consent;
+  dis one no be interactive browser or real-provider sign-in test.
+- RFC 9207 checks before code exchange, including a present `iss` without
+  advertisement and missing `iss` when support dey advertised.
+- New registration after selecting different authorization server.
+
+The fixture no dey fetch public CIMD URL or implement production
+authorization server. Public HTTPS document hosting and your provider consent,
+CIMD validation, refresh-token policy, and dashboard configuration still need
+manual checking.
+
+### Inspector integration
+
+Set `INSPECTOR_CLI` to the absolute path of installed or source-built Inspector
+2.18.0 CLI entry point, then run:
+
+```powershell
+$env:INSPECTOR_CLI = "C:\path\to\inspector\clients\cli\build\index.js"
+npm run test:inspector
+```
+
+Dis one dey start isolated loopback services, run the real Inspector with
+`--transport http --protocol-era modern --connect-timeout 15000`, list the
+tools, call both tools with verified test JWT, and shut everything down.
+E no dey use your saved OAuth state.
 
 ## Configure the Authorization Server
 
-Di exact control names fit change by provider. Configure these:
+The exact control names dey change depending on provider. Configure these features:
 
 1. Create API or resource server wey identifier match your MCP
-   URL, like `/mcp`, e.g. `http://127.0.0.1:3001/mcp`.
-2. Use RS256 access tokens and put `client_id` or `azp` claim.
-3. Add `tool:greet` permission or scope.
+   URL exactly, including `/mcp`, for example `http://127.0.0.1:3001/mcp`.
+2. Use RS256 access tokens and include `client_id` or `azp` claim.
+3. Add the `tool:greet` permission or scope.
 4. Enable authorization code flow with S256 PKCE for public native clients.
 5. Enable Client ID Metadata Documents.
-6. For comparison, enable Dynamic Client Registration.
-7. Make sure authorization server metadata show:
+6. For comparison only, enable Dynamic Client Registration.
+7. Make sure authorization server metadata dey advertise:
    - `issuer`
    - `authorization_endpoint`
    - `token_endpoint`
    - `jwks_uri`
    - `client_id_metadata_document_supported: true`
-   - `registration_endpoint` if DCR dey enabled
+   - `registration_endpoint` when DCR dey enabled
+   - `code_challenge_methods_supported: ["S256"]`
+   - `authorization_response_iss_parameter_supported: true` when responses
+     include RFC 9207 `iss`
 
 ### Auth0 Example
 
 For Auth0, enable Client ID Metadata Document Registration, OIDC Dynamic
-Application Registration, plus Resource Parameter compatibility. Create API
-wey identifier na exact MCP URL and add `tool:greet` permission.
-Allow test user and third-party clients make dem request that permission.
+Application Registration, and Resource Parameter compatibility. Create API
+wey identifier na the exact MCP URL and add the `tool:greet` permission.
+Allow the test user and third-party clients to request that permission.
 
-Provider dashboards and feature fit change time to time. Check
-provider documents before you use these settings outside this lab.
+Provider dashboards and feature availability dey change over time. Check the
+provider documentation before you use these settings outside dis lab.
 
 ## Configure the Sample
 
-Create `.env` from di example:
+Create `.env` from the example:
 
 ```powershell
 Copy-Item .env.example .env
@@ -154,7 +220,7 @@ For bash-compatible shells:
 cp .env.example .env
 ```
 
-Set dis values:
+Set these values:
 
 ```dotenv
 MCP_SERVER_URL=http://127.0.0.1:3001/mcp
@@ -165,23 +231,23 @@ OAUTH_REDIRECT_URIS=http://127.0.0.1:6274/oauth/callback
 DCR_CLIENT_ID_PREFIX=tpc_
 ```
 
-Important tori:
+Important details:
 
-- `AUTHORIZATION_SERVER_ISSUER` must match `issuer` for discovered
-  authorization server metadata, including trailing slash if e dey.
-- `MCP_SERVER_URL` must match access token audience.
-- `CLIENT_METADATA_URL` must use HTTPS, get non-root path, and be
-  public URL wey serve di metadata route. No allow query strings or fragments,
-  so route and `client_id` go remain same.
-- `OAUTH_REDIRECT_URIS` na comma-separated allowlist. Default na MCP
+- `AUTHORIZATION_SERVER_ISSUER` must match exactly with `issuer` for the discovered
+  authorization server metadata, including any slash at the end.
+- `MCP_SERVER_URL` must match the access token audience.
+- `CLIENT_METADATA_URL` must use HTTPS, get non-root path, and be the
+  public URL wey dey serve the metadata route. Query strings and fragments dey
+  get rejected so the route and `client_id` remain the same.
+- `OAUTH_REDIRECT_URIS` na comma-separated allowlist. The default na the MCP
   Inspector loopback callback.
 - `DCR_CLIENT_ID_PREFIX` na optional and provider-specific. Leave am empty if
-  your provider no get correct DCR prefix.
+  your provider no get reliable DCR prefix.
 
 ## Publish the CIMD Document
 
-Start tunnel wey go forward public HTTPS origin to `127.0.0.1:3001`.
-Set `CLIENT_METADATA_URL` to that origin + `/client-metadata.json`, then run:
+Start tunnel wey forward public HTTPS origin to `127.0.0.1:3001`.
+Set `CLIENT_METADATA_URL` to that origin plus `/client-metadata.json`, then run:
 
 ```bash
 npm run build
@@ -196,76 +262,131 @@ curl http://127.0.0.1:3001/client-metadata.json
 curl http://127.0.0.1:3001/.well-known/oauth-protected-resource/mcp
 ```
 
-Di `client_id` wey public HTTPS metadata URL return must match byte-for-byte
-the URL. Di authorization server must check the document and
-redirect URI before e fit give token.
+The health endpoint dey return `{"status":"ok"}`; the metadata endpoints dey return
+JSON. Check the `client_id` inside client metadata and the resource identifier
+inside protected resource metadata against the URLs wey you configure.
+
+The `client_id` wey public HTTPS metadata URL return must be exactly the same, byte for byte,
+as that URL. The authorization server must validate the document and
+its redirect URI before e issue token.
 
 > [!NOTE]
-> Di sample dey host client document and MCP resource server inside one process
-> to keep di lab small. For production, di MCP client go own and host im CIMD
-> document separate from resource server.
+> The example dey host the client document and MCP resource server inside one process
+> to make the lab small. For production, the MCP client dey own and host its CIMD
+> document separately from the resource server.
 
 ## Compare CIMD and DCR
 
 Start MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector
+npx @modelcontextprotocol/inspector@2.18.0
 ```
 
 Use Streamable HTTP and connect to `http://127.0.0.1:3001/mcp`.
+Use Inspector 2.18.0 for **modern** protocol mode; no choose automatic
+legacy fallback. If registry never publish 2.18.0, use the
+[official release source](https://github.com/modelcontextprotocol/inspector/releases/tag/2.18.0)
+instead of using older Inspector.
 
 ### CIMD (Preferred)
 
-
-1. Put di public `CLIENT_METADATA_URL` as di OAuth Client ID.
+1. Enter the public `CLIENT_METADATA_URL` as OAuth Client ID.
 2. Request `tool:greet` plus any identity scopes wey your provider need.
-3. Finish sign-in and consent.
+3. Complete sign-in and consent.
 4. Call `registration-info`. E go report `mechanism: "cimd"`.
-5. Call `greet` to check scope enforcement.
+5. Call `greet` with `{"name":"Ada"}`. With `tool:greet`, the text result na
+   `Hello, Ada.` If no get that scope, the server go challenge the request instead.
 
 ### DCR (Compatibility Fallback)
 
-1. Clear Inspector saved OAuth state.
+1. Clear the OAuth state wey Inspector save.
 2. Leave OAuth Client ID empty so Inspector fit use the advertised
    `registration_endpoint`.
-3. Finish sign-in and consent.
+3. Complete sign-in and consent.
 4. Call `registration-info`.
-5. If `DCR_CLIENT_ID_PREFIX` match the provider generated IDs, the tool
-   go report `mechanism: "dcr"`; if no e go report
+5. If `DCR_CLIENT_ID_PREFIX` match the IDs wey provider generate, the tool
+   go report `mechanism: "dcr"`; if no, e go correctly report
    `opaque-client-id`.
 
-You fit show the registration request directly too:
+You fit also show the registration request directly:
 
 ```bash
 npm run build
 npm run register:dcr
 ```
 
-The helper go print di client ID wey e return but e no go print client secret.
-Treat any secret wey e return as sensitive and store am for proper secret store.
+The helper dey print the client ID wey return, but e no dey print client secret.
+Treat any secret wey return as sensitive and store am for proper secret store.
+
+## Troubleshooting
+
+- **Environment variable dey miss:** Check `.env` against `.env.example` and
+  restart the server. No share tokens or secrets when you dey ask for help.
+- **Issuer or audience no match:** Compare the configured issuer exactly,
+  including the slash for the end, with provider metadata. The token audience
+  must match `MCP_SERVER_URL`, including `/mcp`.
+- **Scope no reach:** Request `tool:greet` from provider and get
+  new token before you call `greet`.
+- **CIMD no dey fetch:** Check say public HTTPS metadata URL dey
+  reachable by provider and match exactly with the URL wey e return `client_id`.
+  Provider support and consent settings dey differ.
+- **Inspector package no dey available:** Use the official source release wey link
+  above; local test suite no need Inspector.
+
+Stop the server with Ctrl+C and stop the development tunnel when you finish.
 
 ## Tools
 
-| Tool | Required scope | Purpose |
+| Tool | Scope wey e need | Purpose |
 | --- | --- | --- |
-| `registration-info` | Verified client | Report di client ID type |
-| `greet` | `tool:greet` | Show per-tool authorization |
+| `registration-info` | Verified client | Report the client ID type |
+| `greet` | `tool:greet` | Show authorization for each tool |
 
 ## Security Notes
 
-- Validate JWT signatures through di authorization server JWKS endpoint.
-- Require exact issuer and audience matches.
+- Validate JWT signatures through authorization server JWKS endpoint.
+- Require issuer and audience to match exactly.
 - Require expiration and client ID claims.
 - No ever accept token wey dem issue for different resource.
-- No ever pass di MCP token to downstream API.
-- Keep DCR credentials tight to di issuer wey create dem.
-- Validate CIMD redirect URIs with exact matching.
-- Apply SSRF controls when authorization server dey fetch CIMD URLs.
-- Use HTTPS for authorization and metadata endpoints outside loopback
+- No ever pass MCP token through to downstream API.
+- Keep DCR credentials tied to the issuer wey create them.
+- Key tokens and registrations by issuer; register again when you change
+  authorization servers. Before you exchange code, compare any present
+  `iss` exactly with the issuer wey you record before redirect, even if dem no
+  advertise am. Reject missing `iss` when metadata advertise support.
+- Make sure say CIMD redirect URIs match exactly.
+- Put SSRF controls in place wen authorization server dey fetch CIMD URLs.
+- Make sure say OAuth redirect and resolved-address rules apply to/CIMD fetches, with limit on
+  response size/timeouts, and restricted network egress. This local lab dey check
+  configured endpoint schemes and issuer identity, e no be general-purpose SSRF
+  policy for any public metadata.
+- Use HTTPS for authorization and metadata endpoints wey dey outside loopback
   development.
-- No try infer DCR from opaque client ID unless provider talk say
-  e get reliable identifier convention.
+- No assume DCR from opaque client ID unless provider document one
+  reliable identifier convention.
+
+## How wire dey work now
+
+Each request dey carry reserved protocol version, client info, and capabilities
+inside `_meta`and `MCP-Protocol-Version`, `Mcp-Method`,
+and `Mcp-Name` for `tools/call`. SDK dey provide and validate these fields.
+Use `server/discover`, no be `initialize`; GET and DELETE dey return `405`.
+Server dey validate `Host` and any wey dey present `Origin`, verify each JWT, and
+challenge `greet` with `403 insufficient_scope` before invocation wen e dey necessary.
+`registration-info` still dey work with verified token wey no get `tool:greet`.
+
+SDK dey send `resultType: "complete"` and e dey default cacheable discovery/list
+results to `ttlMs: 0`, `cacheScope: "private"`. This sample dey advertise tools
+only: e no implement resources, prompts, subscriptions, or MRTR interactions.
+For MRTR guidance about explicit state handles, filesystem isolation, and logging for each request,
+see di [module checklist](../../README.md#secure-the-current-request-model).
+
+### Legacy notes
+
+[Roots, Sampling, Logging, and DCR don deprecated, dem no remove am](https://modelcontextprotocol.io/specification/2026-07-28/deprecated).
+Di optional DCR helper dey compare registration methods; e no enable
+legacy MCP protocol serving. For new clients, use CIMD or pre-registration.
 
 ## References
 
@@ -278,10 +399,22 @@ Treat any secret wey e return as sensitive and store am for proper secret store.
 
 ## Acknowledgement
 
-Di side-by-side teaching approach na from
-[Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). This
-sample na original, provider-neutral implementation wey dem build with official
+Di side-by-side teaching approach get inspiration from
+[Sambego/auth0-xmcp-cimd](https://github.com/Sambego/auth0-xmcp-cimd). Dis
+sample na original implementation wey no depend on any provider, and dem build am with official
 MCP TypeScript SDK v2 for dis curriculum.
+
+## Wetín you learn
+
+Di local server dey validate tokens for every request and e require `tool:greet`
+for `greet`. CIMD and DCR na ways to identify or register client; none of dem
+replace token validation or authorization by di resource server.
+
+## Continue your journey
+
+**Previous:** [Security lesson](../../README.md) and
+[OAuth lesson](../../../05-AdvancedTopics/mcp-oauth2-demo/README.md).
+**Next:** [Microsoft Entra security](../../../05-AdvancedTopics/mcp-security-entra/README.md).
 
 ---
 

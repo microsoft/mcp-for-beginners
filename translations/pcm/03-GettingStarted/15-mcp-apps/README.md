@@ -1,24 +1,46 @@
 # MCP Apps
 
-MCP Apps na new way wey MCP dey work. The idea be say no be only to respond with data back from tool call, but you go also provide info on how people suppose dey interact with that info. That one mean say tool results fit get UI info inside. Why we go want am? Well, think about how you dey do tins today. You dey probably dey use the results of MCP Server by putting some kind of frontend in front of am, na code you go need write and maintain. Sometimes na wetin you want, but sometimes e go better if you fit just carry one small snippet of info wey complete, wey get e everything from data to user interface.
+Dis lesson na for [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
+
+**Level:** Advanced; you fit skip am. **Time wey you fit plan:** 60–120 minutes, no include
+setup. **Wetin you suppose don sabi:** Build and test server for di
+[core learning path](../README.md#your-learning-path).
+
+**Optional path:** Explore
+[MRTR elicitation](../../05-AdvancedTopics/mcp-protocol-features/README.md) or
+go back to [di learning path](../README.md#your-learning-path).
+
+MCP Apps dey allow server provide interactive interface join tool
+result. Host wey support am fit show di interface, so learner fit work
+with di result without building another frontend.
 
 ## Overview
 
-Dis lesson go give you real guide on MCP Apps, how to start with am and how to join am with your existing Web Apps. MCP Apps na beta new addition to MCP Standard.
+Dis lesson introduce di MCP Apps extension and show how to build and
+try simple app for host wey support am.
 
 ## Learning Objectives
 
-By the end of dis lesson, you go fit:
+For di complete TypeScript sample wey dey `code/typescript/my-app`, run
+`npm ci` followed by `npm test` from dat directory. Di test go build di UI
+and use official SDK client over stdio to call every tool and read every
+resource. Di samples dey use modular SDK 2.4.0, MCP Apps extension 2.0.4,
+and protocol `2026-07-28`.
+
+By di end of dis lesson, you go fit:
 
 - Explain wetin MCP Apps be.
-- When to use MCP Apps.
-- Build and put your own MCP Apps join.
+- Know when to use MCP Apps.
+- Build and connect your own MCP Apps.
 
 ## MCP Apps - how e dey work
 
-The idea for MCP Apps na to provide response wey be like component wey go render. Such component fit get both visuals and interactivity, like button clicks, user input and more. Make we start from server side with our MCP Server. To create MCP App component you need create tool plus the application resource. These two parts connect with resourceUri.
+Di idea of MCP Apps na to provide response wey be component wey go show. Such component fit get both visuals and interactivity, like button clicks, user input and more. Make we start from di server side and our MCP Server. To create MCP App component, you need create tool and the application resource too. These two parts connect through resourceUri. 
+Di fragments below show di different parts; use di
+[complete sample](./code/typescript/README.md) for all imports, resource
+registrations and startup instructions.
 
-See example here. Make we try show wetin dey involved and which parts dey do wetin:
+Na so e be. Make we try picture wetin dey involved and wetin each part dey do:
 
 ```text
 server.ts -- responsible for registering tools and the component as a UI component
@@ -27,7 +49,7 @@ src/
 mcp-app.html -- the user interface
 ```
 
-Dis visual dey describe how to create component and e logic.
+Dis visual show di architecture for creating component and e logic.
 
 ```mermaid
 flowchart LR
@@ -56,16 +78,17 @@ flowchart LR
   T -->|Tool result data| EH
   EH -->|Send message to parent page| H
 ```
-Make we try describe the roles for backend and frontend.
 
-### The backend
+Make we describe wetin backend and frontend each suppose do.
 
-Two tins we need do here:
+### Di backend
 
-- Register the tools we want to dey interact with.
-- Define the component.
+We need do two things here:
 
-**Registering the tool**
+- Register di tools we wan interact with.
+- Define di component. 
+
+**Registering di tool**
 
 ```typescript
 registerAppTool(
@@ -74,8 +97,8 @@ registerAppTool(
     {
       title: "Get Time",
       description: "Returns the current server time.",
-      inputSchema: {},
-      _meta: { ui: { resourceUri } }, // Dey connect dis tool to im UI resource
+      inputSchema: zod.object({}),
+      _meta: { ui: { resourceUri } }, // Links this tool to its UI resource
     },
     async () => {
       const time = new Date().toISOString();
@@ -85,16 +108,16 @@ registerAppTool(
 
 ```
 
-Code wey show before dey describe the behavior, e get tool wey dem call `get-time`. E no need input but e go produce the current time. We fit define `inputSchema` for tools if we need accept user input.
+Di code wey come before dey describe di behavior, where e expose tool wey dem call `get-time`. E no dey take any input, but e go produce di current time. We fit define an `inputSchema` for tools wey need to accept user input. 
 
-**Registering the component**
+**Registering di component**
 
-For the same file, we need register the component too:
+For di same file, we need register di component too:
 
 ```typescript
 const resourceUri = "ui://get-time/mcp-app.html";
 
-// Register di resource, wey go return di bundled HTML/JavaScript for di UI.
+// Register the resource, which returns the bundled HTML/JavaScript for the UI.
 registerAppResource(
   server,
   resourceUri,
@@ -112,18 +135,18 @@ registerAppResource(
 );
 ```
 
-See how we mention `resourceUri` to connect component with e tools. Also the callback wey dey load the UI file and return the component na important.
+Notice say we mention `resourceUri` to connect di component with e tools. Another important thing na di callback wey load di UI file and return di component.
 
-### The component frontend
+### Di component frontend
 
-Like backend, two parts dey here:
+Just like backend, two parts dey here:
 
-- Frontend wey pure HTML.
-- Code wey handle events and wetin to do, like calling tools or messaging the parent window.
+- Frontend wey dem write with plain HTML.
+- Code wey dey handle events and wetin to do, like calling tools or messaging di parent window.
 
 **User interface**
 
-Make us see the user interface.
+Make we check di user interface.
 
 ```html
 <!-- mcp-app.html -->
@@ -145,30 +168,30 @@ Make us see the user interface.
 
 **Event wireup**
 
-Last part na event wireup. E mean say we go find which part for UI need event handlers and what to do if events show:
+Di last part na di event wireup. E mean say we identify which part for our UI need event handlers and wetin to do if events happen:
 
 ```typescript
 // mcp-app.ts
 
 import { App } from "@modelcontextprotocol/ext-apps";
 
-// Grab element references
+// Get element references
 const serverTimeEl = document.getElementById("server-time")!;
 const getTimeBtn = document.getElementById("get-time-btn")!;
 
-// Make app instance
+// Create app instance
 const app = new App({ name: "Get Time App", version: "1.0.0" });
 
-// Manage tool results wey come from the server. Set am before `app.connect()` make e no miss
-// di first tool result.
+// Handle tool results from the server. Set before `app.connect()` to avoid
+// missing the initial tool result.
 app.ontoolresult = (result) => {
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
 };
 
-// Connect button click
+// Wire up button click
 getTimeBtn.addEventListener("click", async () => {
-  // `app.callServerTool()` dey allow di UI request fresh data from di server
+  // `app.callServerTool()` lets the UI request fresh data from the server
   const result = await app.callServerTool({ name: "get-time", arguments: {} });
   const time = result.content?.find((c) => c.type === "text")?.text;
   serverTimeEl.textContent = time ?? "[ERROR]";
@@ -178,16 +201,41 @@ getTimeBtn.addEventListener("click", async () => {
 app.connect();
 ```
 
-Like you see for the code above, na normal code to join DOM elements with events. The call to `callServerTool` dey important because e go call tool for backend.
+As you fit see for di code above, na normal code to connect DOM elements to events. Make we point out di call to `callServerTool` wey go call tool for backend.
 
-## Dealing with user input
+## Hosts wey support MCP Apps and dem wey no support am
 
-So far, we don see component wey get button when you click e go call tool. Make we try add more UI elements like input field and see if we fit send arguments to tool. Make we build FAQ function. Wetin suppose happen be:
+MCP Apps na optional, stable extension wey dem call `io.modelcontextprotocol/ui`.
+Host wey support am dey advertise di extension inside
+`io.modelcontextprotocol/clientCapabilities` for every request. Di
+[extensions overview](https://modelcontextprotocol.io/extensions/overview#graceful-degradation)
+talk say make you treat extension wey no dey there as unsupported, and say server wey dey offer
+UI-enhanced tools still suppose return meaningful text content for clients wey
+no support di UI extension.
 
-- E go get button and input element wey user go type keyword like "Shipping". This one go call tool for backend to search FAQ data.
-- Tool wey fit support FAQ search.
+| Step | Host wey advertise `io.modelcontextprotocol/ui` | Host wey no get di extension |
+| --- | --- | --- |
+| Listing tools | E read `_meta.ui.resourceUri` and fit preload di `ui://` resource. | E see normal tool and no get use for di UI metadata. |
+| Calling a tool | E show di UI resource, usually inside sandboxed iframe wey dey apply `_meta.ui.csp`, then e send di result give am. | E show only di tool `content`, like di time string from `get-time`. |
+| Follow-up actions | Di app dey call `callServerTool()` through di host. | Di model or user dey call tools directly. |
+| Wetin di server fit assume | Only say dem advertise di extension. Host still fit decide not to show am. | Nothing about showing am. Di text result suppose make sense by itself. |
 
-Make we add the support to backend first:
+Every tool for dis lesson sample dey return text result, so e still dey work for
+host wey no fit show di interface. Di sample
+[server test](../../../../03-GettingStarted/15-mcp-apps/code/typescript/my-app/server.test.mjs) dey use plain SDK client
+wey no advertise di UI extension, call every tool, and check di text
+for each result. As good practice, no put information only for di interface, and
+no treat support for protocol `2026-07-28` as support for MCP Apps; check di
+extension wey dem advertise instead.
+
+## Handling user input
+
+So far, we don see component wey get button wey dey call tool when person click am. Make we see if we fit add more UI elements, like input field, and send arguments give tool. Make we build FAQ feature. Na so e suppose work:
+
+- E suppose get button and input element wey user go type keyword inside to search, like "Shipping". Dis go call tool for backend wey go search inside FAQ data.
+- Tool wey fit do di FAQ search wey we mention.
+
+Make we add di support we need for backend first:
 
 ```typescript
 const faq: { [key: string]: string } = {
@@ -195,6 +243,8 @@ const faq: { [key: string]: string } = {
     "return policy": "You can return any item within 30 days of purchase.",
     "warranty": "All products come with a 1-year warranty covering manufacturing defects.",
   }
+
+const faqResourceUri = "ui://get-faq/mcp-faq.html";
 
 registerAppTool(
     server,
@@ -205,7 +255,7 @@ registerAppTool(
       inputSchema: zod.object({
         query: zod.string().default("shipping"),
       }),
-      _meta: { ui: { resourceUri: faqResourceUri } }, // Connect dis tool to im UI resource
+      _meta: { ui: { resourceUri: faqResourceUri } }, // Links this tool to its UI resource
     },
     async ({ query }) => {
       const answer: string = faq[query.toLowerCase()] || "Sorry, I don't have an answer for that.";
@@ -214,7 +264,7 @@ registerAppTool(
   );
 ```
 
-See how we fill `inputSchema` and give am `zod` schema like dis:
+Wetin we dey see here na how we dey populate `inputSchema` and give am `zod` schema like dis:
 
 ```typescript
 inputSchema: zod.object({
@@ -222,24 +272,27 @@ inputSchema: zod.object({
 })
 ```
 
-For schema we talk say we get input parameter `query` and e fit optional with default "shipping".
+For schema wey dey above, we declare say we get input parameter wey dem call `query` and say e optional, with default value "shipping". 
 
-Ok, make we go *mcp-app.html* see wetin UI we go create for this:
+Okay, make we move go *mcp-app.html* to see di UI we need create for dis:
 
 ```html
 <div class="faq">
     <h1>FAQ response</h1>
     <p>FAQ Response: <code id="faq-response">Loading...</code></p>
+    <label for="faq-query">FAQ query</label>
     <input type="text" id="faq-query" placeholder="Enter FAQ query" />
     <button id="get-faq-btn">Get FAQ Response</button>
   </div>
 ```
 
-Great, now we get input element and button. Make we check *mcp-app.ts* to wire these events:
+Di label wey dey show identify di input. Next, connect di events inside
+*mcp-app.ts*:
 
 ```typescript
 const getFaqBtn = document.getElementById("get-faq-btn")!;
 const faqQueryInput = document.getElementById("faq-query") as HTMLInputElement;
+const faqResponseEl = document.getElementById("faq-response")!;
 
 getFaqBtn.addEventListener("click", async () => {
   const query = faqQueryInput.value;
@@ -249,59 +302,57 @@ getFaqBtn.addEventListener("click", async () => {
 });
 ```
 
-For the code above we:
+For di code above, we:
 
-- Create reference to interactive UI elements.
-- Handle button click to get input element value and we call `app.callServerTool()` with `name` and `arguments` where `query` dey as value.
+- Create references to di interactive UI elements.
+- Handle button click to get di input element value, and we also call `app.callServerTool()` with `name` and `arguments` where di last one dey pass `query` as value. 
 
-Wetins really happen when you call `callServerTool` be say e send message to parent window and that window go call MCP Server.
+Wetin dey happen when you call `callServerTool` na say e dey send message go parent window, and dat window go call di MCP Server.
 
 ### Try am
 
-Try am now you go see dis:
+If we try am now, we suppose see wetin dey below:
+Dis images show di example; host interfaces fit dey different.
 
-![](../../../../translated_images/pcm/faq.f78abe6b2cc68c83.webp)
+![FAQ query field with loading response and Get FAQ Response button](../../../../translated_images/pcm/faq.f78abe6b2cc68c83.webp)
 
-And see how e dey when we try input like "warranty"
+and na here we try am with input like "warranty"
 
-![](../../../../translated_images/pcm/faq-input.3e276f1c3d7e061e.webp)
+![Warranty query wey show one-year warranty response and server time](../../../../translated_images/pcm/faq-input.3e276f1c3d7e061e.webp)
 
-To run this code, go [Code section](./code/README.md)
+To run dis code, go [Code section](./code/README.md)
 
-## Testing in Visual Studio Code
+## Testing for Visual Studio Code
 
-Visual Studio Code get beta support for MCP Apps and e be one of easiest way to test your MCP Apps. To use Visual Studio Code, add server entry to *mcp.json* like dis:
+As di sample server dey run, select **Copilot** as di VS Code session
+target. Run **MCP: Add Server**, choose **HTTP**, and enter
+`http://127.0.0.1:3001/mcp`. Name di server, then choose **Global** >
+**Copilot Global**. Check any trust prompts before you accept dem. See di
+[configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+for other configuration destinations.
 
-```json
-"my-mcp-server-7178eca7": {
-    "url": "http://localhost:3001/mcp",
-    "type": "http"
-  }
-```
+Tell di host make e use `get-faq` and check di tool-call details. Di model
+choice and di host interface fit vary:
 
-Then start server, you fit now communicate with your MCP App using Chat Window if you get GitHub Copilot install.
+![VS Code dey ask permission to run di Search FAQ tool.](../../../../translated_images/pcm/vscode-run.16cbab9436499f32.webp)
 
-You fit trigger am with prompt like "#get-faq":
+For example, di host fit show di FAQ interface:
 
-![Visual Studio run prompt](../../../../translated_images/pcm/vscode-run.16cbab9436499f32.webp)
-
-Like how you run am for web browser, e go render the same way:
-
-![UI Visual Studio Code](../../../../translated_images/pcm/vscode-ui.f2771dcfce25ca0f.webp)
+![FAQ interface for VS Code wey dey show warranty response.](../../../../translated_images/pcm/vscode-ui.f2771dcfce25ca0f.webp)
 
 ## Assignment
 
-Create rock paper scissor game. E suppose get dis:
+Create rock paper scissor game. E suppose get these things:
 
 UI:
 
-- drop down list with options
+- drop-down list with options
 - button to submit choice
 - label wey show who pick wetin and who win
 
 Server:
 
-- get rock paper scissor tool wey take "choice" as input. E go show computer choice and decide who win.
+- e suppose get rock paper scissor tool wey dey take "choice" as input. E suppose also show computer choice and decide who win
 
 ## Solution
 
@@ -309,24 +360,30 @@ Server:
 
 ## Summary
 
-We learn about dis new way MCP Apps dey work. Na new way wey let MCP Servers get opinion about not just data but how data suppose show.
-
-Plus, we learn say MCP Apps dey inside IFrame and to talk with MCP Servers dem go need send messages to parent web app. Plenty libraries dey for JavaScript, React and more wey make communication easy.
+MCP Apps dey allow server offer interface join e data. Host fit
+show di interface inside iframe and pass e messages go server.
+Libraries for JavaScript and React dey help manage dat communication.
 
 ## Key Takeaways
 
-Wetins you learn be:
+Na wetin you don learn:
 
-- MCP Apps na new standard wey fit help when you want carry both data and UI features.
-- Dis kind apps dey run for IFrame for security sake.
+- MCP Apps na new standard wey fit help when you wan ship both data and UI features.
+- Hosts fit isolate app interfaces inside iframe. Isolation by itself no
+  replace checking di app, e permissions, and di host security controls.
 
-## What's Next
+## Check wetin you understand
 
-- [Chapter 4](../../04-PracticalImplementation/README.md)
+If dem put app inside iframe, e safe to trust by itself? No. Check
+di app, permissions, message handling, and host security controls too.
+
+## Wetin Next
+
+Go back to [di learning path](../README.md#your-learning-path).
 
 ---
 
 <!-- CO-OP TRANSLATOR DISCLAIMER START -->
-**Disclaimer**:  
-Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg sabi say automated translations fit get errors or mistakes. Di original document wey dey di native language na di correct and true source. For important info, make person wey sabi translate am well do am. We no go responsible for any wahala or wrong meaning wey fit show from dis translation.
+**Disclaimer**:
+Dis document don translate wit AI translation service [Co-op Translator](https://github.com/Azure/co-op-translator). Even tho we dey try make am correct, abeg make you know say automated translation fit get errors or mistakes. Di original document for dia own language na im be di correct source. For important info, make person wey sabi human translation do am. We no go responsible for any misunderstanding or wrong understanding wey fit happen because of dis translation.
 <!-- CO-OP TRANSLATOR DISCLAIMER END -->

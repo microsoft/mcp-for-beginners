@@ -1,85 +1,93 @@
-# Näidis
+# TypeScripti praktiline server
 
-See on Typescripti näidis MCP serveri jaoks.
+See õppetund keskendub spetsifikatsioonile [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28).
 
-Siin on näide tööriista loomisest:
+Kasuta Node.js-i `26.14.0`, `@modelcontextprotocol/server` `2.4.0`ja Zodit
+`4.6.7`. See on üks võimalus
+[praktilise rakendamise õppetunnis](../../README.md), mille läbimiseks kulub hinnanguliselt 60–120
+minutit, millele ei lisandu seadistamine ja allalaadimised. Sul peaksid olema TypeScripti ja MCP tööriistade algteadmised.
+Koostad ja käivitad serveri, katsetad selle tüübistatud tööriista ja ressurssi ning
+teed kindlaks, millised vastused on simuleeritud.
+SDK on teek serveri koostamiseks. Ressursimall määratleb
+muutuva osaga aadressid ning valideerimine kontrollib tööriista argumentide tüüpe.
+Seiresündmused on programmi väljastatavad sõnumid, mis salvestavad toimunu.
 
-```typescript
-this.mcpServer.tool(
-'completion',
-{
-    model: z.string(),
-    prompt: z.string(),
-    options: z.object({
-        temperature: z.number().optional(),
-        max_tokens: z.number().optional(),
-        stream: z.boolean().optional()
-    }).optional()
-},
-async ({ model, prompt, options }) => {
-    console.log(`Processing completion request for model: ${model}`);
+[src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts) näitab tüübistatud tööriista registreerimist, valideerimist,
+seiresündmusi ja `test://{query}` ressursimalli. Selle `demo-model`
+täitmisvalikud ja otsingutulemused on simuleeritud; teenusepakkuja mandaati pole
+vaja. Täitmisvalikud ei tähenda päris voogedastuse ega mudeli
+genereerimise teostust.
 
-    // Validate model
-    if (!this.models.includes(model)) {
-        throw new Error(`Model ${model} not supported`);
-    }
+## Paigaldamine, koostamine ja käivitamine
 
-    // Emit event for monitoring/metrics
-    this.events.emit('request', { 
-        type: 'completion', 
-        model, 
-        timestamp: new Date() 
-    });
+Selles kataloogis:
 
-    // In a real implementation, this would call an AI model
-    // Here we just echo back parts of the request with a mock response
-    const response = {
-        id: `mcp-resp-${Date.now()}`,
-        model,
-        text: `This is a response to: ${prompt.substring(0, 30)}...`,
-        usage: {
-        promptTokens: prompt.split(' ').length,
-        completionTokens: 20,
-        totalTokens: prompt.split(' ').length + 20
-        }
-    };
-
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Emit completion event
-    this.events.emit('completion', {
-        model,
-        timestamp: new Date()
-    });
-
-    return {
-        content: [
-        {
-            type: 'text',
-            text: JSON.stringify(response)
-        }
-        ]
-    };
-}
-);
-```
-
-## Paigaldamine
-
-Käivita järgmine käsk:
-
-```bash
-npm install
-```
-
-## Käivitamine
-
-```bash
+```powershell
+npm ci
+npm run build
 npm start
 ```
 
+Server ootab klienti standardse sisendi/ja väljundi (stdio). Server kasutab
+`serveStdio` praeguse protokolli käivitamiseks ja vanemate ühenduse
+loomiskatsete tagasilükkamiseks. Logid väljastatakse standardveale (stderr), mitte standardväljundisse (stdout),
+mis kannab protokolli sõnumeid.
+Peata server klahvikombinatsiooniga Ctrl+C. Et seda ilma Inspectorita katsetada, peata server ja käivita
+allpool toodud ühised testid; need käivitavad oma serveri.
+
+## Testi mõlemat Node'i teostust
+
+Ühine testikomplekt asub failis
+[../javascript/protocol.test.mjs](../../../../../04-PracticalImplementation/samples/javascript/protocol.test.mjs).
+Paigalda ka selle kliendisõltuvus:
+
+```powershell
+Push-Location ..\javascript
+npm ci
+Pop-Location
+npm ci
+npm run build
+npm test
+```
+
+Avastamine võimaldab kliendil teada saada, mida server toetab. Neli kontrolli käivitavad
+mõlemad serverid ning katavad avastamise, tööriista ja ressursi toimingud, vigased mudelid
+ja toetamata versioonid. Samuti kontrollitakse
+tulemuse ja vahemälu metaandmeid: vahemälu metaandmed kirjeldavad, kas tulemust võib
+salvestada ja taaskasutada.
+Oodata on nelja läbitud testi ja null tõrget. Kui mõni sõltuvus puudub, kontrolli, kas
+käsk `npm ci` õnnestus mõlemas kataloogis. Kui koostatud fail puudub, käivita käsk uuesti
+`npm run build` selles kataloogis.
+
+## Tutvu kompileeritud serveriga
+
+Järgi esmalt [Inspector CLI seadistusjuhiseid](../../README.md#inspector-cli-setup) :
+
+```powershell
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/list --protocol-era modern --connect-timeout 15000
+node $env:INSPECTOR_CLI node build\index.js `
+  --method tools/call --tool-name completion --protocol-era modern `
+  --tool-arg model=demo-model prompt=Hello
+```
+
+Näidisserveril pole HTTP-kuulajat ega OAuthi teostust. OAuth on
+raamistik teenustele juurdepääsu andmiseks. Ära avalda seda alamprotsessi
+transporti autentimata kaugteenusena.
+
+## Kontrolli ja jätka
+
+Leia tüübistatud `completion` registreerimine failis [src/index.ts](../../../../../04-PracticalImplementation/samples/typescript/src/index.ts).
+Mida see tagastab mudeliga ühendust võtmata?
+
+Server kasutab tüübistatud tööriista registreerimist ja valideerib sisendeid. Selle täitmis-
+ja ressursitulemused on simuleeritud; teenusepakkujaga ühendust ei võeta. Naase
+[õppetunni harjutuse juurde](../../README.md#exercise) või proovi
+[lehekülgede kaupa sirvimist](../../pagination/README.md).
+
 ---
 
-**Vastutusest loobumine**:  
-See dokument on tõlgitud AI tõlketeenuse [Co-op Translator](https://github.com/Azure/co-op-translator) abil. Kuigi püüame tagada täpsust, palume arvestada, et automaatsed tõlked võivad sisaldada vigu või ebatäpsusi. Algne dokument selle algses keeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitame kasutada professionaalset inimtõlget. Me ei vastuta selle tõlke kasutamisest tulenevate arusaamatuste või valesti tõlgenduste eest.
+<!-- CO-OP TRANSLATOR DISCLAIMER START -->
+**Lahtiütlus**:
+See dokument on tõlgitud kasutades AI tõlketeenust [Co-op Translator](https://github.com/Azure/co-op-translator). Kuigi me püüdleme täpsuse poole, palun pange tähele, et automatiseeritud tõlgetes võib esineda vigu või ebatäpsusi. Originaaldokument selle emakeeles tuleks pidada autoriteetseks allikaks. Olulise teabe puhul soovitatakse kasutada professionaalset inimtõlget. Me ei vastuta selle tõlkega seotud eksimustest või valesti mõistmistest.
+<!-- CO-OP TRANSLATOR DISCLAIMER END -->
